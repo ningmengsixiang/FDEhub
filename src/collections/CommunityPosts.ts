@@ -81,6 +81,16 @@ export const CommunityPosts: CollectionConfig = {
   hooks: {
     afterChange: [auditAfterChange],
     beforeChange: [({ data, operation, req }) => {
+      if (operation === 'create' && !data.slug) {
+        const base = String(data.title || 'post')
+          .normalize('NFKD')
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, '-')
+          .replace(/^-|-$/g, '')
+          .slice(0, 48)
+        const suffix = crypto.randomUUID().slice(0, 8)
+        data.slug = base ? `${base}-${suffix}` : `post-${suffix}`
+      }
       if (operation === 'create' && isMember(req.user)) {
         data.author = req.user?.id
         data.status = 'in_review'
