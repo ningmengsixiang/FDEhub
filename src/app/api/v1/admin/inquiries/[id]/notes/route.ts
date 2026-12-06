@@ -44,7 +44,8 @@ export async function POST(request: NextRequest, { params }: RouteArgs) {
     }
     const note = await payload.create({
       collection: 'inquiry-notes',
-      data: { inquiry: inquiryID, note: parsed.data.note },
+      draft: false,
+      data: { inquiry: inquiryID, note: parsed.data.note, createdBy: user.id },
       user,
       overrideAccess: false,
     })
