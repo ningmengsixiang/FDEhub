@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { auditAfterChange } from '../hooks/audit'
 import { isAdmin } from '../access/rbac'
 
 export const Subscribers: CollectionConfig = {
@@ -14,6 +15,9 @@ export const Subscribers: CollectionConfig = {
     update: ({ req }) => isAdmin(req.user),
     delete: ({ req }) => req.user?.collection === 'users' && req.user?.role === 'super-admin',
   },
+  hooks: {
+    afterChange: [auditAfterChange],
+  },
   fields: [
     { name: 'email', type: 'email', required: true, unique: true, index: true },
     { name: 'status', type: 'select', defaultValue: 'pending', options: [
@@ -27,6 +31,7 @@ export const Subscribers: CollectionConfig = {
     { name: 'confirmedAt', type: 'date' },
     { name: 'unsubscribedAt', type: 'date' },
     { name: 'consentTextVersion', type: 'text', required: true },
+    { name: 'consentAt', type: 'date', required: true },
   ],
   timestamps: true,
 }
