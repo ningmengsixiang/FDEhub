@@ -457,3 +457,19 @@ function renderDashboardProfile(){
   if(meta&&profile)safeText(meta,[profile.role,profile.focus,'资料更新于 '+new Date(profile.updatedAt).toLocaleDateString()].filter(Boolean).join(' · '));
 }
 renderDashboardProfile();
+
+
+/* Design system page controls */
+document.querySelectorAll('[data-copy-token]').forEach(button=>button.addEventListener('click',async()=>{
+  const value=button.dataset.copyToken||'';
+  let copied=false;
+  try{await navigator.clipboard.writeText(value);copied=true;}
+  catch{
+    const field=document.createElement('textarea');field.value=value;document.body.append(field);field.select();
+    copied=document.execCommand('copy');field.remove();
+  }
+  safeText(document.querySelector('#token-copy-status'),copied?'已复制色值：'+value:'复制未获浏览器授权，请手动选择色值。');
+}));
+document.querySelector('[data-demo-submit]')?.addEventListener('click',()=>{
+  safeText(document.querySelector('#demo-control-status'),'交互已触发：按钮反馈、状态文案和主题均由共享组件规范控制。');
+});
