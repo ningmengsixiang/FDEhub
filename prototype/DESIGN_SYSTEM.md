@@ -132,7 +132,7 @@ Use `.content-card` for knowledge, playbooks, cases, resources and feature summa
 
 ## 7. Responsive rules
 
-- At 1250 px and below, collapse desktop navigation into the mobile menu.
+- At 1250 px and below, tighten desktop navigation spacing; at 900 px and below, collapse it into the mobile menu.
 - At 900 px and below, convert multi-column article/form layouts to one column; keep contents and side panels readable.
 - At 760 px and below, use 1-column content grids except compact metrics (2 columns).
 - At 480 px and below, reduce card padding and typography but preserve minimum touch target size.
