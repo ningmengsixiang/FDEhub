@@ -17,11 +17,19 @@ export const Members: CollectionConfig = {
     defaultColumns: ['displayName', 'email', 'status', 'createdAt'],
   },
   access: {
-    create: () => true,
+    create: () => false, // All registrations must pass through the validated server endpoint.
     read: ({ req }) =>
-      isAdmin(req.user) ? true : { id: { equals: req.user?.id } },
+      isAdmin(req.user)
+        ? true
+        : req.user?.collection === 'members'
+          ? { id: { equals: req.user.id } }
+          : false,
     update: ({ req }) =>
-      isAdmin(req.user) ? true : { id: { equals: req.user?.id } },
+      isAdmin(req.user)
+        ? true
+        : req.user?.collection === 'members'
+          ? { id: { equals: req.user.id } }
+          : false,
     delete: ({ req }) => isAdmin(req.user),
   },
   fields: [
