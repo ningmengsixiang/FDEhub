@@ -85,14 +85,20 @@ export const Cases: CollectionConfig = {
   hooks: {
     afterChange: [auditAfterChange],
     beforeChange: [
-      ({ data, operation, req }) => {
+      ({ data, operation, req, originalDoc }) => {
         if (operation === 'create' && req.user?.collection === 'users') data.author = req.user.id
-        if (data.caseKind === 'real_authorized' && data.editorialStatus === 'published') {
-          if (data.authorizationStatus !== 'authorized' || data.redactionStatus !== 'complete') {
+        const caseKind = data.caseKind ?? originalDoc?.caseKind
+        const editorialStatus = data.editorialStatus ?? originalDoc?.editorialStatus
+        const authorizationStatus = data.authorizationStatus ?? originalDoc?.authorizationStatus
+        const redactionStatus = data.redactionStatus ?? originalDoc?.redactionStatus
+        if (caseKind === 'real_authorized' && editorialStatus === 'published') {
+          if (authorizationStatus !== 'authorized' || redactionStatus !== 'complete') {
             throw new Error('A real case cannot be published without authorization and completed redaction.')
           }
         }
-        if (data.editorialStatus === 'published' && !data.publishedAt) data.publishedAt = new Date().toISOString()
+        if (editorialStatus === 'published' && !(data.publishedAt ?? originalDoc?.publishedAt)) {
+          data.publishedAt = new Date().toISOString()
+        }
         return data
       },
     ],
