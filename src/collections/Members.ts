@@ -65,6 +65,7 @@ export const Members: CollectionConfig = {
     {
       name: 'termsAcceptedAt',
       type: 'date',
+      access: { update: () => false },
       admin: { readOnly: true, position: 'sidebar' },
     },
   ],
