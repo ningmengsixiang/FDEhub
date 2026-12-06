@@ -57,6 +57,21 @@ export const Media: CollectionConfig = {
     { name: 'altText', type: 'text', maxLength: 240 },
     { name: 'caption', type: 'text', maxLength: 500 },
     {
+      name: 'scanStatus',
+      type: 'select',
+      defaultValue: 'pending',
+      options: [
+        { label: 'Pending scan', value: 'pending' },
+        { label: 'Clean', value: 'clean' },
+        { label: 'Rejected', value: 'rejected' },
+      ],
+      access: {
+        create: ({ req }) => canReviewContent(req.user),
+        update: ({ req }) => canReviewContent(req.user),
+      },
+      admin: { position: 'sidebar' },
+    },
+    {
       name: 'uploadedBy',
       type: 'relationship',
       relationTo: 'users',
