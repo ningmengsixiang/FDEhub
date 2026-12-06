@@ -44,7 +44,7 @@ export async function GET(request: NextRequest, { params }: RouteArgs) {
       )
     }
 
-    const media = resource.file as Record<string, unknown>
+    const media = resource.file as unknown as Record<string, unknown>
     if (media.scanStatus !== 'clean' || !media.securityReviewedAt) {
       return NextResponse.json(
         { error: { code: 'FILE_REVIEW_PENDING', message: 'This file is not available until its security scan is approved.' } },
