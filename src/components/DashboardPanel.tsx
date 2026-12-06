@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import { MemberProfileEditor } from './MemberProfileEditor'
 import { useEffect, useState } from 'react'
 
 type Profile = {
@@ -71,6 +72,7 @@ export function DashboardPanel() {
         <div><strong>{profile.focusAreas?.length || 0}</strong><span>关注方向</span></div>
         <div><strong>{profile.createdAt ? new Date(profile.createdAt).toLocaleDateString('zh-CN') : '—'}</strong><span>加入日期</span></div>
       </div>
+      <MemberProfileEditor profile={profile} onSaved={(updated) => setProfile((current) => current ? { ...current, ...updated } : updated)} />
       <div className="dashboard-actions">
         <Link className="site-button site-button-primary" href="/community">进入社区</Link>
         <Link className="site-button" href="/resources">浏览资源</Link>
