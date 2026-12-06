@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { auditAfterChange } from '../hooks/audit'
-import { isAdmin, isSuperAdmin } from '../access/rbac'
+import { canAuthorContent, isAdmin, isSuperAdmin } from '../access/rbac'
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -17,7 +17,7 @@ export const Users: CollectionConfig = {
   },
   access: {
     admin: async ({ req }) => {
-      if (isAdmin(req.user)) return true
+      if (canAuthorContent(req.user)) return true
       const result = await req.payload.count({
         collection: 'users',
         overrideAccess: true,
