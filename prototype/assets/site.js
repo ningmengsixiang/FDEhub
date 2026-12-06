@@ -189,8 +189,8 @@ function renderDashboard(){
       row.append(remove);postsRoot.append(row);
     });
   }
-  document.querySelector('[data-clear-bookmarks]')?.addEventListener('click',()=>{writeStore(STORAGE.bookmarks,[]);renderDashboard();},{once:true});
-  document.querySelector('[data-clear-history]')?.addEventListener('click',()=>{writeStore(STORAGE.recent,[]);renderDashboard();},{once:true});
+  const clearBookmarks=document.querySelector('[data-clear-bookmarks]');if(clearBookmarks)clearBookmarks.onclick=()=>{writeStore(STORAGE.bookmarks,[]);renderDashboard();};
+  const clearHistory=document.querySelector('[data-clear-history]');if(clearHistory)clearHistory.onclick=()=>{writeStore(STORAGE.recent,[]);renderDashboard();};
 }
 renderDashboard();
 
@@ -395,3 +395,35 @@ document.querySelector('[data-resource-download]')?.addEventListener('click',()=
   a.href=url;a.download=(activeResource?.title||'fdehub-resource').replace(/[^\u4e00-\u9fa5a-zA-Z0-9-]/g,'-')+'.md';
   document.body.append(a);a.click();a.remove();URL.revokeObjectURL(url);
 });
+
+/* Local demo profile — never represents authenticated identity. */
+const PROFILE_STORAGE_KEY='fdehub_demo_profile';
+function getDemoProfile(){try{return JSON.parse(localStorage.getItem(PROFILE_STORAGE_KEY)||'null');}catch{return null;}}
+function populateMemberProfile(){
+  const form=document.querySelector('#member-form');const profile=getDemoProfile();if(!form||!profile)return;
+  Object.entries(profile).forEach(([name,value])=>{
+    const field=form.querySelector('[name="'+name+'"]');if(field&&typeof value==='string')field.value=value;
+  });
+}
+populateMemberProfile();
+document.querySelector('#member-form')?.addEventListener('submit',event=>{
+  const form=event.currentTarget;
+  const data=new FormData(form);
+  const consent=form.querySelector('#member-consent')?.checked;
+  if(!data.get('name')||!data.get('email')||!data.get('role')||!data.get('focus')||!consent)return;
+  const profile={
+    name:String(data.get('name')).trim(),
+    email:String(data.get('email')).trim(),
+    role:String(data.get('role')),
+    focus:String(data.get('focus')),
+    intro:String(data.get('intro')||'').trim(),
+    updatedAt:new Date().toISOString()
+  };
+  try{localStorage.setItem(PROFILE_STORAGE_KEY,JSON.stringify(profile));}catch{}
+});
+function renderDashboardProfile(){
+  const profile=getDemoProfile();const name=document.querySelector('#dashboard-name');const meta=document.querySelector('#dashboard-profile-meta');
+  if(name&&profile?.name)safeText(name,'你好，'+profile.name);
+  if(meta&&profile)safeText(meta,[profile.role,profile.focus,'资料更新于 '+new Date(profile.updatedAt).toLocaleDateString()].filter(Boolean).join(' · '));
+}
+renderDashboardProfile();
