@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Where } from 'payload'
 import { auditAfterChange } from '../hooks/audit'
 import { canReviewContent, isAdmin, isMember } from '../access/rbac'
 
@@ -13,25 +13,28 @@ export const CommunityPosts: CollectionConfig = {
     read: ({ req }) => {
       if (canReviewContent(req.user)) return true
       if (isMember(req.user)) {
-        return {
+        const memberWhere: Where = {
           or: [
             { status: { equals: 'published' } },
             { author: { equals: req.user?.id } },
           ],
         }
+        return memberWhere
       }
-      return { status: { equals: 'published' } }
+      const publicWhere: Where = { status: { equals: 'published' } }
+      return publicWhere
     },
     create: ({ req }) => isMember(req.user),
     update: ({ req }) => {
       if (canReviewContent(req.user)) return true
       if (isMember(req.user)) {
-        return {
+        const ownedDrafts: Where = {
           and: [
             { author: { equals: req.user?.id } },
             { status: { in: ['draft', 'revision_requested'] } },
           ],
         }
+        return ownedDrafts
       }
       return false
     },
