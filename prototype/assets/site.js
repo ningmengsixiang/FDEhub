@@ -14,7 +14,7 @@ function syncThemeButton(){if(!themeButton)return;const icon=themeButton.querySe
 syncThemeButton();
 themeButton?.addEventListener('click',()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';syncThemeButton();});
 const mobileButton=document.querySelector('[data-mobile-toggle]');
-mobileButton?.addEventListener('click',()=>{const menu=document.querySelector('[data-mobile-menu]');const open=menu.classList.toggle('open');mobileButton.setAttribute('aria-expanded',String(open));});
+mobileButton?.addEventListener('click',()=>{const menu=document.querySelector('[data-mobile-menu], [data-mobile-nav]');if(!menu)return;const open=menu.classList.toggle('open');mobileButton.setAttribute('aria-expanded',String(open));});
 const items=[...document.querySelectorAll('.filter-item')];
 let active='all';
 function filter(){const q=(document.querySelector('#query')?.value||'').toLowerCase().trim();let visible=0;items.forEach(el=>{const matchTag=active==='all'||(el.dataset.tags||'').split(' ').includes(active);const matchText=!q||el.textContent.toLowerCase().includes(q);el.hidden=!(matchTag&&matchText);if(!el.hidden)visible++;});const empty=document.querySelector('[data-empty]');if(empty)empty.hidden=visible!==0;}
