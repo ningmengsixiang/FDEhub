@@ -17,6 +17,16 @@ const sectionLabels: Record<PublicSection, string> = {
   community: '社区',
 }
 
+function safeExternalUrl(value: string | undefined): string | undefined {
+  if (!value) return undefined
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' || url.protocol === 'http:' ? url.toString() : undefined
+  } catch {
+    return undefined
+  }
+}
+
 async function loadPage(params: PageArgs['params']) {
   const { section, slug } = await params
   if (!Object.hasOwn(sectionLabels, section)) return null
@@ -101,7 +111,7 @@ export default async function PublicDetailPage({ params }: PageArgs) {
           <div className="content-detail-body">
             <p>{item.summary}</p>
             {item.licenseName ? <p><strong>许可证：</strong>{item.licenseName}</p> : null}
-            {item.sourceUrl ? <p><a href={item.sourceUrl} target="_blank" rel="noopener noreferrer">打开官方来源 ↗</a></p> : null}
+            {safeExternalUrl(item.sourceUrl) ? <p><a href={safeExternalUrl(item.sourceUrl)} target="_blank" rel="noopener noreferrer nofollow">打开官方来源 ↗</a></p> : null}
             {item.downloadable && item.licenseStatus === 'approved' && item.securityReviewedAt ? (
               <p><a className="site-button site-button-primary" href={`/api/v1/resources/${encodeURIComponent(item.slug || page.slug)}/download`}>下载资源</a></p>
             ) : <p className="note">当前资源仅提供来源链接，下载文件尚未完成审核或未开放下载。</p>}
