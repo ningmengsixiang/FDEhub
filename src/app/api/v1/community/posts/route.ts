@@ -11,7 +11,16 @@ const postSchema = z.object({
   title: z.string().trim().min(8).max(120),
   topic: z.string().trim().min(2).max(80),
   summary: z.string().trim().min(20).max(500),
-  body: z.record(z.string(), z.unknown()).refine(
+  body: z.object({
+    root: z.object({
+      type: z.literal('root'),
+      children: z.array(z.record(z.string(), z.unknown())),
+      direction: z.enum(['ltr', 'rtl']).nullable(),
+      format: z.string(),
+      indent: z.number(),
+      version: z.number(),
+    }).passthrough(),
+  }).passthrough().refine(
     (value) => JSON.stringify(value).length <= 30_000,
     'Post body is too large.',
   ),
@@ -41,7 +50,7 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({
       data: result.docs.map((post) => {
         const author = typeof post.author === 'object' && post.author !== null
-          ? post.author as Record<string, unknown>
+          ? post.author as unknown as Record<string, unknown>
           : null
         const authorID = author?.id ?? post.author
         const isOwnPost = auth.user?.collection === 'members' &&
@@ -160,7 +169,7 @@ export async function POST(request: NextRequest) {
 
     const post = await payload.create({
       collection: 'community-posts',
-      data: parsed.data,
+      data: { ...parsed.data, body: parsed.data.body as never },
       user: auth.user,
       overrideAccess: false,
     })
