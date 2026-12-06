@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { auditAfterChange } from '../hooks/audit'
 import { isAdmin, isOwner } from '../access/rbac'
 
 export const Members: CollectionConfig = {
@@ -60,6 +61,7 @@ export const Members: CollectionConfig = {
     },
   ],
   hooks: {
+    afterChange: [auditAfterChange],
     beforeChange: [
       ({ data, operation, req }) => {
         if (operation === 'create') {
