@@ -18,6 +18,9 @@ FDEhub 静态前端原型，采用黑金赛博朋克视觉方向，基于 Materi
 - `consulting.html`：专家咨询与合作意向
 - `consulting-request.html`：加入社区与个人资料登记
 - `about.html`：关于 FDEhub
+- `design-system.html`：视觉标准、色彩、字体、组件和交互示例
+- `DESIGN_SYSTEM.md`：FDEhub 全站设计系统与页面创建规范
+- `templates/page-template.html`：新增二级页面的统一起始模板
 
 ## 本地预览
 
@@ -32,6 +35,8 @@ python3 -m http.server 4173 --directory prototype
 ## 已实现的原型交互
 
 - 全站日间 / 夜间主题切换，并记住当前浏览器的主题偏好。
+- 所有板块共享首页的导航壳层、页脚、页面 Hero、内容宽度、卡片、按钮与主题令牌。
+- 设计规范页提供品牌色板复制、字体层级对照和组件示例。
 - 桌面与移动端导航。
 - 知识与资源列表的关键词筛选、分类筛选。
 - 内容收藏、最近浏览记录和个人工作台。
