@@ -97,6 +97,7 @@ export default buildConfig({
             collections: {
               media: {
                 prefix: 'media',
+                signedDownloads: true,
               },
             },
             bucket: s3Bucket,
