@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import Script from 'next/script'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -21,7 +22,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="zh-CN" data-theme="dark">
-      <body>{children}</body>
+      <body>
+        <Script id="fdehub-theme-init" strategy="beforeInteractive">{"try { const saved = window.localStorage.getItem('fdehub_theme'); if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved; } catch {}"}</Script>
+        {children}
+      </body>
     </html>
   )
 }
