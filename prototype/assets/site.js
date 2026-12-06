@@ -126,7 +126,7 @@ function refreshBookmarkButtons(){
 function addBookmarkControls(){
   const path=location.pathname.split('/').pop()||'';
   if(!['knowledge.html','playbooks.html','cases.html','resources.html'].includes(path))return;
-  document.querySelectorAll('article.content-card').forEach((card,index)=>{
+  document.querySelectorAll('article.content-card.filter-item,article.content-card[data-case-id],article.content-card[data-resource-id]').forEach((card,index)=>{
     if(card.querySelector('[data-bookmark-key]'))return;
     const heading=card.querySelector('h2,h3');
     if(!heading)return;
