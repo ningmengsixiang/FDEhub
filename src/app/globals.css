@@ -211,3 +211,18 @@ h1 { font-size:clamp(38px,6vw,64px); line-height:1.08; margin:12px 0 20px; lette
 .community-submit-aside li { margin:8px 0; }
 .community-submit-aside a { color:#FFAA36; }
 @media(max-width:760px){.profile-editor .focus-area-fieldset{grid-template-columns:1fr}.community-submit-layout{grid-template-columns:1fr;gap:22px}}
+
+.site-footer-grid { grid-template-columns:1.6fr repeat(3,minmax(120px,.8fr)) minmax(220px,1.3fr); }
+.footer-newsletter { min-width:0; }
+.footer-newsletter > p { color:#92929B; font-size:11px; line-height:1.6; margin:0; }
+.newsletter-form { display:grid; gap:9px; width:100%; }
+.newsletter-email input { width:100%; min-height:38px; padding:0 12px; border:1px solid #38393E; border-radius:8px; background:#111216; color:#F3F3F5; font-size:12px; }
+.newsletter-consent { display:flex; align-items:flex-start; gap:7px; color:#8D8D96; font-size:10px; line-height:1.5; }
+.newsletter-consent input { width:13px; min-height:13px; margin:1px 0 0; accent-color:#FF9500; }
+.newsletter-form .site-button { min-height:36px; width:100%; font-size:11px; }
+.newsletter-form .form-status { font-size:10px; }
+.subscription-status { min-height:450px; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; padding-top:60px; padding-bottom:80px; }
+.subscription-status h1 { margin-bottom:10px; }
+.subscription-status .site-button { margin-top:20px; }
+.sr-only { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip:rect(0,0,0,0); white-space:nowrap; border:0; }
+@media(max-width:760px){.site-footer-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.footer-newsletter{grid-column:1/-1}}
