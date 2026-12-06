@@ -31,8 +31,18 @@ export const Users: CollectionConfig = {
       })
       return result.totalDocs === 0
     },
-    read: ({ req }) => (isAdmin(req.user) ? true : { id: { equals: req.user?.id } }),
-    update: ({ req }) => (isAdmin(req.user) ? true : { id: { equals: req.user?.id } }),
+    read: ({ req }) =>
+      req.user?.collection === 'users'
+        ? isAdmin(req.user)
+          ? true
+          : { id: { equals: req.user.id } }
+        : false,
+    update: ({ req }) =>
+      req.user?.collection === 'users'
+        ? isAdmin(req.user)
+          ? true
+          : { id: { equals: req.user.id } }
+        : false,
     delete: ({ req }) => isSuperAdmin(req.user),
     unlock: ({ req }) => isAdmin(req.user),
   },
