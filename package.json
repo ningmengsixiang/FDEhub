@@ -19,7 +19,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "copy:prototype": "node scripts/copy-prototype.mjs",
-    "predev": "npm run copy:prototype"
+    "predev": "npm run copy:prototype",
+    "pretypecheck": "npm run payload:types"
   },
   "dependencies": {
     "@material/web": "2.5.0",
