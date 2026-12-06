@@ -31,7 +31,9 @@ export async function GET(request: NextRequest, { params }: RouteArgs) {
       },
       limit: 1,
       depth: 2,
-      overrideAccess: false,
+      // All publication, license and security states are explicitly constrained above.
+      // Override only to obtain the private S3 object metadata for a signed redirect.
+      overrideAccess: true,
     })
 
     const resource = result.docs[0]
@@ -42,7 +44,15 @@ export async function GET(request: NextRequest, { params }: RouteArgs) {
       )
     }
 
-    const url = resource.file.url
+    const media = resource.file as Record<string, unknown>
+    if (media.scanStatus !== 'clean' || !media.securityReviewedAt) {
+      return NextResponse.json(
+        { error: { code: 'FILE_REVIEW_PENDING', message: 'This file is not available until its security scan is approved.' } },
+        { status: 404 },
+      )
+    }
+
+    const url = typeof media.url === 'string' ? media.url : undefined
     if (!url) {
       return NextResponse.json(
         { error: { code: 'FILE_NOT_AVAILABLE', message: 'The file is not currently available.' } },
@@ -51,7 +61,18 @@ export async function GET(request: NextRequest, { params }: RouteArgs) {
     }
 
     const destination = new URL(url, request.nextUrl.origin)
-    if (!['https:', 'http:'].includes(destination.protocol)) {
+    const siteOrigin = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin).origin
+    const allowedOrigins = new Set([request.nextUrl.origin, siteOrigin])
+    for (const candidate of [process.env.S3_PUBLIC_URL, process.env.S3_ENDPOINT]) {
+      if (candidate) {
+        try {
+          allowedOrigins.add(new URL(candidate).origin)
+        } catch {
+          // Invalid storage URLs are never trusted.
+        }
+      }
+    }
+    if (!['https:', 'http:'].includes(destination.protocol) || !allowedOrigins.has(destination.origin)) {
       return NextResponse.json(
         { error: { code: 'INVALID_FILE_URL', message: 'The file location is invalid.' } },
         { status: 502 },
