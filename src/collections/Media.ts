@@ -33,8 +33,8 @@ export const Media: CollectionConfig = {
   fields: [
     { name: 'altText', type: 'text', maxLength: 240 },
     { name: 'caption', type: 'text', maxLength: 500 },
-    { name: 'isPublic', type: 'checkbox', defaultValue: false, admin: { position: 'sidebar' } },
-    { name: 'securityReviewedAt', type: 'date', admin: { position: 'sidebar' } },
+    { name: 'isPublic', type: 'checkbox', defaultValue: false, access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) }, admin: { position: 'sidebar' } },
+    { name: 'securityReviewedAt', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) }, admin: { position: 'sidebar' } },
   ],
   timestamps: true,
 }
