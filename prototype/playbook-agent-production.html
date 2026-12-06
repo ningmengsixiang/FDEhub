@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="企业 AI Agent 从 PoC 到生产上线的部署实践、验证项和风险清单。">
+<meta name="theme-color" content="#F79515">
+<title>企业 AI Agent 生产部署检查清单｜FDEhub</title>
+<link rel="icon" type="image/svg+xml" href="assets/fdehub-symbol.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&family=Noto+Sans+SC:wght@400;500;600;700&family=Roboto:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<script type="importmap">{"imports":{"@material/web/":"https://esm.run/@material/web@2.5.0/"}}</script>
+<script type="module" src="assets/site.js"></script>
+</head>
+<body>
+<div class="announcement"><div class="wrap"><span>FDEhub · Forward Deployed Engineer Knowledge &amp; Practice</span><span>From Business Problems to Production.</span></div></div>
+<header class="site-header">
+ <div class="wrap header-inner">
+  <a class="brand-lockup" href="index.html" aria-label="FDEhub 首页"><img src="assets/fdehub-logo-light.webp" alt="FDEhub"></a>
+  <nav class="primary-nav" aria-label="主导航"><a href="index.html" >首页</a><a href="knowledge.html" >知识中心</a><a href="playbooks.html" aria-current="page">工程实践</a><a href="cases.html" >实战案例</a><a href="resources.html" >工具资料</a><a href="consulting.html" >专家咨询</a><a href="community.html" >社区</a></nav>
+  <div class="header-actions">
+   <md-icon-button data-theme-toggle aria-label="切换到深色主题"><span class="material-symbols-rounded">dark_mode</span></md-icon-button>
+   <md-filled-button href="consulting-request.html">提交咨询</md-filled-button>
+   <md-icon-button class="mobile-toggle" data-mobile-toggle aria-label="展开导航" aria-expanded="false"><span class="material-symbols-rounded">menu</span></md-icon-button>
+  </div>
+ </div>
+ <nav class="wrap mobile-nav" data-mobile-nav aria-label="移动端导航"><a href="index.html" >首页</a><a href="knowledge.html" >知识中心</a><a href="playbooks.html" aria-current="page">工程实践</a><a href="cases.html" >实战案例</a><a href="resources.html" >工具资料</a><a href="consulting.html" >专家咨询</a><a href="community.html" >社区</a></nav>
+</header>
+<main><section class="page-hero"><div class="wrap"><div class="breadcrumbs"><a href="index.html">首页</a><span>/</span><a href="playbooks.html">工程实践</a><span>/</span><span>AI Agent 生产部署</span></div><span class="pill orange">AI Engineering · Deployment</span><h1>企业 AI Agent<br>生产部署检查清单</h1><p class="lead">把演示环境中的 Agent 推进到受控、可观测、可维护的生产环境。适用于需要调用企业数据、内部工具或业务 API 的 Agent 应用。</p><div class="article-meta" style="margin-top:18px"><span>FDEhub Engineering Team</span><span>·</span><span>版本 1.0</span><span>·</span><span>约 12 分钟</span></div></div></section>
+ <section class="section"><div class="wrap content-layout"><article class="article"><div class="callout"><strong>适用边界</strong>此清单用于工程评审和上线准备，不替代企业安全、隐私、法律或行业监管评估。高风险业务操作必须设置明确权限和人工审批。</div><div class="article-body">
+ <h2 id="scope">1. 项目范围与上线准入</h2><ul><li>明确 Agent 解决的业务问题、目标用户和非目标范围。</li><li>定义成功指标、质量门槛、最大可接受延迟与成本。</li><li>列明数据来源、工具清单、外部依赖和责任人。</li><li>确定降级方式：模型/工具不可用时用户如何继续工作。</li></ul>
+ <h2 id="architecture">2. 架构与数据边界</h2><ul><li>区分模型层、编排层、工具网关、数据层和用户界面。</li><li>明确租户、用户、角色和资源权限如何传递。</li><li>数据读写权限按任务最小化，默认只读。</li><li>外部模型调用的数据范围、位置、保留与训练策略有明确约定。</li><li>所有业务写操作有独立授权、幂等控制和审计事件。</li></ul>
+ <h2 id="tools">3. 工具调用与权限管理</h2><ul><li>每个 Tool 有明确输入 Schema、输出结构、超时、重试和错误语义。</li><li>禁止将模型生成文本直接拼接成高权限 SQL 或 Shell 命令。</li><li>凭证保存在密钥管理系统，按环境隔离并定期轮换。</li><li>危险操作需要二次确认或人工审核。</li><li>记录调用人、工具、资源范围、时间和结果摘要。</li></ul>
+ <h2 id="evaluation">4. 质量评测与回归</h2><ul><li>建立覆盖正常、边界、拒答、错误输入和恶意输入的评测集。</li><li>评估任务完成率、事实准确性、引用质量、工具成功率和延迟。</li><li>对模型、提示词、检索、工具和知识库变更执行回归评测。</li><li>输出内容需要引用数据来源或明确不确定性时，必须执行对应校验。</li><li>设置人工抽检和线上反馈闭环。</li></ul>
+ <h2 id="observability">5. 可观测性与运维</h2><ul><li>记录 Trace ID、模型版本、Prompt 版本、工具调用与耗时。</li><li>监控错误率、超时、token/调用成本、队列积压和数据源失败。</li><li>日志脱敏，避免记录密码、令牌和无必要的个人信息。</li><li>设置告警阈值、值班负责人和事故升级机制。</li><li>准备模型/工具回滚、功能关闭和人工接管方案。</li></ul>
+ <h2 id="release">6. 上线前验收</h2><div class="step-list"><div class="step-card"><div><h3>业务负责人确认场景与验收标准</h3><p>检查结果需记录责任人、时间和证据链接。</p></div></div><div class="step-card"><div><h3>安全负责人完成权限和数据风险审查</h3><p>检查结果需记录责任人、时间和证据链接。</p></div></div><div class="step-card"><div><h3>技术负责人确认架构、容量和故障恢复</h3><p>检查结果需记录责任人、时间和证据链接。</p></div></div><div class="step-card"><div><h3>QA 完成核心评测集与回归测试</h3><p>检查结果需记录责任人、时间和证据链接。</p></div></div><div class="step-card"><div><h3>运维确认监控、告警、备份和回滚</h3><p>检查结果需记录责任人、时间和证据链接。</p></div></div><div class="step-card"><div><h3>用户培训、使用说明和反馈渠道就绪</h3><p>检查结果需记录责任人、时间和证据链接。</p></div></div></div>
+ <h2 id="rollback">7. 发布与回滚</h2><p>先在受控用户范围灰度上线，观察质量、成本与故障指标，再逐步扩量。出现权限越界、数据泄露、持续错误或成本异常时，应能关闭相关工具、切换到安全降级模式并回滚版本。</p>
+ </div></article><aside class="toc"><h3>本指南目录</h3><a href="#scope">项目范围</a><a href="#architecture">架构与数据边界</a><a href="#tools">工具权限</a><a href="#evaluation">质量评测</a><a href="#observability">可观测性</a><a href="#release">上线验收</a><a href="#rollback">回滚策略</a><div class="divider"></div><md-outlined-button href="resources.html">相关模板</md-outlined-button><p class="hint">建议结合企业内部安全策略和系统架构评审使用。</p></aside></div></section></main>
+<footer class="footer">
+ <div class="wrap">
+  <div class="footer-grid">
+   <div><img class="footer-logo" src="assets/fdehub-logo-light.webp" alt="FDEhub"><p>面向 FDE 工程师的知识、工程实践、实战案例与专业咨询中心。</p><p>From Business Problems to Production.</p></div>
+   <div><h4>探索 FDEhub</h4><p><a href="knowledge.html">知识中心</a></p><p><a href="playbooks.html">工程实践</a></p><p><a href="cases.html">实战案例</a></p></div>
+   <div><h4>资源与服务</h4><p><a href="resources.html">工具资料</a></p><p><a href="consulting.html">专家咨询</a></p><p><a href="community.html">社区贡献</a></p></div>
+   <div><h4>了解更多</h4><p><a href="about.html">关于 FDEhub</a></p><p><a href="brand-system.html">品牌视觉规范</a></p><p><a href="../docs/16-brand-visual-system.md">品牌规范文档</a></p></div>
+  </div>
+  <div class="footer-bottom">© 2026 FDEhub · 产品原型。内容与案例为说明用途；咨询表单和搜索尚未连接生产后端。设计系统：Google Material Design 3。</div>
+ </div>
+</footer>
+</body></html>

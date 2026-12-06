@@ -59,3 +59,6 @@ python3 -m http.server 4173 --directory prototype
 ## 7. 非生产边界
 
 本原型没有数据库、真实 CMS、身份认证、真实搜索 API、邮件服务或咨询工单后端。它只用于讨论与视觉/交互验收，不得视为已经上线的业务功能。
+
+
+品牌主色与 Logo 规则见 [16｜品牌视觉系统](16-brand-visual-system.md)。

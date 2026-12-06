@@ -1,24 +1,34 @@
-# FDEhub Material 3 HTML Prototype
+# FDEhub HTML Prototype · Brand System Update
 
-包含首页、知识中心、工程实践、实战案例、工具资料和专家咨询六个页面。
+## Pages
+- `index.html` — Home
+- `knowledge.html` — Knowledge listing
+- `knowledge-fde-fundamentals.html` — Knowledge article detail
+- `playbooks.html` — Engineering playbooks listing
+- `playbook-agent-production.html` — Playbook detail
+- `cases.html` — Case studies listing
+- `case-enterprise-agent.html` — Case study detail (clearly labeled demonstration)
+- `resources.html` — Resources listing
+- `resource-delivery-checklist.html` — Resource detail
+- `consulting.html` — Consulting overview
+- `consulting-request.html` — Consultation request form
+- `community.html` — Community and contribution
+- `about.html` — About FDEhub
+- `brand-system.html` — Brand visual system and M3 token reference
 
-## 预览
-
-在仓库根目录执行：
-
+## Run locally
+From repository root:
 ```bash
 python3 -m http.server 4173 --directory prototype
 ```
+Then visit http://localhost:4173 .
 
-打开 http://localhost:4173 。
+## Design system
+- Google Material Design 3 is the only design system.
+- Official `@material/web` components are used where available.
+- The FDEhub logo uses extracted original brand artwork in transparent WebP artwork with a monochrome reverse treatment for dark surfaces.
+- Brand source orange: `#F79515`; primary button label is dark for contrast.
+- No custom UI component library or alternative component framework is included.
 
-## 技术说明
-
-- 使用 Google Material Design 3 作为唯一设计规范。
-- 使用官方 `@material/web` Web Components 与 Material Symbols。
-- 不包含自建组件库，也不混用其他 UI 组件库。
-- 为便于静态原型快速预览，页面通过 ESM import map 从 esm.run 加载 `@material/web@2.5.0`；正式 Next.js 工程应通过 npm 安装精确锁版依赖。
-- 主题、筛选、搜索和咨询表单均为前端演示；表单不会发送或保存数据。
-- 页面中的案例均标注为模拟或参考分析，不代表真实客户交付。
-
-原型不包含 CMS、数据库、认证、真实搜索 API 或邮件服务。
+## Prototype limits
+This is a static front-end prototype. Search and filters run locally against demo content; the consultation form validates and displays a demo state only. No information is transmitted or stored. Case content is explicitly labeled as simulated/reference analysis.

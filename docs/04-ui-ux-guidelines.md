@@ -1,127 +1,122 @@
-# 04｜UI/UX 设计规范（Material Design 3）
+# 04｜UI/UX 规范：Material Design 3 + FDEhub 品牌主题
 
-## 1. 规范决策
+## 1. 唯一设计系统
 
-**MUST：FDEhub Web 产品直接采用 Google Material Design 3（M3）作为唯一主设计系统。**
+FDEhub 直接采用 Google Material Design 3（M3）作为唯一设计规范，Web 端在组件已实现的范围内直接使用官方 `@material/web`。
 
-- 官方设计规范：<https://m3.material.io/>
-- Web 组件实现：\`@material/web\`，直接使用官方 Material Web Components。
-- 不引入 shadcn/ui、Radix UI、React Aria 或其他平行 UI 组件体系。
-- 不建设 FDEhub 自有组件库，不重新实现 M3 Button、Text Field、Checkbox、Dialog、Tabs 等已有组件。
-- 不擅自发明另一套设计 Token。主题配置使用 M3 官方 System Tokens 与组件 Tokens。
-- 页面布局可使用语义化 HTML、CSS Grid/Flexbox 和 M3 规定的布局模式；这不构成自建组件库。
+- 不自建 FDEhub UI 组件库。
+- 不并用 shadcn/ui、Radix UI、React Aria 或其他 UI 组件体系。
+- 使用 M3 System Tokens / Component Tokens 和 Material Symbols。
+- 组件库没有提供的交互组件，不得伪造 `md-*` 标签；使用语义化 HTML 和 M3 布局规范解决，不建设平行组件库。
 
-Material Design 3 是设计规范；\`@material/web\` 是 Web 平台的官方组件实现。实现时应优先遵循 M3 组件指南，并直接采用库中已经提供的组件。
+Material Web 目前处于 maintenance mode，官方 Roadmap 将 Card、Search、Navigation Drawer/Bar、Snackbar、Banner、Data Table 等列为尚未构建的组件。因此，搜索使用 M3 Text Field + Button；导航使用语义化 `nav`；内容卡片使用 `article` / `section` 结合 M3 Surface、Shape、Outline Tokens，不引入自建可复用控件库。
 
-## 2. 品牌主题与颜色
+## 2. FDEhub 品牌视觉
 
-FDEhub 使用 M3 的角色化颜色系统，而不是把若干十六进制颜色散落在页面 CSS 中。
+品牌源文件为项目方提供的 FDEhub Logo。视觉原则：**黑为骨架、橙为强调、暖白为阅读底色**。
 
-- 使用 Material Theme Builder 基于 FDEhub 品牌种子色生成主题方案。
-- 使用 M3 颜色角色：\`primary\`、\`on-primary\`、\`primary-container\`、\`on-primary-container\`、\`secondary\`、\`tertiary\`、\`surface\`、\`surface-container\`、\`on-surface\`、\`outline\`、\`error\` 等。
-- 同时提供 Light / Dark 两套主题，并按系统偏好切换；允许用户手动覆盖系统主题偏好。
-- 颜色通过 \`--md-sys-color-*\` 等官方 CSS Custom Properties 落地。
-- 状态不能只靠颜色表达，还应结合图标、标签或文本说明。
-- 正式上线前检查主要文字、图标、控件和状态的 WCAG AA 对比度。
+- 品牌橙：`#F79515`
+- 品牌黑：`#000000`
+- 品牌白：`#FEFEFE`
+- 页面暖白：`#FFFAF4`
+- 正文墨色：`#1D1B16`
 
-建议品牌方向：理性、可信、工程专业、开放。最终品牌种子色由品牌确认后，通过 M3 Theme Builder 生成，不在本规范中另造色板。
+品牌橙用于主 CTA、选中态和关键标记；黑色用于品牌识别、标题、代码和深色区域；暖白用于长文阅读。避免大面积高饱和橙背景。
 
-## 3. Typography
+## 3. M3 Color Roles
 
-直接采用 M3 Type Scale，不创建另一套字号命名体系：
+品牌色映射为 M3 角色，完整 Light / Dark 色值见 [品牌视觉规范](16-brand-visual-system.md)。
 
-- Display：用于极少数大型品牌展示文字。
-- Headline：页面主标题和重要内容标题。
-- Title：导航分区、卡片标题、内容区标题。
-- Body：文章摘要、说明文字、正文。
-- Label：按钮、标签、元信息和表单辅助信息。
+### Light
+- `primary #F79515` / `on-primary #1B1208`
+- `primary-container #FFE1BD` / `on-primary-container #281400`
+- `secondary #62584C` / `on-secondary #FFFFFF`
+- `secondary-container #F1E2D0`
+- `tertiary #42605A`
+- `surface #FFFAF4`
+- `surface-container-low #FFF4E8`
+- `surface-container #F8ECDE`
+- `on-surface #1D1B16`
+- `on-surface-variant #50483F`
+- `outline #807568`
 
-中文字体使用系统中文字体栈；英文与数字使用清晰易读的无衬线字体。正文建议 16px 左右，长文行高应有利于连续阅读。代码和命令行使用等宽字体。字号与字重优先映射到 M3 \`--md-sys-typescale-*\` 角色。
+### Dark
+- `primary #FFB86B` / `on-primary #2B1700`
+- `primary-container #6E3D00` / `on-primary-container #FFE0BE`
+- `secondary #D4C2AC`
+- `tertiary #B2CEC5`
+- `surface #17120D`
+- `surface-container #241E17`
+- `on-surface #F1E6D8`
+- `on-surface-variant #D5C7B8`
 
-## 4. Shape、Elevation 与 Motion
+**对比度要求：** #F79515 与白色文字对比度约 2.27:1，与近黑文字约 9.26:1。因此，橙色主按钮必须使用深色文字；不允许白字橙底作为常规按钮。
 
-- Shape：使用 M3 Shape Scale / Shape Tokens，不创建 FDEhub 独立圆角体系。
-- Elevation：遵循 M3 Elevation Level，优先通过表面层级表达信息，不滥用阴影。
-- Motion：采用 M3 Motion 的时长、缓动和空间变化原则；减少无目的装饰动效。
-- Focus / Hover / Pressed / Disabled：优先采用 Material Web 组件内置状态；不得用自定义状态样式覆盖官方交互语义。
+## 4. Logo 规范
 
-如 \`@material/web\` 某项 Token 尚未实现，应遵照官方组件可配置 Token 范围，不得假设库已支持所有 M3 最新规范能力。
+- 浅色背景使用黑色 FDE 字标 + 橙色 hub 底牌的彩色 Logo。
+- 深色背景使用白色单色反白版本；当前 HTML 原型通过 CSS 反白处理预览，不改变源 Logo 位图。
+- Logo 保持横版原始比例，不拉伸、不裁切、不加描边或阴影。
+- 完整字标优先用于 Header、Footer 和品牌介绍页；小尺寸场景使用 favicon / 品牌图形。
+- Logo 安全留白至少为字母 h 字高的 1/4。
+- 不改变橙色色值，不拆分或重排 FDE 与 hub。
 
-## 5. 组件使用规则
+## 5. Typography
 
-**MUST：优先直接使用 \`@material/web\` 提供的官方 Web Components。** 根据具体组件文档按需导入，例如：
+直接遵循 M3 Type Scale：Display、Headline、Title、Body、Label。英文/数字使用 Roboto；中文使用 Noto Sans SC 或系统中文无衬线字体；代码使用等宽字体。正文建议 16px 左右并保证充分行高。不要为每个页面另建一套字号系统。
 
-\`\`\`ts
-import '@material/web/button/filled-button.js';
-import '@material/web/button/outlined-button.js';
-import '@material/web/iconbutton/icon-button.js';
-import '@material/web/textfield/outlined-text-field.js';
-import '@material/web/checkbox/checkbox.js';
-import '@material/web/dialog/dialog.js';
-import '@material/web/tabs/tabs.js';
-\`\`\`
+## 6. Shape / Elevation / Motion
 
-页面直接使用官方自定义元素，例如：
+- Shape 使用 M3 Shape Scale。
+- Elevation 采用 M3 Elevation Levels；优先使用 Surface 层级而非重阴影。
+- Motion 遵循 M3 动效原则，克制、快速，并支持 `prefers-reduced-motion`。
+- Hover、Focus、Pressed、Disabled 等状态优先使用官方 M3 组件内置行为。
 
-\`\`\`html
-<md-filled-button>加入 FDEhub</md-filled-button>
-<md-outlined-button>浏览资料</md-outlined-button>
-<md-outlined-text-field label="搜索 FDE 资料"></md-outlined-text-field>
-\`\`\`
+## 7. 官方组件使用
 
-使用原则：
+常用官方组件（以锁定版本实际存在为准）：
 
-1. 以当前安装版本的官方组件目录和 API 文档为准，不使用不存在或未发布的组件标签。
-2. 对组件的颜色、形状、排版等调整，优先使用官方公开的 CSS Custom Properties / component tokens。
-3. 图标采用 Material Symbols；不混用多套风格差异明显的图标库。
-4. 对官方组件没有覆盖的内容结构，使用语义化 HTML 和普通 CSS 布局，不额外建立可复用的自定义控件库。
-5. 页面中的导航、文章内容、案例资料和资源列表，应采用 M3 推荐的结构与层级；不得因为组件库未提供某个组件，就引入另一个设计体系。
+- `md-filled-button` / `md-outlined-button` / `md-text-button`
+- `md-icon-button`
+- `md-outlined-text-field`
+- `md-checkbox` / `md-radio`
+- `md-chip-set` / `md-filter-chip` / `md-assist-chip`
+- `md-dialog`（仅在确有需求时）
 
-## 6. 页面布局与自适应
+不使用未实现组件名，不创建自定义 `md-*` 标签。组件不足时采用语义化 HTML 和 M3 Tokens / 布局原则。
 
-遵循 M3 Adaptive Design：依据可用窗口宽度和内容需要选择 Compact、Medium、Expanded 等布局形态，不以设备名称作为唯一判断依据。
+## 8. 页面体验要求
 
-- Compact：单列内容，主导航收纳，筛选器转为可展开区域。
-- Medium：可采用双列内容或侧边导航，保持主要任务清晰。
-- Expanded：展示完整导航、内容列与可选的目录/筛选侧栏。
-- 断点以实际内容布局测试确定，并集中管理，不在各页面随意定义互相冲突的断点。
-- 内容最大宽度、文章阅读宽度和网格列数应服务阅读效率；避免把技术文章拉伸成过宽的文本列。
+- Header：品牌 Logo、七个一级入口、主题切换、咨询 CTA；移动端收纳导航。
+- 首页：品牌定位、全站搜索、核心内容入口、精选知识、工程生命周期、案例、资源和咨询 CTA。
+- 列表：分类/标签筛选、搜索、分页、空状态与清除筛选。
+- 详情：面包屑、标题元信息、目录、正文、代码、来源和相关内容。
+- 资源：来源、版本、许可证、维护状态、安全说明和下载/外链。
+- 咨询：字段标签、帮助说明、校验、提交中、成功/失败、隐私告知。
+- 社区：投稿说明、活动入口、贡献原则和联系方式。
+- 品牌规范页：Logo、色板、M3 色彩角色、字体和官方组件示例。
 
-## 7. FDEhub 页面落地约束
+## 9. 响应式布局
 
-- 全站 Header、导航、搜索、按钮、表单、筛选、对话框、提示和状态反馈统一按 M3 组件指南实现。
-- 内容卡片、案例摘要、下载资源等信息块遵循 M3 Surface、Color、Shape 和 Type 规则；结构保持语义化，避免自创复杂卡片组件体系。
-- 文章详情需展示标题、摘要、分类、作者、发布时间、更新时间、正文目录、正文、代码块、图片说明、引用来源和相关内容。
-- 咨询表单要有清楚的字段标签、帮助信息、错误反馈、提交中、成功和失败状态。
-- 不使用侵入式弹窗强制订阅；不自动播放视频。
+按 M3 Adaptive Design 原则，以实际可用窗口和内容需要决定布局：
 
-## 8. 无障碍
+- Compact：单列、移动端导航折叠、筛选转为可展开入口。
+- Medium：适当双列、保留主要操作。
+- Expanded：完整主导航、内容列表与可选侧栏目录。
+- 文章正文保持适合阅读的最大宽度；宽屏不应无限拉伸正文。
 
-- 采用 Material Web 组件提供的无障碍语义与交互行为。
-- 所有交互可通过键盘完成，焦点状态可见，焦点顺序合理。
-- 表单标签、错误提示和说明文本应与对应字段关联。
-- Dialog 等浮层须遵循焦点进入、焦点限制及关闭后焦点返回规则。
-- 图片提供有意义的替代文本；装饰图片使用空 alt。
-- 颜色对比达到 WCAG AA；页面缩放到 200% 时不丢失核心功能。
+## 10. Accessibility
 
-## 9. 设计与开发验收
+- 核心操作支持键盘完成，焦点清晰可见。
+- 图片提供准确 alt；装饰图使用空 alt。
+- 表单字段有标签、说明、错误关联和状态反馈。
+- 文本与背景对比度达到 WCAG AA；状态不只依靠颜色区分。
+- 200% 缩放下核心功能不丢失。
 
-- 设计稿标注引用 M3 的组件名称、Token 角色和交互状态。
-- 开发 PR 应说明使用的官方 Material Web 组件，不接受私自替换为其他 UI 库。
-- 对 M3 官方组件的替换、绕过或自定义实现必须先经产品负责人批准，并记录原因。
-- 视觉验收覆盖 Light/Dark、Compact/Medium/Expanded、键盘导航、表单错误状态和核心页面。
+## 11. 官方参考
 
-## 10. 品牌文案
-
-主标题：**把真实业务问题，交付成可运行的技术方案。**  
-副标题：面向 FDE 工程师的知识、工程实践与专业咨询中心。  
-英文主张：**From Business Problems to Production.**
-
----
-
-## 官方参考
-
-- Material Design 3：<https://m3.material.io/>
-- Material Web Components：<https://github.com/material-components/material-web>
-- Material Web Quick Start：<https://github.com/material-components/material-web/blob/main/docs/quick-start.md>
-- Material Web Theming：<https://github.com/material-components/material-web/blob/main/docs/theming/README.md>
+- <https://m3.material.io/>
+- <https://github.com/material-components/material-web>
+- <https://github.com/material-components/material-web/blob/main/docs/roadmap.md>
+- <https://github.com/material-components/material-web/blob/main/docs/quick-start.md>
+- <https://github.com/material-components/material-web/blob/main/docs/theming/README.md>
