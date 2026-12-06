@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "next dev",
-    "build": "payload build",
+    "build": "npm run copy:prototype && payload build",
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
@@ -17,7 +17,9 @@
     "payload:migrate": "payload migrate",
     "payload:migrate:create": "payload migrate:create",
     "test": "vitest run",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "copy:prototype": "node scripts/copy-prototype.mjs",
+    "predev": "npm run copy:prototype"
   },
   "dependencies": {
     "@material/web": "2.5.0",
