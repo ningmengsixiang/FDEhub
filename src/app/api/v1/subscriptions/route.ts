@@ -92,14 +92,14 @@ export async function POST(request: NextRequest) {
 
     if (existing?.status === 'active') {
       return NextResponse.json(
-        { data: { accepted: true, message: 'If the address is eligible, a confirmation email will be sent.' } },
+        { data: { accepted: true, message: 'If this address is eligible, you will receive an email with next steps.' } },
         { status: 202 },
       )
     }
 
     const token = createOneTimeToken()
     const baseURL = process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin
-    const confirmationURL = new URL('/api/v1/subscriptions/confirm', baseURL)
+    const confirmationURL = new URL('/subscription/confirm', baseURL)
     confirmationURL.searchParams.set('token', token)
     const tokenExpiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString()
 
@@ -152,7 +152,7 @@ export async function POST(request: NextRequest) {
     }
 
     return NextResponse.json(
-      { data: { accepted: true, message: 'Check your inbox to confirm your subscription.' } },
+      { data: { accepted: true, message: 'If this address is eligible, you will receive an email with next steps.' } },
       { status: 202 },
     )
   } catch (error) {
