@@ -1,11 +1,13 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 
 type Props = { mode: 'login' | 'register' }
 
 export function AuthForm({ mode }: Props) {
+  const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState(false)
@@ -53,7 +55,7 @@ export function AuthForm({ mode }: Props) {
         setMessage(result?.data?.message || '注册请求已提交，请查收验证邮件。')
         formElement.reset()
       } else {
-        window.location.assign('/dashboard')
+        router.push('/dashboard')
       }
     } catch {
       setError(true)
