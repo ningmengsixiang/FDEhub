@@ -1,8 +1,8 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Where } from 'payload'
 import { auditAfterChange } from '../hooks/audit'
 import { canAuthorContent, canReviewContent, hasStaffRole } from '../access/rbac'
 
-const publicPublishedWhere = {
+const publicPublishedWhere: Where = {
   and: [
     { _status: { equals: 'published' } },
     { editorialStatus: { equals: 'published' } },
