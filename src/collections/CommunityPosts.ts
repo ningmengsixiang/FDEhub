@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { auditAfterChange } from '../hooks/audit'
 import { canReviewContent, isAdmin, isMember } from '../access/rbac'
 
 export const CommunityPosts: CollectionConfig = {
@@ -75,6 +76,7 @@ export const CommunityPosts: CollectionConfig = {
     { name: 'moderationNote', type: 'textarea', maxLength: 1000, access: { create: ({ req }) => canReviewContent(req.user), read: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
   ],
   hooks: {
+    afterChange: [auditAfterChange],
     beforeChange: [({ data, operation, req }) => {
       if (operation === 'create' && isMember(req.user)) {
         data.author = req.user?.id
