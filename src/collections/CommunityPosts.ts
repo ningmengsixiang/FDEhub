@@ -57,7 +57,7 @@ export const CommunityPosts: CollectionConfig = {
     { name: 'topic', type: 'text', required: true, maxLength: 80 },
     { name: 'summary', type: 'textarea', required: true, maxLength: 500 },
     { name: 'body', type: 'richText', required: true },
-    { name: 'author', type: 'relationship', relationTo: 'members', required: true, admin: { position: 'sidebar' } },
+    { name: 'author', type: 'relationship', relationTo: 'members', required: true, access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) }, admin: { position: 'sidebar' } },
     {
       name: 'status',
       type: 'select',
