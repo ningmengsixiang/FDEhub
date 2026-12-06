@@ -26,6 +26,8 @@ export const auditAfterChange: CollectionAfterChangeHook = async ({
       overrideAccess: true,
       data: {
         actor: req.user?.collection === 'users' ? req.user.id : undefined,
+        actorCollection: req.user?.collection || 'system',
+        actorID: req.user?.id !== undefined ? String(req.user.id) : undefined,
         action: `${collection.slug}.${operation}`,
         entityType: collection.slug,
         entityID: String(doc.id),
