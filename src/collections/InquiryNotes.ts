@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { auditAfterChange } from '../hooks/audit'
 import { isAdmin } from '../access/rbac'
 
 export const InquiryNotes: CollectionConfig = {
@@ -20,6 +21,7 @@ export const InquiryNotes: CollectionConfig = {
     { name: 'createdBy', type: 'relationship', relationTo: 'users', required: true, admin: { readOnly: true } },
   ],
   hooks: {
+    afterChange: [auditAfterChange],
     beforeChange: [({ data, operation, req }) => {
       if (operation === 'create') data.createdBy = req.user?.id
       return data
