@@ -27,7 +27,7 @@ export const Members: CollectionConfig = {
     update: ({ req }) =>
       isAdmin(req.user)
         ? true
-        : req.user?.collection === 'members'
+        : req.user?.collection === 'members' && req.user.status === 'active'
           ? { id: { equals: req.user.id } }
           : false,
     delete: ({ req }) => isAdmin(req.user),
