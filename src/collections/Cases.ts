@@ -6,6 +6,17 @@ const publicWhere = {
     { _status: { equals: 'published' } },
     { editorialStatus: { equals: 'published' } },
     { publishedAt: { less_than_equal: new Date().toISOString() } },
+    {
+      or: [
+        { caseKind: { not_equals: 'real_authorized' } },
+        {
+          and: [
+            { authorizationStatus: { equals: 'authorized' } },
+            { redactionStatus: { equals: 'complete' } },
+          ],
+        },
+      ],
+    },
   ],
 }
 
