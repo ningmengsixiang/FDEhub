@@ -44,9 +44,23 @@ export async function POST(request: NextRequest) {
     )
   }
 
+  const contentLength = Number(request.headers.get('content-length') || 0)
+  if (Number.isFinite(contentLength) && contentLength > 12_000) {
+    return NextResponse.json(
+      { error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large.' } },
+      { status: 413 },
+    )
+  }
   let body: unknown
   try {
-    body = await request.json()
+    const rawBody = await request.text()
+    if (rawBody.length > 12_000) {
+      return NextResponse.json(
+        { error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large.' } },
+        { status: 413 },
+      )
+    }
+    body = JSON.parse(rawBody)
   } catch {
     return NextResponse.json(
       { error: { code: 'INVALID_JSON', message: 'Request body must be valid JSON.' } },
