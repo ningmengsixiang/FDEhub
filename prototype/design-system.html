@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="FDEhub 设计系统：统一色彩、字体、布局、组件、交互状态与页面模板。"><meta name="theme-color" content="#08090B">
+<title>设计规范｜FDEhub</title>
+<link rel="icon" type="image/svg+xml" href="assets/fdehub-symbol.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Roboto:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<script type="importmap">{"imports":{"@material/web/":"https://esm.run/@material/web@2.5.0/"}}</script><script type="module" src="assets/site.js"></script>
+</head>
+<body>
+<header class="cyber-header"><div class="cyber-wrap header-inner">
+<a class="brand-lockup" href="index.html" aria-label="FDEhub 首页"><img class="logo-day" src="assets/fdehub-logo-day.svg" alt="FDEhub"><img class="logo-night" src="assets/fdehub-logo-night.svg" alt="FDEhub"></a>
+<nav class="primary-nav" aria-label="主导航"><a href="index.html">首页</a><a href="knowledge.html">FDE 学院</a><a href="playbooks.html">工程实践</a><a href="cases.html">交付中心</a><a href="resources.html">资源中心</a><a href="community.html">社区</a><a href="consulting.html">机会</a></nav>
+<div class="header-actions"><md-icon-button data-theme-toggle aria-label="切换主题"><span class="material-symbols-rounded">light_mode</span></md-icon-button><md-outlined-button href="dashboard.html">我的工作台</md-outlined-button><md-filled-button href="consulting-request.html">加入 FDEhub</md-filled-button><md-icon-button class="mobile-toggle" data-mobile-toggle aria-label="展开导航" aria-expanded="false"><span class="material-symbols-rounded">menu</span></md-icon-button></div>
+</div><nav class="cyber-wrap mobile-nav" data-mobile-nav aria-label="移动端导航"><a href="index.html">首页</a><a href="knowledge.html">FDE 学院</a><a href="playbooks.html">工程实践</a><a href="cases.html">交付中心</a><a href="resources.html">资源中心</a><a href="community.html">社区</a><a href="consulting.html">机会</a><a href="dashboard.html">我的工作台</a></nav></header>
+<main>
+<section class="page-hero"><div class="wrap"><div class="breadcrumbs"><a href="index.html">首页</a><span>/</span><span>设计规范</span></div><p class="eyebrow">FDEHUB DESIGN SYSTEM · V1.0</p><h1>一套视觉语言，<br>贯穿每个产品页面。</h1><p class="lead">首页是视觉母版。所有板块使用相同的品牌、网格、组件和交互规则；页面可以有不同内容结构，但不应产生风格断层。可用右上角切换主题，直接对照日间与夜间表现。</p><div class="action-row"><md-outlined-button href="DESIGN_SYSTEM.md">阅读完整设计文档</md-outlined-button><md-outlined-button href="templates/page-template.html">查看页面模板</md-outlined-button></div></div></section>
+<section class="section"><div class="wrap">
+<div class="section-title"><h2>01 · 品牌色彩</h2><p>夜间以深黑和橙金建立技术感；日间以暖白与低饱和橙构建明亮但不刺眼的阅读环境。点击色板可复制色值。</p></div>
+<div class="grid three token-grid">
+<article class="token-card"><button class="token-swatch" style="--swatch:#08090B" data-copy-token="#08090B" aria-label="复制深色背景色"></button><div><b>Background</b><code>#08090B</code><small>夜间主背景</small></div></article>
+<article class="token-card"><button class="token-swatch" style="--swatch:#17181B" data-copy-token="#17181B" aria-label="复制卡片表面色"></button><div><b>Surface</b><code>#17181B</code><small>卡片与面板</small></div></article>
+<article class="token-card"><button class="token-swatch" style="--swatch:#FF9500" data-copy-token="#FF9500" aria-label="复制品牌强调色"></button><div><b>FDE Orange</b><code>#FF9500</code><small>主操作与强调</small></div></article>
+<article class="token-card"><button class="token-swatch" style="--swatch:#F5F1EA" data-copy-token="#F5F1EA" aria-label="复制暖白背景色"></button><div><b>Warm Canvas</b><code>#F5F1EA</code><small>日间主背景</small></div></article>
+<article class="token-card"><button class="token-swatch" style="--swatch:#FFFDF9" data-copy-token="#FFFDF9" aria-label="复制日间卡片色"></button><div><b>Warm Surface</b><code>#FFFDF9</code><small>日间卡片表面</small></div></article>
+<article class="token-card"><button class="token-swatch" style="--swatch:#B65D00" data-copy-token="#B65D00" aria-label="复制日间强调色"></button><div><b>Day Accent</b><code>#B65D00</code><small>日间主操作与强调</small></div></article>
+</div><p id="token-copy-status" class="hint" role="status">选择任意色板复制色值。</p>
+</div></section>
+<section class="section alt"><div class="wrap">
+<div class="section-title"><h2>02 · 字体与信息层级</h2><p>中文采用 Noto Sans SC，英文和数字采用 Roboto。标题、正文、辅助信息需要有稳定的字号和对比关系。</p></div>
+<div class="type-panel">
+<div class="type-row"><span>H1 / 58</span><strong class="type-h1">Build. Deploy. Deliver.</strong></div>
+<div class="type-row"><span>H2 / 28</span><strong class="type-h2">从业务问题到生产级交付</strong></div>
+<div class="type-row"><span>H3 / 18</span><strong class="type-h3">企业级 AI Agent 工程实践</strong></div>
+<div class="type-row"><span>BODY / 15</span><p>以业务价值为起点，组织技术、产品和行业角色共同完成现场交付。</p></div>
+<div class="type-row"><span>LABEL / 11</span><small class="type-label">ENGINEERING · KNOWLEDGE · DELIVERY</small></div>
+</div>
+</div></section>
+<section class="section"><div class="wrap">
+<div class="section-title"><h2>03 · 布局与组件</h2><p>统一内容容器、间距、圆角和边框。页面可以改变信息组织方式，但不得改变基础网格和组件语言。</p></div>
+<div class="grid three">
+<article class="content-card"><p class="eyebrow">CONTENT CARD</p><div class="icon-tile"><span class="material-symbols-rounded">deployed_code</span></div><h3>内容卡片</h3><p>卡片使用 16 px 圆角、细边框和轻量顶部橙色强调线。内容顺序为类别、标题、价值说明、操作。</p><a class="link" href="knowledge.html">查看知识内容 →</a></article>
+<article class="content-card"><p class="eyebrow">STATUS & TAGS</p><div class="token-chip-row"><span class="pill orange">AI AGENT</span><span class="pill">PRODUCTION</span><span class="pill outline">REFERENCE</span></div><h3>标签与状态</h3><p>标签用于表达类别、状态和属性。颜色只承载语义，不用作纯装饰。</p><a class="link" href="resources.html">查看资源中心 →</a></article>
+<article class="content-card"><p class="eyebrow">DETAIL PANEL</p><h3>详情与长内容</h3><p>长内容采用主阅读区与目录侧栏。移动端目录移动到正文上方，不挤压正文宽度。</p><a class="link" href="playbook-agent-production.html">查看文章详情 →</a></article>
+</div>
+</div></section>
+<section class="section alt"><div class="wrap">
+<div class="section-title"><h2>04 · 按钮与表单状态</h2><p>主操作使用实心橙色，次要操作使用描边。表单状态必须明确，不允许出现看起来能点击但没有动作的控件。</p></div>
+<div class="grid two">
+<div class="content-card"><p class="eyebrow">BUTTON HIERARCHY</p><h3>操作按钮</h3><div class="action-row"><md-filled-button href="consulting-request.html">主操作</md-filled-button><md-outlined-button href="community.html">次操作</md-outlined-button><md-text-button href="about.html">文字操作</md-text-button></div><p class="hint">每个可视区域优先保留一个主操作，其余动作降级为描边或文字按钮。</p></div>
+<div class="content-card"><p class="eyebrow">FORM COMPONENTS</p><h3>输入与反馈</h3><md-outlined-text-field label="示例输入" placeholder="输入一段内容"></md-outlined-text-field><div class="action-row"><md-filled-button data-demo-submit>测试交互反馈</md-filled-button><span id="demo-control-status" class="hint" role="status">点击按钮查看交互反馈。</span></div></div>
+</div>
+</div></section>
+<section class="section"><div class="wrap">
+<div class="section-title"><h2>05 · 页面创建标准</h2><p>新增板块必须从统一模板开始，继承共享导航、页脚、Hero、卡片、主题、响应式和交互脚本。</p></div>
+<div class="grid two">
+<article class="content-card"><span class="pill orange">REQUIRED</span><h3>页面结构</h3><p>统一页头 → 页面 Hero → 主内容分区 → 补充内容 / CTA → 统一页脚。每页只有一个 H1。</p><a class="link" href="templates/page-template.html">打开页面模板 →</a></article>
+<article class="content-card"><span class="pill orange">REQUIRED</span><h3>验收要求</h3><p>深浅主题一致、移动端适配、链接有效、交互有反馈、键盘可访问、内容状态明确。</p><a class="link" href="DESIGN_SYSTEM.md">阅读完整规范 →</a></article>
+</div>
+</div></section>
+</main>
+<footer class="cyber-footer"><div class="cyber-wrap footer-inner">
+<div><a class="footer-brand" href="index.html" aria-label="FDEhub 首页"><img class="logo-night" src="assets/fdehub-logo-night.svg" alt="FDEhub"></a><small>FDE Engineer Operating Platform</small></div>
+<nav aria-label="页脚导航"><a href="about.html">关于我们</a><a href="knowledge.html">FDE 学院</a><a href="playbooks.html">工程实践</a><a href="cases.html">交付中心</a><a href="resources.html">资源中心</a><a href="community.html">社区</a><a href="consulting.html">合作机会</a><a href="DESIGN_SYSTEM.md">设计规范文档</a></nav>
+<div class="socials"><a href="https://github.com/ningmengsixiang/FDEhub" aria-label="GitHub"><span class="material-symbols-rounded">code</span></a><a href="community.html" aria-label="社区"><span class="material-symbols-rounded">groups</span></a></div>
+<small class="copyright">© 2026 FDEhub. All rights reserved.</small>
+</div></footer>
+</body></html>
