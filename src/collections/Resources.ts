@@ -19,7 +19,12 @@ export const Resources: CollectionConfig = {
   access: {
     read: ({ req }) => (canReviewContent(req.user) ? true : publicWhere),
     create: ({ req }) => canAuthorContent(req.user),
-    update: ({ req }) => canReviewContent(req.user) || hasStaffRole(req.user, ['author']),
+    update: ({ req }) =>
+      canReviewContent(req.user)
+        ? true
+        : hasStaffRole(req.user, ['author'])
+          ? { author: { equals: req.user?.id } }
+          : false,
     delete: ({ req }) => hasStaffRole(req.user, ['super-admin', 'admin']),
     readVersions: ({ req }) => canReviewContent(req.user),
   },
