@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { auditAfterChange } from '../hooks/audit'
 import { canAuthorContent, canReviewContent, hasStaffRole } from '../access/rbac'
 
 const publicPublishedWhere = {
@@ -123,6 +124,7 @@ export const Content: CollectionConfig = {
     },
   ],
   hooks: {
+    afterChange: [auditAfterChange],
     beforeChange: [
       ({ data, operation, req }) => {
         if (operation === 'create' && req.user?.collection === 'users') {
