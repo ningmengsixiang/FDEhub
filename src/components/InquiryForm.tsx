@@ -12,7 +12,8 @@ export function InquiryForm() {
     event.preventDefault()
     setBusy(true)
     setStatus({ kind: 'idle', message: '' })
-    const form = new FormData(event.currentTarget)
+    const formElement = event.currentTarget
+    const form = new FormData(formElement)
     const payload = {
       serviceType: String(form.get('serviceType') || 'other'),
       description: String(form.get('description') || ''),
@@ -43,7 +44,7 @@ export function InquiryForm() {
             ? `申请已提交，编号：${result.data.inquiryNo}`
             : '申请已提交，我们会通过你留下的联系方式联系你。',
         })
-        event.currentTarget.reset()
+        formElement.reset()
       }
     } catch {
       setStatus({ kind: 'error', message: '网络暂时不可用，请稍后重试。' })
