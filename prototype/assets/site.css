@@ -321,3 +321,30 @@ body:not(.cyber-home) .footer-bottom{border-color:#30271e;color:#77777f}
 /* Secondary-page logo lockup */
 .footer-brand{display:inline-flex;align-items:center;min-width:150px;margin-bottom:12px}
 .footer-brand img{width:142px;max-height:48px;object-fit:contain;object-position:left center}
+
+/* Legacy secondary-page structure mapped to the shared FDEhub shell */
+body:not(.cyber-home) .announce .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:8px;padding-bottom:8px}
+body:not(.cyber-home) .topbar-inner{display:flex;align-items:center;justify-content:space-between;gap:24px}
+body:not(.cyber-home) .navlinks{display:flex;align-items:center;gap:4px}
+body:not(.cyber-home) .navlinks a{padding:10px 12px;font-size:13px;white-space:nowrap}
+body:not(.cyber-home) .top-actions{display:flex;align-items:center;gap:8px}
+body:not(.cyber-home) .mobile-toggle{display:none}
+body:not(.cyber-home) .mobile-menu{display:none;padding:0 0 14px;flex-wrap:wrap;gap:6px}
+body:not(.cyber-home) .mobile-menu.open{display:flex}
+body:not(.cyber-home) .mobile-menu a{padding:9px 12px;border:1px solid #292a2e;border-radius:8px;font-size:13px}
+body:not(.cyber-home) .content-card{display:flex;flex-direction:column;gap:8px;min-width:0;padding:22px;border-radius:16px}
+body:not(.cyber-home) .content-card h2,body:not(.cyber-home) .content-card h3{margin:0 0 4px}
+body:not(.cyber-home) .content-card p{font-size:14px;line-height:1.75;margin:0 0 8px}
+body:not(.cyber-home) .content-card.compact{margin:0 0 12px;padding:18px}
+body:not(.cyber-home) .section-title{margin:0 0 22px}
+body:not(.cyber-home) .section-title h2{font-size:25px;margin:0 0 7px}
+body:not(.cyber-home) .section-title p{font-size:14px;line-height:1.7;margin:0}
+body:not(.cyber-home) .search{display:flex;align-items:center;gap:10px;max-width:760px;margin:0 0 22px}
+body:not(.cyber-home) .search md-outlined-text-field{flex:1}
+body:not(.cyber-home) .filters{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 28px}
+body:not(.cyber-home) .form-grid{display:grid;gap:14px}
+body:not(.cyber-home) .consent{display:flex;align-items:flex-start;gap:8px;color:#aaa;font-size:12px;line-height:1.6}
+body:not(.cyber-home) .hint{font-size:12px;line-height:1.7}
+@media(max-width:1080px){body:not(.cyber-home) .navlinks{display:none}body:not(.cyber-home) .mobile-toggle{display:inline-flex}}
+@media(max-width:760px){body:not(.cyber-home) .announce .wrap span:last-child{display:none}body:not(.cyber-home) .topbar-inner{min-height:62px}body:not(.cyber-home) .mobile-menu.open{display:flex}body:not(.cyber-home) .search{align-items:stretch;flex-direction:column}}
+@media(max-width:480px){body:not(.cyber-home) .content-card{padding:18px}body:not(.cyber-home) .section-title h2{font-size:22px}}
