@@ -169,7 +169,8 @@ export async function POST(request: NextRequest) {
 
     const post = await payload.create({
       collection: 'community-posts',
-      data: { ...parsed.data, body: parsed.data.body as never },
+      draft: false,
+      data: { ...parsed.data, body: parsed.data.body as never, author: auth.user.id },
       user: auth.user,
       overrideAccess: false,
     })
