@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="注册加入 FDEhub 原型社区，填写你的专业方向与协作兴趣。"><meta name="theme-color" content="#08090B">
+<title>加入 FDEhub｜FDEhub</title>
+<link rel="icon" type="image/svg+xml" href="assets/fdehub-symbol.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Roboto:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<script type="importmap">{"imports":{"@material/web/":"https://esm.run/@material/web@2.5.0/"}}</script>
+<script type="module" src="assets/site.js"></script>
+</head>
+<body>
+<div class="announce"><div class="wrap"><span>FDEhub · Forward Deployed Engineer Network</span><span>从业务问题到生产级交付</span></div></div>
+<header class="topbar"><div class="wrap topbar-inner">
+<a class="brand-lockup" href="index.html" aria-label="FDEhub 首页"><img class="logo-day" src="assets/fdehub-logo-day.svg" alt="FDEhub"><img class="logo-night" src="assets/fdehub-logo-night.svg" alt="FDEhub"></a>
+<nav class="navlinks" aria-label="主导航">
+<a href="index.html">首页</a><a href="knowledge.html">FDE 学院</a><a href="playbooks.html">工程实践</a><a href="cases.html">交付中心</a><a href="resources.html">资源中心</a><a href="community.html">社区</a><a href="consulting.html">机会</a>
+</nav>
+<div class="top-actions"><md-icon-button data-theme-toggle aria-label="切换主题"><span class="material-symbols-rounded">light_mode</span></md-icon-button><md-outlined-button href="consulting-request.html">加入 / 登录</md-outlined-button><md-icon-button class="mobile-toggle" data-mobile-toggle aria-label="展开导航" aria-expanded="false"><span class="material-symbols-rounded">menu</span></md-icon-button></div>
+</div><nav class="wrap mobile-menu" data-mobile-menu aria-label="移动端导航">
+<a href="index.html">首页</a><a href="knowledge.html">FDE 学院</a><a href="playbooks.html">工程实践</a><a href="cases.html">交付中心</a><a href="resources.html">资源中心</a><a href="community.html">社区</a><a href="consulting.html">机会</a>
+</nav></header>
+<main>
+<section class="page-hero"><div class="wrap"><div class="breadcrumbs"><a href="index.html">首页</a><span>/</span><span>加入 FDEhub</span></div><p class="eyebrow">MEMBER ACCESS</p><h1>加入 FDEhub，<br>开始你的 FDE 成长之旅。</h1><p class="lead">填写基础资料与关注方向。当前为交互原型，提交后只展示本地演示反馈，不会创建真实账户或发送数据。</p></div></section>
+<section class="section"><div class="wrap form-layout"><div><p class="eyebrow">WHY JOIN</p><h2>让你的能力被看见，<br>让你的经验产生连接。</h2><div class="content-card compact"><h3>专业成长</h3><p>通过结构化知识与工程实践，持续提升场景理解和系统交付能力。</p></div><div class="content-card compact"><h3>项目协作</h3><p>找到互补的专业伙伴，围绕行业问题与真实项目开展协作。</p></div><div class="content-card compact"><h3>经验沉淀</h3><p>将实践方法转化为模板、案例与可复用的解决方案。</p></div></div>
+<div class="form-card"><p class="eyebrow">MEMBER PROFILE</p><h2 id="request-title">申请加入</h2>
+<div class="access-tabs" role="tablist" aria-label="加入方式"><button class="access-tab active" type="button" data-access-mode="join">加入社区</button><button class="access-tab" type="button" data-access-mode="profile">更新资料</button></div>
+<form id="member-form" class="form-stack">
+<md-outlined-text-field label="称呼 / 姓名" name="name" required></md-outlined-text-field>
+<md-outlined-text-field label="联系邮箱" name="email" type="email" required></md-outlined-text-field>
+<label class="field-caption" for="member-role">当前角色</label><select id="member-role" name="role" required><option value="">请选择</option><option>软件工程师 / AI 工程师</option><option>产品经理 / 解决方案架构师</option><option>行业专家 / 企业业务负责人</option><option>学生 / 转型学习者</option><option>其他</option></select>
+<label class="field-caption" for="member-focus">关注方向</label><select id="member-focus" name="focus" required><option value="">请选择</option><option>AI Agent 工程化</option><option>企业系统集成</option><option>数据工程与 RAG</option><option>行业解决方案与交付</option><option>FDE 职业成长</option></select>
+<md-outlined-text-field label="个人介绍或希望参与的方向（选填）" name="intro" type="textarea"></md-outlined-text-field>
+<label class="consent-line"><md-checkbox id="member-consent" required></md-checkbox><span>我已了解这是产品原型，且同意本次演示按页面说明处理填写内容。</span></label>
+<md-filled-button type="submit">提交申请</md-filled-button><p class="hint" id="member-status" role="status">提交后不会向服务器发送或保存信息。</p>
+</form></div></div></section>
+</main><footer class="footer"><div class="wrap"><div class="footer-grid">
+<div><a class="footer-brand" href="index.html" aria-label="FDEhub 首页"><img class="logo-day" src="assets/fdehub-logo-day.svg" alt="FDEhub"><img class="logo-night" src="assets/fdehub-logo-night.svg" alt="FDEhub"></a><p>面向前沿部署工程师的学习、协作、项目交付与职业成长网络。</p><p>From Business Problems to Production.</p></div>
+<div><h4>探索</h4><p><a href="knowledge.html">FDE 学院</a></p><p><a href="playbooks.html">工程实践</a></p><p><a href="cases.html">交付中心</a></p></div>
+<div><h4>连接</h4><p><a href="community.html">开发者社区</a></p><p><a href="consulting.html">合作机会</a></p><p><a href="consulting-request.html">加入 FDEhub</a></p></div>
+<div><h4>关于</h4><p><a href="about.html">关于我们</a></p><p><a href="resources.html">工具与资源</a></p><p><a href="https://github.com/ningmengsixiang/FDEhub" target="_blank" rel="noreferrer">GitHub 项目</a></p></div>
+</div><div class="footer-bottom">© 2026 FDEhub · HTML 交互原型。账户、咨询和社区数据尚未连接生产服务。</div></div></footer></body></html>
