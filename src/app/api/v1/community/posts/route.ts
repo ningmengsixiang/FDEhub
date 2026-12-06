@@ -32,7 +32,7 @@ export async function GET(request: NextRequest) {
     const auth = await payload.auth({ headers: request.headers, canSetHeaders: false })
     const page = Math.max(1, Math.min(10000, Number(request.nextUrl.searchParams.get('page') || 1)))
     const limit = Math.max(1, Math.min(30, Number(request.nextUrl.searchParams.get('pageSize') || 12)))
-    const where: Where = auth.user?.collection === 'members'
+    const where: Where = auth.user?.collection === 'members' && auth.user.status === 'active'
       ? { or: [{ status: { equals: 'published' } }, { author: { equals: auth.user.id } }] }
       : { status: { equals: 'published' } }
 
