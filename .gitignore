@@ -1,0 +1,17 @@
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+*.log
+.DS_Store
+.env
+.env.*
+!.env.example
+!.env.test.example
+payload-types.ts
+src/payload-types.ts
+media/
+public/media/
+*.tsbuildinfo
