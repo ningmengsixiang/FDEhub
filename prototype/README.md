@@ -8,6 +8,7 @@ FDEhub 静态前端原型，采用黑金赛博朋克视觉方向，基于 Materi
 - `knowledge.html`：FDE 学院 / 知识专题
 - `playbooks.html`：工程实践目录
 - `playbook-agent-production.html`：企业级 AI Agent 部署实战指南
+- `playbook-detail.html?id=...`：RAG、企业集成、项目发现、可观测性、AI 安全等实践详情
 - `cases.html`：交付案例列表
 - `case-detail.html?id=...`：动态案例详情（4 个模拟案例）
 - `resources.html`：工具与资源目录
