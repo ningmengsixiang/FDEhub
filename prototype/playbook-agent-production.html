@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="从需求定义、系统架构、工具集成、评测安全到生产运营，构建企业级 AI Agent 的完整工程路径。"><meta name="theme-color" content="#08090B">
+<title>企业级 AI Agent 部署实战指南｜FDEhub</title>
+<link rel="icon" type="image/svg+xml" href="assets/fdehub-symbol.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Roboto:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/site.css">
+<script type="importmap">{"imports":{"@material/web/":"https://esm.run/@material/web@2.5.0/"}}</script>
+<script type="module" src="assets/site.js"></script>
+</head>
+<body>
+<div class="announce"><div class="wrap"><span>FDEhub · Forward Deployed Engineer Network</span><span>从业务问题到生产级交付</span></div></div>
+<header class="topbar"><div class="wrap topbar-inner">
+<a class="brand-lockup" href="index.html" aria-label="FDEhub 首页"><img class="logo-day" src="assets/fdehub-logo-day.svg" alt="FDEhub"><img class="logo-night" src="assets/fdehub-logo-night.svg" alt="FDEhub"></a>
+<nav class="navlinks" aria-label="主导航">
+<a href="index.html">首页</a><a href="knowledge.html">FDE 学院</a><a href="playbooks.html">工程实践</a><a href="cases.html">交付中心</a><a href="resources.html">资源中心</a><a href="community.html">社区</a><a href="consulting.html">机会</a>
+</nav>
+<div class="top-actions"><md-icon-button data-theme-toggle aria-label="切换主题"><span class="material-symbols-rounded">light_mode</span></md-icon-button><md-outlined-button href="consulting-request.html">加入 / 登录</md-outlined-button><md-icon-button class="mobile-toggle" data-mobile-toggle aria-label="展开导航" aria-expanded="false"><span class="material-symbols-rounded">menu</span></md-icon-button></div>
+</div><nav class="wrap mobile-menu" data-mobile-menu aria-label="移动端导航">
+<a href="index.html">首页</a><a href="knowledge.html">FDE 学院</a><a href="playbooks.html">工程实践</a><a href="cases.html">交付中心</a><a href="resources.html">资源中心</a><a href="community.html">社区</a><a href="consulting.html">机会</a>
+</nav></header>
+<main>
+<section class="page-hero"><div class="wrap"><div class="breadcrumbs"><a href="index.html">首页</a><span>/</span><a href="playbooks.html">工程实践</a><span>/</span><span>Agent 部署实战</span></div><p class="eyebrow">ENGINEERING PLAYBOOK · AI AGENT</p><h1>企业级 AI Agent<br>部署实战指南</h1><p class="lead">从一个可验证的业务问题出发，设计边界清晰、可评测、可观测、可回滚的 Agent 系统，让原型能力真正进入生产环境。</p><div class="article-meta"><span>FDE Engineering Team</span><span>阅读约 12 分钟</span><span>实践指南 · V1.0</span></div></div></section>
+<section class="section"><div class="wrap content-layout"><article class="article"><div class="callout"><strong>核心原则</strong>不要从“选择哪个模型”开始，而要从“Agent 应当完成哪项业务任务、在什么边界内完成、如何证明它完成得足够好”开始。</div>
+<div class="article-body">
+<h2 id="scope">01 · 定义任务边界与成功指标</h2><p>明确 Agent 面向的用户、触发条件、输入输出、允许执行的动作，以及必须交给人工处理的情况。把抽象目标转化为可以验证的业务指标，例如任务完成率、人工接管率、处理时长、错误成本和用户满意度。</p>
+<ul><li>明确任务范围与禁止事项</li><li>定义正常路径、异常路径和人工升级条件</li><li>建立覆盖真实场景的基准测试集</li></ul>
+<h2 id="architecture">02 · 设计可控的系统架构</h2><p>将模型推理、编排逻辑、工具连接器、知识检索、状态存储和观测能力解耦。关键业务规则不应只存在于提示词中；权限校验、数据访问和高风险动作应由确定性的服务层负责。</p>
+<div class="step-list"><div class="step-card"><div><h3>交互与编排层</h3><p>负责意图识别、任务规划、状态推进和错误处理。</p></div></div><div class="step-card"><div><h3>工具与知识层</h3><p>通过明确契约访问企业 API、数据库、检索服务和业务系统。</p></div></div><div class="step-card"><div><h3>治理与运行层</h3><p>实施身份权限、审计日志、限流、监控、成本统计和回滚机制。</p></div></div></div>
+<h2 id="tools">03 · 建立工具契约与权限边界</h2><p>每个工具都应定义用途、参数 schema、返回结构、超时、重试、幂等性和失败语义。按最小权限原则授予访问范围，对写入、删除、付款、外发等高影响动作设置人工确认或审批。</p>
+<blockquote>Agent 可以负责理解和规划，但系统权限与关键业务约束必须由可验证的服务端逻辑执行。</blockquote>
+<h2 id="evaluation">04 · 建立持续评测闭环</h2><p>评测不应只看模型回答是否流畅，还要检查任务结果是否正确、工具是否调用得当、权限是否越界、输出是否符合业务约束。将离线基准、回归测试、线上反馈与人工抽检结合起来。</p>
+<ul><li>任务成功率与关键步骤正确率</li><li>工具调用准确率、参数有效率与失败恢复率</li><li>越权拦截率、敏感数据泄露风险和拒绝策略有效性</li><li>延迟、Token 消耗、单位任务成本和人工接管率</li></ul>
+<h2 id="production">05 · 上线前的生产准备</h2><p>采用分阶段发布：内部验证、小流量试点、有限业务范围、逐步扩容。上线前准备监控面板、告警阈值、降级策略、回滚方案、值班责任和用户反馈通道。</p>
+<h2 id="checklist">06 · 上线检查清单</h2><ul class="checklist"><li><input type="checkbox">任务范围、成功指标和人工升级规则已确认</li><li><input type="checkbox">工具 schema、超时、重试与幂等策略已验证</li><li><input type="checkbox">身份权限、密钥管理和审计日志已配置</li><li><input type="checkbox">离线评测集与回归测试已建立</li><li><input type="checkbox">监控、告警、降级与回滚路径已演练</li><li><input type="checkbox">业务负责人、技术负责人和运维责任已明确</li></ul>
+<h2 id="next">下一步</h2><p>从一个范围明确、价值可测量的业务任务开始，完成端到端试点，再根据评测结果逐步扩大自主执行范围。</p>
+</div><div class="action-row"><md-filled-button href="consulting.html">探讨企业落地方案</md-filled-button><md-outlined-button href="playbooks.html">返回工程实践</md-outlined-button></div></article>
+<aside class="toc"><h3>本篇目录</h3><a href="#scope">01 · 任务边界与指标</a><a href="#architecture">02 · 系统架构</a><a href="#tools">03 · 工具契约与权限</a><a href="#evaluation">04 · 持续评测</a><a href="#production">05 · 生产准备</a><a href="#checklist">06 · 上线检查清单</a><a href="#next">下一步</a><div class="divider"></div><span class="pill orange">RELATED</span><a href="knowledge.html">FDE 知识中心</a><a href="resources.html">Agent 项目模板</a></aside>
+</div></section>
+</main><footer class="footer"><div class="wrap"><div class="footer-grid">
+<div><a class="footer-brand" href="index.html" aria-label="FDEhub 首页"><img class="logo-day" src="assets/fdehub-logo-day.svg" alt="FDEhub"><img class="logo-night" src="assets/fdehub-logo-night.svg" alt="FDEhub"></a><p>面向前沿部署工程师的学习、协作、项目交付与职业成长网络。</p><p>From Business Problems to Production.</p></div>
+<div><h4>探索</h4><p><a href="knowledge.html">FDE 学院</a></p><p><a href="playbooks.html">工程实践</a></p><p><a href="cases.html">交付中心</a></p></div>
+<div><h4>连接</h4><p><a href="community.html">开发者社区</a></p><p><a href="consulting.html">合作机会</a></p><p><a href="consulting-request.html">加入 FDEhub</a></p></div>
+<div><h4>关于</h4><p><a href="about.html">关于我们</a></p><p><a href="resources.html">工具与资源</a></p><p><a href="https://github.com/ningmengsixiang/FDEhub" target="_blank" rel="noreferrer">GitHub 项目</a></p></div>
+</div><div class="footer-bottom">© 2026 FDEhub · HTML 交互原型。账户、咨询和社区数据尚未连接生产服务。</div></div></footer></body></html>
