@@ -75,6 +75,10 @@ export const Content: CollectionConfig = {
       type: 'relationship',
       relationTo: 'users',
       required: true,
+      access: {
+        create: ({ req }) => canReviewContent(req.user),
+        update: ({ req }) => canReviewContent(req.user),
+      },
       admin: { position: 'sidebar' },
     },
     {
