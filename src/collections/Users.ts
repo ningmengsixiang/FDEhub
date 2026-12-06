@@ -25,7 +25,7 @@ export const Users: CollectionConfig = {
       return result.totalDocs === 0
     },
     create: async ({ req }) => {
-      if (isSuperAdmin(req.user)) return true
+      if (isAdmin(req.user)) return true
       const result = await req.payload.count({
         collection: 'users',
         overrideAccess: true,
