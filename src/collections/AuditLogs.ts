@@ -16,6 +16,8 @@ export const AuditLogs: CollectionConfig = {
   },
   fields: [
     { name: 'actor', type: 'relationship', relationTo: 'users' },
+    { name: 'actorCollection', type: 'text' },
+    { name: 'actorID', type: 'text', index: true },
     { name: 'action', type: 'text', required: true },
     { name: 'entityType', type: 'text', required: true },
     { name: 'entityID', type: 'text' },
