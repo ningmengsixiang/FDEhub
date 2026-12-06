@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import type { Where } from 'payload'
 import { z } from 'zod'
 import { getPayloadClient } from '@/server/get-payload'
 
@@ -26,7 +27,7 @@ export async function GET(request: NextRequest) {
   try {
     const payload = await getPayloadClient()
     const { type, q, page, pageSize } = parsed.data
-    const clauses: Record<string, unknown>[] = [
+    const clauses: Where[] = [
       { _status: { equals: 'published' } },
       { editorialStatus: { equals: 'published' } },
       { publishedAt: { less_than_equal: new Date().toISOString() } },
