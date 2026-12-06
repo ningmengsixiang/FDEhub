@@ -1,41 +1,51 @@
 # FDEhub HTML Interactive Prototype
 
-FDEhub 的前端静态原型，采用黑金赛博朋克视觉方向，并使用 Material 3 / Material Web Components 作为交互组件基础。
+FDEhub 静态前端原型，采用黑金赛博朋克视觉方向，基于 Material Web Components 构建演示交互。
 
-## 页面结构
+## 页面目录
 
-- `index.html`：首页与内容分发入口
+- `index.html`：品牌首页与内容入口
 - `knowledge.html`：FDE 学院 / 知识专题
 - `playbooks.html`：工程实践目录
-- `playbook-agent-production.html`：企业级 AI Agent 部署实战文章
-- `cases.html`：实战案例
-- `resources.html`：工具与资料
-- `community.html`：开发者社区
-- `consulting.html`：专家咨询与合作机会
-- `consulting-request.html`：社区加入与资料登记演示
+- `playbook-agent-production.html`：企业级 AI Agent 部署实战指南
+- `cases.html`：交付案例列表
+- `case-detail.html?id=...`：动态案例详情（4 个模拟案例）
+- `resources.html`：工具与资源目录
+- `resource-detail.html?id=...`：资源详情、复制与 Markdown 示例下载（6 个资源）
+- `community.html`：开发者社区与本地演示动态
+- `community-submit.html`：社区内容发布流程
+- `dashboard.html`：个人工作台（收藏、最近浏览、个人资料与我的发布）
+- `consulting.html`：专家咨询与合作意向
+- `consulting-request.html`：加入社区与个人资料登记
 - `about.html`：关于 FDEhub
 
 ## 本地预览
 
-在仓库根目录执行：
+在仓库根目录运行：
 
 ```bash
 python3 -m http.server 4173 --directory prototype
 ```
 
-然后打开 http://localhost:4173 。
+访问 http://localhost:4173 。
 
-## 设计与交互
+## 已实现的原型交互
 
-- 全站共享 `assets/site.css` 与 `assets/site.js`。
-- 统一使用 FDEhub 日间版 / 夜间版 Logo；首页与二级页面均支持主题切换。
-- 视觉方向为深色基底、橙金强调、克制的边框高光与卡片层次；亮色主题使用暖白与低饱和金橙。
-- 导航、移动端菜单、知识筛选、关键词过滤、资料说明展开、咨询表单和加入社区表单均包含前端演示交互。
-- 使用 Material Web Components 与 Material Symbols；静态原型通过 ESM import map 加载 `@material/web@2.5.0`。正式工程应通过包管理器安装并锁定依赖版本。
+- 全站日间 / 夜间主题切换，并记住当前浏览器的主题偏好。
+- 桌面与移动端导航。
+- 知识与资源列表的关键词筛选、分类筛选。
+- 内容收藏、最近浏览记录和个人工作台。
+- 案例动态详情页，按查询参数切换案例内容。
+- 资源动态详情页，提供示例内容复制与 Markdown 下载。
+- 社区内容本地发布，社区动态和工作台同步显示。
+- 社区加入资料的本地演示填写与预填。
+- 咨询表单前端校验和提交状态反馈。
 
-## 原型边界
+## 本地数据与生产边界
 
-- 表单仅在浏览器本地执行演示校验，不会发送或保存个人信息。
-- 原型不包含真实账户认证、数据库、CMS、搜索 API、社区消息服务或邮件服务。
-- 案例内容为示例/参考内容，不代表真实客户交付记录。
-- 外部字体与 Material Web 组件依赖运行时网络连接。
+- 收藏、最近浏览、社区发布和个人资料保存在当前浏览器的 `localStorage`；清理浏览器站点数据会清除这些演示记录。
+- 不提供真实账户认证、跨设备同步、云端数据库、CMS、搜索 API、邮件发送、社区审核或真实文件仓库。
+- 表单与发布功能仅用于原型演示，不会把数据发送到服务器。
+- 资源详情下载为浏览器生成的示例 Markdown，不代表正式发布的授权资源包。
+- 案例为模拟 / 参考内容，不代表真实客户项目和实际经营数据。
+- Google Fonts 与 Material Web 组件使用外部网络资源。正式产品应使用锁定版本的依赖包，并接入后端鉴权、权限、审计和内容审核。
