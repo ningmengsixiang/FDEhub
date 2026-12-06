@@ -18,7 +18,7 @@ export const InquiryNotes: CollectionConfig = {
   fields: [
     { name: 'inquiry', type: 'relationship', relationTo: 'inquiries', required: true, index: true },
     { name: 'note', type: 'textarea', required: true, maxLength: 5000 },
-    { name: 'createdBy', type: 'relationship', relationTo: 'users', required: true, admin: { readOnly: true } },
+    { name: 'createdBy', type: 'relationship', relationTo: 'users', required: true, access: { update: () => false }, admin: { readOnly: true } },
   ],
   hooks: {
     afterChange: [auditAfterChange],
