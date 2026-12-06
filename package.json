@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "npm run copy:prototype && payload build",
-    "start": "next start",
+    "start": "node .next/standalone/server.js",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "payload:types": "payload generate:types",
