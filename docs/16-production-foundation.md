@@ -70,6 +70,9 @@ HTML 设计原型仍位于 prototype/。构建/开发前通过 scripts/copy-prot
 | /admin/inquiries | GET | 管理员工单列表 |
 | /admin/inquiries/:id | PATCH | 工单状态和负责人 |
 | /admin/inquiries/:id/notes | POST | 新建内部工单备注 |
+| /subscriptions | POST | 邮箱双重确认订阅 |
+| /subscriptions/confirm | GET | 验证订阅令牌并启用订阅 |
+| /subscriptions/unsubscribe | GET | 一键退订，使用一次性令牌 |
 
 Payload 自带 REST API 另外提供认证端点，例如 /api/members/login、/api/members/logout、/api/members/verify/:token，后台账号使用 /api/users/*。不要在前端自行保存明文密码或把访问令牌放入 localStorage。
 
@@ -141,6 +144,7 @@ docker compose up --build app
 8. 为内容详情补齐富文本安全渲染、SEO metadata、sitemap 与结构化数据。
 9. 生成并提交 package-lock.json，生产 CI 应使用 npm ci，而不是未锁定的安装。
 10. 部署前执行完整 Playwright 测试、移动端视觉回归和第三方依赖审计。
+11. Newsletter 当前采用双重确认：确认令牌 24 小时过期，退订令牌为长期一次性令牌；正式运营前仍需补齐隐私政策与订阅数据保留策略。
 
 ## 8. 验收门禁
 
