@@ -1,14 +1,56 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { Where } from 'payload'
+import { z } from 'zod'
 import { getPayloadClient } from '@/server/get-payload'
-import { createOneTimeToken, hashOneTimeToken, isValidOneTimeToken } from '@/server/tokens'
+import { createOneTimeToken, hashOneTimeToken } from '@/server/tokens'
 
 export const dynamic = 'force-dynamic'
 
-export async function GET(request: NextRequest) {
-  const token = request.nextUrl.searchParams.get('token') || ''
-  if (!isValidOneTimeToken(token)) {
-    return NextResponse.redirect(new URL('/subscription/invalid', request.nextUrl.origin))
+const schema = z.object({ token: z.string().regex(/^[a-f0-9]{64}$/i) })
+
+function originAllowed(request: NextRequest): boolean {
+  const origin = request.headers.get('origin')
+  if (!origin) return true
+  try {
+    const host = new URL(origin).host
+    const allowed = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin).host
+    return host === request.nextUrl.host || host === allowed
+  } catch {
+    return false
+  }
+}
+
+export async function POST(request: NextRequest) {
+  if (!originAllowed(request)) {
+    return NextResponse.json(
+      { error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } },
+      { status: 403 },
+    )
+  }
+
+  let body: unknown
+  try {
+    const raw = await request.text()
+    if (raw.length > 2_000) {
+      return NextResponse.json(
+        { error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large.' } },
+        { status: 413 },
+      )
+    }
+    body = JSON.parse(raw)
+  } catch {
+    return NextResponse.json(
+      { error: { code: 'INVALID_JSON', message: 'Request body must be valid JSON.' } },
+      { status: 400 },
+    )
+  }
+
+  const parsed = schema.safeParse(body)
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: { code: 'INVALID_TOKEN', message: 'The confirmation link is invalid or expired.' } },
+      { status: 422 },
+    )
   }
 
   try {
@@ -17,7 +59,7 @@ export async function GET(request: NextRequest) {
       collection: 'subscribers',
       where: {
         and: [
-          { confirmationTokenHash: { equals: hashOneTimeToken(token) } },
+          { confirmationTokenHash: { equals: hashOneTimeToken(parsed.data.token) } },
           { confirmationTokenExpiresAt: { greater_than: new Date().toISOString() } },
           { status: { equals: 'pending' } },
         ],
@@ -27,7 +69,10 @@ export async function GET(request: NextRequest) {
     })
     const subscriber = result.docs[0]
     if (!subscriber) {
-      return NextResponse.redirect(new URL('/subscription/invalid', request.nextUrl.origin))
+      return NextResponse.json(
+        { error: { code: 'INVALID_TOKEN', message: 'The confirmation link is invalid or expired.' } },
+        { status: 410 },
+      )
     }
 
     const unsubscribeToken = createOneTimeToken()
@@ -48,7 +93,7 @@ export async function GET(request: NextRequest) {
     })
 
     const baseURL = process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin
-    const unsubscribeURL = new URL('/api/v1/subscriptions/unsubscribe', baseURL)
+    const unsubscribeURL = new URL('/subscription/unsubscribe', baseURL)
     unsubscribeURL.searchParams.set('token', unsubscribeToken)
     try {
       await payload.sendEmail({
@@ -59,7 +104,7 @@ export async function GET(request: NextRequest) {
           '',
           'You will receive occasional engineering insights and platform updates.',
           '',
-          'Unsubscribe at any time:',
+          'To unsubscribe, open this link and confirm:',
           unsubscribeURL.toString(),
         ].join('\n'),
       })
@@ -67,11 +112,16 @@ export async function GET(request: NextRequest) {
       console.error('Subscription welcome email failed')
     }
 
-    return NextResponse.redirect(new URL('/subscription/confirmed', request.nextUrl.origin))
+    return NextResponse.json({
+      data: { confirmed: true, message: 'Your FDEhub subscription is now active.' },
+    })
   } catch (error) {
     console.error('Subscription confirmation failed', {
       name: error instanceof Error ? error.name : 'UnknownError',
     })
-    return NextResponse.redirect(new URL('/subscription/invalid', request.nextUrl.origin))
+    return NextResponse.json(
+      { error: { code: 'CONFIRMATION_UNAVAILABLE', message: 'Unable to confirm your subscription right now.' } },
+      { status: 503 },
+    )
   }
 }
