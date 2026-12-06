@@ -1,0 +1,27 @@
+import type { Metadata, Viewport } from 'next'
+import './globals.css'
+
+export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'),
+  title: {
+    default: 'FDEhub — Forward Deployed Engineer Hub',
+    template: '%s｜FDEhub',
+  },
+  description:
+    '面向前沿部署工程师的知识、工程实践、实战案例、工具资源与专业协作平台。',
+  applicationName: 'FDEhub',
+}
+
+export const viewport: Viewport = {
+  themeColor: '#08090B',
+  width: 'device-width',
+  initialScale: 1,
+}
+
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+  return (
+    <html lang="zh-CN" data-theme="dark">
+      <body>{children}</body>
+    </html>
+  )
+}
