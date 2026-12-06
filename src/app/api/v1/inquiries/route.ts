@@ -128,6 +128,7 @@ export async function POST(request: NextRequest) {
     const payload = await getPayloadClient()
     const inquiry = await payload.create({
       collection: 'inquiries',
+      draft: false,
       overrideAccess: true, // Trusted server endpoint; input is schema-validated above.
       data: {
         serviceType: parsed.data.serviceType,
