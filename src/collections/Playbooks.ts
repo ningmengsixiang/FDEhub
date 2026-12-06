@@ -60,7 +60,7 @@ export const Playbooks: CollectionConfig = {
       { label: 'Archived', value: 'archived' },
     ], access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
     { name: 'publishedAt', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
-    { name: 'author', type: 'relationship', relationTo: 'users', required: true },
+    { name: 'author', type: 'relationship', relationTo: 'users', required: true, access: { create: ({ req }) => canAuthorContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
   ],
   hooks: {
     afterChange: [auditAfterChange],
