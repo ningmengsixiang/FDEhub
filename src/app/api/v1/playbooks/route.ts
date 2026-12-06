@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import type { Where } from 'payload'
 import { getPayloadClient } from '@/server/get-payload'
 
 export const dynamic = 'force-dynamic'
