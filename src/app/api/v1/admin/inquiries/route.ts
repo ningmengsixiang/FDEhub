@@ -5,10 +5,6 @@ import { getPayloadClient } from '@/server/get-payload'
 export const dynamic = 'force-dynamic'
 
 const statusSchema = z.enum(['new', 'need_info', 'evaluating', 'contacted', 'closed', 'spam'])
-const updateSchema = z.object({
-  status: statusSchema.optional(),
-  assignedTo: z.union([z.string(), z.number()]).nullable().optional(),
-})
 
 async function getAdmin(request: NextRequest) {
   const payload = await getPayloadClient()
