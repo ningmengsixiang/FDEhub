@@ -317,3 +317,7 @@ body:not(.cyber-home) .footer a,body:not(.cyber-home) .footer p{color:#aaa}
 body:not(.cyber-home) .footer a:hover{color:#ff9b26}
 body:not(.cyber-home) .footer-bottom{border-color:#30271e;color:#77777f}
 @media(max-width:760px){body:not(.cyber-home) .topbar-inner{min-height:62px}body:not(.cyber-home) .navlinks{display:none}body:not(.cyber-home) .mobile-menu{background:#0d0e10;border-top:1px solid #292a2e}body:not(.cyber-home) .mobile-menu a{color:#ccc}body:not(.cyber-home) .mobile-menu a[aria-current=page]{color:#ff9500}}
+
+/* Secondary-page logo lockup */
+.footer-brand{display:inline-flex;align-items:center;min-width:150px;margin-bottom:12px}
+.footer-brand img{width:142px;max-height:48px;object-fit:contain;object-position:left center}
