@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { ContentCard } from '@/components/ContentCard'
 import { EmptyState } from '@/components/EmptyState'
 import { SectionHero } from '@/components/SectionHero'
@@ -19,7 +20,7 @@ export default async function CommunityPage() {
       <section className="site-shell page-content">
         <div className="section-actions">
           <p className="site-muted">公开内容由社区会员投稿，经审核后展示。</p>
-          <a className="site-button site-button-primary" href="/community/submit">发布内容</a>
+          <Link className="site-button site-button-primary" href="/community/submit">发布内容</Link>
         </div>
         {items.length ? (
           <div className="content-grid">
