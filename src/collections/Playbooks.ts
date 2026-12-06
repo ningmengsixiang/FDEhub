@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { auditAfterChange } from '../hooks/audit'
 import { canAuthorContent, canReviewContent, hasStaffRole } from '../access/rbac'
 
 const publicWhere = {
@@ -57,6 +58,7 @@ export const Playbooks: CollectionConfig = {
     { name: 'author', type: 'relationship', relationTo: 'users', required: true },
   ],
   hooks: {
+    afterChange: [auditAfterChange],
     beforeChange: [({ data, operation, req }) => {
       if (operation === 'create' && req.user?.collection === 'users') data.author = req.user.id
       if (data.editorialStatus === 'published' && !data.publishedAt) data.publishedAt = new Date().toISOString()
