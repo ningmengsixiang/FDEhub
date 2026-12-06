@@ -164,7 +164,7 @@ document.addEventListener('click',event=>{
     const params=new URLSearchParams(location.search);
     const key=params.get('id')||location.pathname.split('/').pop();
     const title=document.querySelector('#case-title,#resource-title')?.textContent||document.title;
-    const kind=location.pathname.endsWith('case-detail.html')?'案例':'资源';
+    const kind=location.pathname.endsWith('case-detail.html')?'案例':location.pathname.endsWith('resource-detail.html')?'资源':location.pathname.endsWith('playbook-detail.html')?'工程实践':'内容';
     const active=toggleBookmark(bookmarkRecord(key,title,location.pathname.split('/').pop()+location.search,kind));
     currentButton.textContent=active?'已收藏':'收藏内容';
     currentButton.classList.toggle('is-saved',active);
@@ -475,3 +475,109 @@ document.querySelectorAll('[data-copy-token]').forEach(button=>button.addEventLi
 document.querySelector('[data-demo-submit]')?.addEventListener('click',()=>{
   safeText(document.querySelector('#demo-control-status'),'交互已触发：按钮反馈、状态文案和主题均由共享组件规范控制。');
 });
+
+
+/* Engineering practice detail catalog */
+const playbookCatalog={
+  'rag-evaluation':{
+    category:'AI ENGINEERING · RETRIEVAL AUGMENTED GENERATION',
+    title:'企业 RAG 系统评估与上线',
+    summary:'从业务问题、知识源治理、检索架构和离线评测出发，建立可验证、可运营的企业 RAG 质量闭环。',
+    level:'适用阶段：Solution Design → Production',reading:'阅读约 9 分钟',
+    principle:'RAG 的核心不只是“能检索到内容”，而是对正确用户，在正确权限下，找到足够相关且可追溯的依据。',
+    sections:[
+      ['01 · 明确业务问题与知识边界','先明确用户需要完成的任务、问题类型、错误答案的业务代价，以及哪些内容必须交给专业人员确认。将知识域拆分为可治理的集合，明确数据所有者、更新频率、保密级别与访问规则。'],
+      ['02 · 盘点数据源并建立治理流程','对接文档库、知识管理系统和业务数据库时，统一抽取标题、来源、版本、更新时间、所有者、部门与权限元数据。建立重复文档识别、过期内容下线、解析质量抽检与重新索引策略。'],
+      ['03 · 设计检索与生成链路','根据文档结构选择切分策略，保留章节层级和关键元数据；组合关键词与向量检索；按用户身份过滤授权范围；通过重排提升相关性；要求模型仅基于检索证据回答，并输出可验证引用。'],
+      ['04 · 建立评测集与指标门槛','从真实问题中构建覆盖常见、边界和高风险场景的测试集。至少评估 Recall@K、MRR 或 nDCG、答案正确性、答案忠实度、引用覆盖率、拒答恰当性与越权检索拦截率。'],
+      ['05 · 小范围试点与持续运营','先在单一业务域试点，建立人工抽检和用户反馈；对检索失败、无答案、引用失效和过期内容形成问题队列。模型、Embedding、切分策略或数据源变化时执行回归评测。'],
+      ['06 · 风险与验收清单','重点防范权限过滤发生在生成之后、文档版本冲突、提示注入、敏感数据泄漏和模型编造引用。上线验收要同时覆盖质量、权限、安全、延迟、成本和内容更新流程。']
+    ]
+  },
+  'enterprise-api-integration':{
+    category:'ENTERPRISE ENGINEERING · API / IDENTITY / INTEGRATION',
+    title:'企业 API 集成与身份认证',
+    summary:'为 Agent 和企业应用建立稳定、可审计、可恢复的系统接入层，避免将权限和业务规则散落在模型提示词中。',
+    level:'适用阶段：Discovery → Integration',reading:'阅读约 8 分钟',
+    principle:'模型负责理解与规划；身份认证、授权、业务校验和关键操作必须由确定性的系统服务执行。',
+    sections:[
+      ['01 · 绘制系统与数据边界','列出系统所有者、调用方、数据类型、读写操作、依赖关系和可用性要求。标识高敏数据、关键业务操作以及必须由人工审批的动作。'],
+      ['02 · 设计身份认证与授权模型','优先使用企业身份提供方和标准 OAuth 2.0 / OIDC 流程。区分用户委托、服务身份和系统管理员权限；按资源与操作执行最小权限授权，并传递可审计的主体身份。'],
+      ['03 · 定义 API 契约','为每个接口定义路径、方法、参数 schema、响应结构、错误码、版本、超时、幂等键和限流规则。对 Agent 可调用工具提供严格的参数验证与清晰的失败语义。'],
+      ['04 · 建立可靠性保护','对外部依赖配置超时、有限重试、指数退避、熔断、隔离和降级。对写操作实现幂等控制，避免 Agent 重试导致重复创建、重复付款或重复通知。'],
+      ['05 · 审计和可观测性','记录请求主体、目标资源、动作、时间、结果、关联 ID 和审批记录。避免把访问令牌、密钥和敏感载荷写入普通日志。'],
+      ['06 · 验收标准','验证授权矩阵、越权拦截、接口契约兼容、幂等、故障恢复、审计完整性、P95 延迟和依赖服务不可用时的降级行为。']
+    ]
+  },
+  'discovery-workshop':{
+    category:'FDE METHOD · BUSINESS DISCOVERY',
+    title:'FDE 项目发现工作坊',
+    summary:'以现场观察和业务目标为起点，把模糊需求转化为可验证的问题定义、价值假设与交付范围。',
+    level:'适用阶段：Discovery',reading:'阅读约 7 分钟',
+    principle:'不要先接受客户提出的解决方案；先理解他们试图完成的工作、当前流程和真正的业务损失。',
+    sections:[
+      ['01 · 明确参与者与决策机制','识别业务负责人、日常使用者、技术负责人、数据所有者、安全合规角色和最终决策者。确认谁提供业务事实、谁确认范围、谁验收结果。'],
+      ['02 · 观察端到端流程','从任务触发到最终结果绘制当前流程，记录参与角色、系统、数据输入输出、等待时间、重复录入、异常分支和人工判断点。优先观察实际操作，而非只依赖访谈描述。'],
+      ['03 · 形成问题陈述','使用“谁在什么情境下，为完成什么任务，遇到什么阻碍，造成什么影响”的结构描述问题。把解决方案假设与问题事实分开记录。'],
+      ['04 · 评估价值与可行性','从发生频率、受影响人数、时间成本、质量风险、业务价值和实施依赖评估优先级。检查数据可得性、系统接口、权限、流程变更和组织准备度。'],
+      ['05 · 定义 PoC 范围与成功指标','选择一个可控、高价值、低依赖的场景，定义输入、输出、边界、非目标、成功指标、基准值、测试集和人工兜底方式。避免用“演示效果好”替代业务验收。'],
+      ['06 · 形成发现阶段交付物','输出问题陈述、现状流程图、利益相关方图、假设清单、风险登记册、价值指标、PoC 范围、验收标准与下一阶段决策建议。']
+    ]
+  },
+  'observability-postmortem':{
+    category:'PRODUCTION ENGINEERING · RELIABILITY',
+    title:'生产环境监控与故障复盘',
+    summary:'建立从日志、指标、追踪到告警和复盘的可靠性体系，让线上问题可发现、可定位、可恢复、可学习。',
+    level:'适用阶段：Operate → Improve',reading:'阅读约 8 分钟',
+    principle:'监控不是堆积指标，而是让团队及时知道用户受到什么影响、问题发生在哪里，以及如何安全恢复。',
+    sections:[
+      ['01 · 从用户旅程定义观测点','围绕业务任务建立端到端事件链，定义关键服务、依赖、用户动作和业务结果。对于 Agent 系统，记录任务、模型调用、工具执行、检索和人工接管之间的关联。'],
+      ['02 · 建立 Logs / Metrics / Traces','日志描述离散事件，指标反映趋势和饱和度，分布式追踪呈现跨服务调用链。使用统一 trace ID / correlation ID 串联请求，但不要记录密钥、访问令牌或不必要的个人数据。'],
+      ['03 · 定义 SLI 与 SLO','根据用户体验定义成功率、时延、可用性、任务完成率、工具成功率和错误预算。不同调用类型可以设置不同目标，避免单一平均值掩盖长尾延迟与高风险任务。'],
+      ['04 · 配置可行动告警','告警应指向用户影响或错误预算消耗，设置严重级别、值班责任、升级路径和 runbook 链接。避免仅因瞬时波动或低价值指标触发大量噪声告警。'],
+      ['05 · 故障处置与恢复','建立检测、分级、止损、回滚、恢复验证和沟通流程。先降低用户影响，再调查根因。对 Agent 系统保留关闭工具写权限、切换只读、回退模型或人工接管等降级手段。'],
+      ['06 · 无责复盘与改进','记录影响范围、时间线、检测缺口、促成因素和系统性原因。改进项需要责任人、截止时间和验证方式；避免把复盘简化为寻找个人责任。']
+    ]
+  },
+  'ai-security-governance':{
+    category:'AI SECURITY · DATA GOVERNANCE',
+    title:'AI 应用安全与数据治理',
+    summary:'将数据分级、身份权限、工具边界、提示注入防护和审计要求纳入 AI 应用设计与运行全周期。',
+    level:'适用阶段：全生命周期',reading:'阅读约 10 分钟',
+    principle:'不要把安全责任交给提示词。身份、权限、数据访问、执行约束和审计必须由可信系统层实现。',
+    sections:[
+      ['01 · 建立威胁模型','识别用户、模型、工具、检索源、外部内容和下游系统的信任边界。分析提示注入、数据外泄、越权操作、供应链、模型输出误用和拒绝服务等风险。'],
+      ['02 · 数据分类与最小化','对输入、上下文、检索资料、日志和输出执行数据分类。只向模型提供完成任务所需的最少信息；按保留周期管理数据，明确训练使用和跨境处理规则。'],
+      ['03 · 身份和访问控制','为用户、Agent、服务和工具分别定义身份；在每次访问时执行授权；不要依赖模型自述角色或提示词中的权限声明。写操作和高影响操作应有审批和回滚机制。'],
+      ['04 · 防护提示注入与工具滥用','将外部文档和用户内容视为不可信数据；限制工具权限、参数范围、网络访问和执行次数；对敏感动作设置服务端策略校验和人工确认。'],
+      ['05 · 输出治理与安全评测','针对越权请求、敏感数据、危险操作、幻觉和高影响建议建立测试集。评估拒绝策略、数据过滤、工具调用约束以及人类审核机制的有效性。'],
+      ['06 · 运行治理','记录策略版本、模型版本、工具版本和关键决策事件；建立漏洞报告、策略变更审批、事故响应和定期复测机制。安全控制必须随着业务和模型变化持续更新。']
+    ]
+  }
+};
+function renderPlaybookDetail(){
+  const root=document.querySelector('#playbook-body');if(!root)return;
+  const id=new URLSearchParams(location.search).get('id')||'rag-evaluation';
+  const data=playbookCatalog[id]||playbookCatalog['rag-evaluation'];
+  safeText(document.querySelector('#playbook-category'),data.category);
+  safeText(document.querySelector('#playbook-title'),data.title);
+  safeText(document.querySelector('#playbook-summary'),data.summary);
+  safeText(document.querySelector('#playbook-level'),data.level);
+  safeText(document.querySelector('#playbook-reading'),data.reading);
+  safeText(document.querySelector('#playbook-principle'),data.principle);
+  document.title=data.title+'｜FDEhub';
+  root.replaceChildren();
+  const toc=document.querySelector('#playbook-toc');
+  if(toc)toc.replaceChildren();
+  data.sections.forEach(([heading,body],index)=>{
+    const idPart='guide-section-'+(index+1);
+    const h=document.createElement('h2');h.id=idPart;h.textContent=heading;
+    const p=document.createElement('p');p.textContent=body;root.append(h,p);
+    if(toc){const a=document.createElement('a');a.href='#'+idPart;a.textContent=heading;toc.append(a);}
+  });
+  document.querySelectorAll('[data-save-current]').forEach(button=>{
+    if(isBookmarked(id)){button.textContent='已收藏';button.classList.add('is-saved');}
+    else {button.textContent='收藏指南';button.classList.remove('is-saved');}
+  });
+}
+renderPlaybookDetail();
