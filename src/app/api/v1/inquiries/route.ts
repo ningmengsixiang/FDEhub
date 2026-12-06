@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getPayloadClient } from '@/server/get-payload'
@@ -131,6 +132,7 @@ export async function POST(request: NextRequest) {
       draft: false,
       overrideAccess: true, // Trusted server endpoint; input is schema-validated above.
       data: {
+        inquiryNo: `FDE-${new Date().getUTCFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`,
         serviceType: parsed.data.serviceType,
         description: parsed.data.description,
         contactEmail: parsed.data.contactEmail || undefined,
