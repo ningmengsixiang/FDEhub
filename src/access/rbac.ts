@@ -11,6 +11,7 @@ export type AuthPrincipal = {
   collection?: string
   role?: StaffRole
   email?: string
+  status?: 'active' | 'suspended'
 } | null | undefined
 
 const ADMIN_ROLES: StaffRole[] = ['super-admin', 'admin']
