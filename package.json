@@ -15,7 +15,9 @@
     "payload:types": "payload generate:types",
     "payload:importmap": "payload generate:importmap",
     "payload:migrate": "payload migrate",
-    "payload:migrate:create": "payload migrate:create"
+    "payload:migrate:create": "payload migrate:create",
+    "test": "vitest run",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@material/web": "2.5.0",
@@ -28,7 +30,8 @@
     "payload": "3.94.2",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@types/node": "24.19.4",
@@ -36,6 +39,8 @@
     "@types/react-dom": "19.3.0",
     "eslint": "10.16.0",
     "eslint-config-next": "16.5.0",
-    "typescript": "6.0.2"
+    "typescript": "6.0.2",
+    "vitest": "4.0.18",
+    "@playwright/test": "1.57.0"
   }
 }
