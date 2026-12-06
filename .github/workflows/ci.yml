@@ -26,8 +26,7 @@ jobs:
           --health-timeout 5s
           --health-retries 20
     env:
-      NODE_ENV: production
-      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+        NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
       PAYLOAD_SECRET: ci-only-secret-do-not-use-outside-github-actions-000000
       DATABASE_URL: postgres://fdehub:fdehub_test_password@localhost:5432/fdehub
     steps:
@@ -36,7 +35,7 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: Install dependencies
-        run: npm install
+        run: npm install --include=dev
       - name: Lint
         run: npm run lint
       - name: Type check
