@@ -47,13 +47,13 @@ export const Cases: CollectionConfig = {
       { name: 'value', type: 'text', required: true },
       { name: 'method', type: 'textarea' },
     ] },
-    { name: 'authorizationStatus', type: 'select', defaultValue: 'not_granted', options: [
+    { name: 'authorizationStatus', type: 'select', defaultValue: 'not_granted', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) }, options: [
       { label: 'Not granted', value: 'not_granted' },
       { label: 'Requested', value: 'requested' },
       { label: 'Authorized', value: 'authorized' },
     ] },
-    { name: 'authorizationNote', type: 'textarea', maxLength: 1000 },
-    { name: 'redactionStatus', type: 'select', defaultValue: 'pending', options: [
+    { name: 'authorizationNote', type: 'textarea', maxLength: 1000, access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+    { name: 'redactionStatus', type: 'select', defaultValue: 'pending', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) }, options: [
       { label: 'Pending', value: 'pending' },
       { label: 'Complete', value: 'complete' },
     ] },
@@ -61,8 +61,8 @@ export const Cases: CollectionConfig = {
       { label: 'Draft', value: 'draft' }, { label: 'In review', value: 'in_review' },
       { label: 'Approved', value: 'approved' }, { label: 'Published', value: 'published' },
       { label: 'Archived', value: 'archived' },
-    ], access: { update: ({ req }) => hasStaffRole(req.user, ['super-admin','admin','editor','reviewer','publisher']) } },
-    { name: 'publishedAt', type: 'date' },
+    ], access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+    { name: 'publishedAt', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
     { name: 'author', type: 'relationship', relationTo: 'users', required: true },
   ],
   hooks: {
