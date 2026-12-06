@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.github
+prototype
+docs
+coverage
+playwright-report
+test-results
+*.log
+.env
+.env.*
+!.env.example
+media
