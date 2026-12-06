@@ -54,13 +54,15 @@ const memberForm=document.querySelector('#member-form');
 const accessTabs=[...document.querySelectorAll('[data-access-mode]')];
 const requestTitle=document.querySelector('#request-title');
 const memberSubmit=memberForm?.querySelector('md-filled-button[type="submit"]');
-let accessMode='join';
-accessTabs.forEach(tab=>tab.addEventListener('click',()=>{
-  accessMode=tab.dataset.accessMode;
-  accessTabs.forEach(item=>item.classList.toggle('active',item===tab));
+let accessMode=new URLSearchParams(location.search).get('mode')==='profile'?'profile':'join';
+function setAccessMode(mode){
+  accessMode=mode==='profile'?'profile':'join';
+  accessTabs.forEach(item=>item.classList.toggle('active',item.dataset.accessMode===accessMode));
   if(requestTitle)requestTitle.textContent=accessMode==='join'?'申请加入':'更新社区资料';
   if(memberSubmit)memberSubmit.textContent=accessMode==='join'?'提交申请':'保存资料（演示）';
-}));
+}
+accessTabs.forEach(tab=>tab.addEventListener('click',()=>setAccessMode(tab.dataset.accessMode)));
+setAccessMode(accessMode);
 memberForm?.addEventListener('submit',event=>{
   event.preventDefault();
   const status=document.querySelector('#member-status');
