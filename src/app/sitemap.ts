@@ -4,7 +4,7 @@ import { getPayloadClient } from '@/server/get-payload'
 
 export const revalidate = 3600
 
-const baseURL = () => (process.env.NEXT_PUBLIC_SITE_URL || 'https://fdehub.example').replace(/\/$/, '')
+const baseURL = () => (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '')
 
 const staticPaths = [
   '/',
