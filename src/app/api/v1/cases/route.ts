@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
 
   try {
     const payload = await getPayloadClient()
-    const clauses: Record<string, unknown>[] = [
+    const clauses: Where[] = [
       { _status: { equals: 'published' } },
       { editorialStatus: { equals: 'published' } },
       { publishedAt: { less_than_equal: new Date().toISOString() } },
