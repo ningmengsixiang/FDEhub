@@ -22,7 +22,7 @@ export default function HomePage() {
           连接业务发现、方案设计、工程交付与持续运营。
         </p>
         <div className="actions">
-          <Link className="btn primary" href="/prototype/index.html">查看交互原型</Link>
+          <a className="btn primary" href="https://github.com/ningmengsixiang/FDEhub/tree/main/prototype" target="_blank" rel="noreferrer">查看交互原型</a>
           <Link className="btn" href="/admin">进入内容管理</Link>
         </div>
       </section>
