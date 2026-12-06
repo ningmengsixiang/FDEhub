@@ -1,3 +1,4 @@
+import Image from 'next/image'
 import Link from 'next/link'
 import { NewsletterForm } from './NewsletterForm'
 
@@ -6,9 +7,9 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="site-shell site-footer-grid">
         <div>
-          <Link className="site-brand" href="/">
-            <span className="site-brand-mark">F</span>
-            <span>fdehub</span>
+          <Link className="site-brand" href="/" aria-label="FDEhub 首页">
+            <Image src="/prototype/assets/fdehub-logo-day.svg" alt="FDEhub" width={286} height={92} className="site-logo site-logo-day" unoptimized />
+            <Image src="/prototype/assets/fdehub-logo-night.svg" alt="FDEhub" width={286} height={92} className="site-logo site-logo-night" unoptimized />
           </Link>
           <p>Forward Deployed Engineer Hub</p>
           <p className="site-muted">Build. Deploy. Deliver.</p>
