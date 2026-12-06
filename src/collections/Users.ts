@@ -90,7 +90,11 @@ export const Users: CollectionConfig = {
         { label: 'Author', value: 'author' },
       ],
       access: {
-        create: ({ req }) => isSuperAdmin(req.user),
+        create: async ({ req }) => {
+          if (isSuperAdmin(req.user)) return true
+          const result = await req.payload.count({ collection: 'users', overrideAccess: true })
+          return result.totalDocs === 0
+        },
         update: ({ req }) => isSuperAdmin(req.user),
       },
       admin: { position: 'sidebar' },
