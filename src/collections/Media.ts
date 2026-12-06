@@ -1,4 +1,4 @@
-import type { CollectionConfig } from 'payload'
+import type { CollectionConfig, Where } from 'payload'
 import { auditAfterChange } from '../hooks/audit'
 import { canAuthorContent, canReviewContent } from '../access/rbac'
 
@@ -29,14 +29,16 @@ export const Media: CollectionConfig = {
     read: ({ req }) => {
       if (canReviewContent(req.user)) return true
       if (req.user?.collection === 'users') {
-        return {
+        const ownOrPublic: Where = {
           or: [
             { isPublic: { equals: true } },
             { uploadedBy: { equals: req.user.id } },
           ],
         }
+        return ownOrPublic
       }
-      return { isPublic: { equals: true } }
+      const publicWhere: Where = { isPublic: { equals: true } }
+      return publicWhere
     },
     create: ({ req }) => canAuthorContent(req.user),
     update: ({ req }) => canReviewContent(req.user),
