@@ -198,3 +198,16 @@ h1 { font-size:clamp(38px,6vw,64px); line-height:1.08; margin:12px 0 20px; lette
   .home-hero h1 { font-size:clamp(52px,14vw,70px); }
   .home-cta { padding:24px; }
 }
+
+.profile-editor { margin:24px 0; padding:22px; border:1px solid #303136; border-radius:14px; background:rgba(255,255,255,.02); }
+.profile-editor .focus-area-fieldset { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; margin:0; padding:16px; border:1px solid #38393E; border-radius:12px; }
+.profile-editor .focus-area-fieldset legend { color:#DADAE0; font-size:12px; padding:0 6px; }
+.profile-editor .focus-area-fieldset .site-checkbox { display:flex; align-items:center; gap:8px; color:#A7A7B0; }
+.profile-editor .focus-area-fieldset input { width:16px; min-height:16px; accent-color:#FF9500; }
+.profile-editor-actions { padding:18px 0 6px; }
+.community-submit-layout { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(240px,.8fr); gap:42px; padding-bottom:80px; }
+.community-submit-aside { align-self:start; padding:24px; border:1px solid #303136; border-radius:16px; background:#111216; color:#A7A7B0; font-size:13px; line-height:1.9; }
+.community-submit-aside h2 { color:#F3F3F5; font-size:18px; }
+.community-submit-aside li { margin:8px 0; }
+.community-submit-aside a { color:#FFAA36; }
+@media(max-width:760px){.profile-editor .focus-area-fieldset{grid-template-columns:1fr}.community-submit-layout{grid-template-columns:1fr;gap:22px}}
