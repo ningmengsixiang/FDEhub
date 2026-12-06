@@ -2,13 +2,13 @@ import type { CollectionConfig, Where } from 'payload'
 import { auditAfterChange } from '../hooks/audit'
 import { canAuthorContent, canReviewContent, hasStaffRole } from '../access/rbac'
 
-const publicWhere: Where = {
+const publicWhere = (): Where => ({
   and: [
     { _status: { equals: 'published' } },
     { editorialStatus: { equals: 'published' } },
     { publishedAt: { less_than_equal: new Date().toISOString() } },
   ],
-}
+})
 
 export const Resources: CollectionConfig = {
   slug: 'resources',
@@ -23,7 +23,7 @@ export const Resources: CollectionConfig = {
         ? true
         : hasStaffRole(req.user, ['author'])
           ? { author: { equals: req.user?.id } }
-          : publicWhere,
+          : publicWhere(),
     create: ({ req }) => canAuthorContent(req.user),
     update: ({ req }) =>
       canReviewContent(req.user)
