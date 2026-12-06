@@ -37,7 +37,16 @@ document.querySelector('#consult-form')?.addEventListener('submit',event=>{
   catch{status.textContent='当前浏览器无法保存本地演示数据，请检查浏览器存储权限。';}
 });
 document.querySelectorAll('[data-resource-action]').forEach(button=>button.addEventListener('click',()=>{const note=button.parentElement.querySelector('[data-resource-note]');if(note)note.hidden=!note.hidden;}));
-document.querySelectorAll('form.search').forEach(form=>form.addEventListener('submit',event=>{if(location.pathname.endsWith('knowledge.html')){event.preventDefault();const field=form.querySelector('md-outlined-text-field');if(field){const query=field.value||'';const target=new URL(location.href);target.searchParams.set('q',query);history.replaceState({},'',target);filter();}}}));
+document.querySelectorAll('form.search').forEach(form=>form.addEventListener('submit',event=>{
+  event.preventDefault();
+  const field=form.querySelector('md-outlined-text-field');
+  if(!field)return;
+  const query=field.value||'';
+  const target=new URL(location.href);
+  if(query)target.searchParams.set('q',query);else target.searchParams.delete('q');
+  history.replaceState({},'',target);
+  filter();
+}));
 const params=new URLSearchParams(location.search);const queryField=document.querySelector('#query');if(queryField&&params.get('q')){queryField.value=params.get('q');filter();}
 
 /* Member join / profile demo interactions */
