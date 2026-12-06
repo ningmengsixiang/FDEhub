@@ -6,11 +6,6 @@ const payloadConfigPath = path.resolve(process.cwd(), 'payload.config.ts')
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
-  turbopack: {
-    resolveAlias: {
-      '@payload-config': payloadConfigPath,
-    },
-  },
   webpack(config) {
     config.resolve.alias = {
       ...config.resolve.alias,
