@@ -1,0 +1,41 @@
+{
+  "name": "fdehub",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^24.22.3"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "payload build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "payload:types": "payload generate:types",
+    "payload:importmap": "payload generate:importmap",
+    "payload:migrate": "payload migrate",
+    "payload:migrate:create": "payload migrate:create"
+  },
+  "dependencies": {
+    "@material/web": "2.5.0",
+    "@payloadcms/db-postgres": "3.94.2",
+    "@payloadcms/email-nodemailer": "3.94.2",
+    "@payloadcms/next": "3.94.2",
+    "@payloadcms/richtext-lexical": "3.94.2",
+    "@payloadcms/storage-s3": "3.94.2",
+    "next": "16.5.0",
+    "payload": "3.94.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "eslint": "10.16.0",
+    "eslint-config-next": "16.5.0",
+    "typescript": "6.0.2"
+  }
+}
