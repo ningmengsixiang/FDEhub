@@ -113,6 +113,7 @@ export async function POST(request: NextRequest) {
       confirmedAt: null,
       unsubscribedAt: null,
       consentTextVersion: 'v1.0',
+      consentAt: new Date().toISOString(),
     }
 
     if (existing) {
