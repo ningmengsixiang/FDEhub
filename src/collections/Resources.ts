@@ -72,12 +72,18 @@ export const Resources: CollectionConfig = {
   ],
   hooks: {
     afterChange: [auditAfterChange],
-    beforeChange: [({ data, operation, req }) => {
+    beforeChange: [({ data, operation, req, originalDoc }) => {
       if (operation === 'create' && req.user?.collection === 'users') data.author = req.user.id
-      if (data.downloadable && (data.licenseStatus !== 'approved' || !data.securityReviewedAt)) {
+      const downloadable = data.downloadable ?? originalDoc?.downloadable
+      const licenseStatus = data.licenseStatus ?? originalDoc?.licenseStatus
+      const securityReviewedAt = data.securityReviewedAt ?? originalDoc?.securityReviewedAt
+      if (downloadable && (licenseStatus !== 'approved' || !securityReviewedAt)) {
         throw new Error('Downloadable resources require an approved license and completed security review.')
       }
-      if (data.editorialStatus === 'published' && !data.publishedAt) data.publishedAt = new Date().toISOString()
+      const editorialStatus = data.editorialStatus ?? originalDoc?.editorialStatus
+      if (editorialStatus === 'published' && !(data.publishedAt ?? originalDoc?.publishedAt)) {
+        data.publishedAt = new Date().toISOString()
+      }
       return data
     }],
   },
