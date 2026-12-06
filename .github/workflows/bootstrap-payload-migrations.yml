@@ -1,0 +1,58 @@
+name: Bootstrap Payload Postgres Migration
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - scripts/bootstrap-payload-migrations.sh
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fdehub-payload-migration-bootstrap
+  cancel-in-progress: false
+
+jobs:
+  generate-initial-migration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: fdehub
+          POSTGRES_USER: fdehub
+          POSTGRES_PASSWORD: fdehub_migration_bootstrap
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U fdehub -d fdehub"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://fdehub:fdehub_migration_bootstrap@localhost:5432/fdehub
+      PAYLOAD_SECRET: migration-bootstrap-only-secret-not-for-deployment-000000
+      NEXT_PUBLIC_SITE_URL: http://127.0.0.1:3000
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - name: Install dependencies
+        run: npm install --include=dev
+      - name: Generate and apply initial schema migration
+        run: bash scripts/bootstrap-payload-migrations.sh
+      - name: Commit generated migration
+        run: |
+          git add src/migrations
+          if git diff --cached --quiet; then
+            echo "No migration files were generated."
+            exit 1
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Add initial Payload PostgreSQL schema migration"
+          git push origin HEAD:main
