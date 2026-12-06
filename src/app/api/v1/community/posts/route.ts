@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import type { Where } from 'payload'
 import { z } from 'zod'
 import { getPayloadClient } from '@/server/get-payload'
 import { checkRateLimit } from '@/server/rate-limit'
@@ -22,7 +23,7 @@ export async function GET(request: NextRequest) {
     const auth = await payload.auth({ headers: request.headers, canSetHeaders: false })
     const page = Math.max(1, Math.min(10000, Number(request.nextUrl.searchParams.get('page') || 1)))
     const limit = Math.max(1, Math.min(30, Number(request.nextUrl.searchParams.get('pageSize') || 12)))
-    const where = auth.user?.collection === 'members'
+    const where: Where = auth.user?.collection === 'members'
       ? { or: [{ status: { equals: 'published' } }, { author: { equals: auth.user.id } }] }
       : { status: { equals: 'published' } }
 
