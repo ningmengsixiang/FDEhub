@@ -18,7 +18,12 @@ export const Playbooks: CollectionConfig = {
     defaultColumns: ['title', 'versionLabel', 'editorialStatus', 'updatedAt'],
   },
   access: {
-    read: ({ req }) => (canReviewContent(req.user) ? true : publicWhere),
+    read: ({ req }) =>
+      canReviewContent(req.user)
+        ? true
+        : hasStaffRole(req.user, ['author'])
+          ? { author: { equals: req.user?.id } }
+          : publicWhere,
     create: ({ req }) => canAuthorContent(req.user),
     update: ({ req }) =>
       canReviewContent(req.user)
