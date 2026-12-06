@@ -46,6 +46,7 @@ export default buildConfig({
   },
   editor: lexicalEditor(),
   db: postgresAdapter({
+    migrationDir: path.resolve(dirname, 'src/migrations'),
     pool: {
       connectionString:
         process.env.DATABASE_URL ||
