@@ -6,9 +6,10 @@
 
 ## 当前版本
 
-- 产品文档基线：`0.2.0`（已归档至 `docs/`）
-- 设计原型：Material Design 3 / Material Web Components
-- 状态：产品与设计基线，HTML 为静态交互原型，尚未连接生产 CMS/API
+- 产品文档基线：`0.3.0`（产品与生产工程文档见 `docs/`）
+- 设计原型：保留 `prototype/`，首页黑金主题及明暗模式供体验验证
+- 生产应用：Next.js 16 + Payload CMS 3 + PostgreSQL 工程基础已入库
+- 阶段状态：Production Foundation；仍需完成首次依赖安装、数据库迁移、邮件/存储配置和 CI 全量验收后才能部署
 
 ## 设计与技术决策
 
@@ -43,10 +44,21 @@
 | [13 ADR-001 Material 3 决策](docs/13-material-3-technical-decision.md) | M3 与 Material Web 唯一设计系统决策 |
 | [14 技术栈清单](docs/14-technology-stack.md) | 首版技术选型与版本策略 |
 | [15 原型实现说明](docs/15-prototype-implementation.md) | 页面清单、组件映射和原型边界 |
+| [16 生产工程基础](docs/16-production-foundation.md) | 工程架构、CMS/权限、API、部署与安全边界 |
+
+## 生产应用工程
+
+- `src/app/` — Next.js App Router 网站与 API
+- `src/collections/` — Payload 内容、会员、投稿、咨询和审计集合
+- `payload.config.ts` — PostgreSQL、SMTP、S3 和 CMS 配置
+- `docker-compose.yml` — 本地 PostgreSQL / Mailpit / App
+- `.github/workflows/ci.yml` — 自动检查与浏览器冒烟测试
+
+首次启动、迁移与环境变量详见 [16 生产工程基础](docs/16-production-foundation.md)。
 
 ## HTML 设计原型
 
-原型位于 [`prototype/`](prototype/)，包括：
+原型源码位于 [`prototype/`](prototype/)；开发与构建脚本会将页面复制到 `public/prototype/`，由 Next.js 通过 `/prototype/index.html` 提供访问。包括：
 
 - `index.html` — 首页
 - `knowledge.html` — 知识中心
@@ -59,7 +71,7 @@
 
 ### 本地预览
 
-原型从仓库根目录启动静态服务器：
+独立预览原型时，可从仓库根目录启动静态服务器：
 
 ```bash
 python3 -m http.server 4173 --directory prototype
@@ -69,11 +81,12 @@ python3 -m http.server 4173 --directory prototype
 
 ## 重要说明
 
-1. HTML 原型是产品视觉与交互验证稿，不是已完成的生产应用。
-2. 搜索、筛选、主题切换和咨询提交为前端演示逻辑；咨询内容不会实际发送或保存。
-3. 生产环境应使用 npm 安装并锁定 `@material/web` 精确版本，按实际使用的组件按需导入；原型使用官方文档推荐的 `esm.run` import map 以便快速预览。
-4. `@material/web` 当前处于 maintenance mode。该限制已纳入 ADR 与依赖治理，不改变直接采用 Material 3 的决策。
+1. HTML 原型是产品视觉与交互验证稿；其 LocalStorage 演示数据与生产 CMS/数据库完全隔离。
+2. 原型内搜索、筛选、主题切换、社区发帖和咨询提交仍是浏览器演示逻辑；生产 API 在 `/api/v1` 提供独立的数据入口。
+3. 根目录应用使用固定版本的 Next.js、Payload、React 与 `@material/web`；当前尚未提交 npm lockfile，生产部署前必须生成并提交。
+4. 生产 CMS 认证与会员认证采用不同 collection，角色和资源访问范围由服务端控制。
 5. 不得将模拟案例伪装为真实客户案例。任何正式案例须标记授权、脱敏与来源。
+6. 上线前还需完成进程外限流、自动化文件扫描、隐私/投稿协议、生产 SMTP、S3、备份恢复和安全审计。
 
 ## 官方参考
 
