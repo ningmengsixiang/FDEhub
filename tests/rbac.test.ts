@@ -35,8 +35,8 @@ describe('FDEhub role access helpers', () => {
   })
 
   it('blocks suspended members from member-only actions', () => {
-    expect(isMember({ id: 'm-2', collection: 'members', status: 'suspended' } as never)).toBe(false)
-    expect(isMember({ id: 'm-3', collection: 'members', status: 'active' } as never)).toBe(true)
+    expect(isMember({ id: 'm-2', collection: 'members', status: 'suspended' })).toBe(false)
+    expect(isMember({ id: 'm-3', collection: 'members', status: 'active' })).toBe(true)
   })
 
   it('checks record ownership without coercing absent IDs', () => {
