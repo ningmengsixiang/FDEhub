@@ -1,0 +1,56 @@
+@import url('https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0,0&family=Noto+Sans+SC:wght@400;500;600;700;800&family=Roboto:wght@400;500;600;700;800&display=swap');
+
+:root {
+  color-scheme: dark;
+  --fde-bg: #08090B;
+  --fde-surface: #17181B;
+  --fde-line: #2B2C30;
+  --fde-accent: #FF9500;
+  --fde-text: #F3F3F5;
+  --fde-muted: #B7B7BF;
+  font-family: Roboto, 'Noto Sans SC', system-ui, sans-serif;
+  background: var(--fde-bg);
+  color: var(--fde-text);
+}
+* { box-sizing: border-box; }
+html, body { min-height: 100%; margin: 0; }
+body {
+  background:
+    radial-gradient(ellipse at 85% 0%, rgba(255, 149, 0, .10), transparent 36%),
+    var(--fde-bg);
+  color: var(--fde-text);
+}
+a { color: inherit; text-decoration: none; }
+button, input, textarea, select { font: inherit; }
+:focus-visible { outline: 2px solid var(--fde-accent); outline-offset: 3px; }
+.app-shell { width: min(1200px, calc(100% - 48px)); margin: 0 auto; }
+.app-header {
+  min-height: 72px; display: flex; align-items: center; justify-content: space-between;
+  gap: 20px; border-bottom: 1px solid rgba(255,149,0,.16);
+}
+.brand { display:flex; align-items:center; gap:10px; font-size:18px; font-weight:800; }
+.brand-mark {
+  width:32px; height:32px; display:grid; place-items:center; border-radius:9px;
+  color:#17100A; background:var(--fde-accent); font-weight:900;
+}
+.nav { display:flex; gap:20px; align-items:center; color:#C9C9CF; font-size:13px; }
+.nav a:hover { color:var(--fde-accent); }
+.hero { padding:88px 0 54px; max-width:850px; }
+.eyebrow { color:#FF9B26; letter-spacing:.14em; font-size:11px; font-weight:800; }
+h1 { font-size:clamp(38px,6vw,64px); line-height:1.08; margin:12px 0 20px; letter-spacing:-.04em; }
+.lead { color:var(--fde-muted); font-size:17px; line-height:1.8; max-width:760px; }
+.actions { display:flex; flex-wrap:wrap; gap:12px; margin-top:28px; }
+.btn {
+  display:inline-flex; align-items:center; justify-content:center; min-height:44px;
+  padding:0 20px; border-radius:999px; border:1px solid #51483F; color:#F3F3F5;
+  background:#151619; font-size:13px; font-weight:700;
+}
+.btn.primary { color:#17100A; background:var(--fde-accent); border-color:var(--fde-accent); }
+.note { color:#9999A2; font-size:12px; line-height:1.7; }
+.app-footer { padding:30px 0 24px; border-top:1px solid var(--fde-line); color:#9999A2; font-size:12px; margin-top:70px; }
+@media (max-width:760px) {
+  .app-shell { width:calc(100% - 32px); }
+  .nav { display:none; }
+  .hero { padding:58px 0 38px; }
+  .lead { font-size:15px; }
+}
