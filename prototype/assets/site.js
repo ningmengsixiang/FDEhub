@@ -10,7 +10,9 @@ import '@material/web/chips/assist-chip.js';
 
 const root=document.documentElement;
 const themeButton=document.querySelector('[data-theme-toggle]');
-themeButton?.addEventListener('click',()=>{const dark=root.dataset.theme!=='dark';root.dataset.theme=dark?'dark':'light';themeButton.setAttribute('aria-label',dark?'切换到浅色主题':'切换到深色主题');});
+function syncThemeButton(){if(!themeButton)return;const icon=themeButton.querySelector('.material-symbols-rounded');const dark=root.dataset.theme==='dark';if(icon)icon.textContent=dark?'light_mode':'dark_mode';themeButton.setAttribute('aria-label',dark?'切换到浅色主题':'切换到深色主题');}
+syncThemeButton();
+themeButton?.addEventListener('click',()=>{root.dataset.theme=root.dataset.theme==='dark'?'light':'dark';syncThemeButton();});
 const mobileButton=document.querySelector('[data-mobile-toggle]');
 mobileButton?.addEventListener('click',()=>{const menu=document.querySelector('[data-mobile-menu]');const open=menu.classList.toggle('open');mobileButton.setAttribute('aria-expanded',String(open));});
 const items=[...document.querySelectorAll('.filter-item')];
