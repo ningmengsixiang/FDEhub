@@ -4,7 +4,7 @@ test('production landing page responds and exposes the FDEhub identity', async (
   await page.goto('/')
   await expect(page).toHaveTitle(/FDEhub/)
   await expect(page.getByRole('heading', { name: /Build\. Deploy\./ })).toBeVisible()
-  await expect(page.getByRole('link', { name: /管理后台/ })).toHaveAttribute('href', '/admin')
+  await expect(page.getByRole('link', { name: /开始探索/ })).toHaveAttribute('href', '/academy')
 })
 
 test('health endpoint returns a healthy service response', async ({ request }) => {
