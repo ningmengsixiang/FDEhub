@@ -45,7 +45,8 @@ export const canAuthorContent = (user: AuthPrincipal) =>
   hasStaffRole(user, AUTHORING_ROLES)
 
 export function isMember(user: AuthPrincipal): boolean {
-  return Boolean(user && user.collection === 'members')
+  if (!user || user.collection !== 'members') return false
+  return !('status' in user) || user.status === 'active'
 }
 
 export function isOwner(user: AuthPrincipal, ownerID: string | number | undefined): boolean {
