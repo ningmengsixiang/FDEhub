@@ -720,3 +720,14 @@ body:not(.cyber-home) md-icon-button{--md-icon-button-icon-color:#E8E8EB}
 body:not(.cyber-home) .content-card .action-row{gap:9px}
 button:focus-visible,a:focus-visible,md-filled-button:focus-visible,md-outlined-button:focus-visible,md-icon-button:focus-visible{outline:2px solid var(--fde-accent);outline-offset:3px}
 @media(max-width:600px){.type-row{grid-template-columns:1fr;gap:7px}.type-panel{padding:12px 16px}.token-swatch{height:68px}}
+
+/* Keep breakpoints identical to the homepage master layout. */
+@media(max-width:1250px) and (min-width:901px){
+ body:not(.cyber-home) .cyber-header .primary-nav{display:flex;gap:0}
+ body:not(.cyber-home) .cyber-header .primary-nav a{padding:9px 7px;font-size:12px}
+ body:not(.cyber-home) .cyber-header .mobile-toggle{display:none}
+}
+@media(max-width:900px){
+ body:not(.cyber-home) .cyber-header .primary-nav{display:none}
+ body:not(.cyber-home) .cyber-header .mobile-toggle{display:inline-flex}
+}
