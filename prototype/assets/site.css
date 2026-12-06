@@ -444,3 +444,58 @@ body:not(.cyber-home) .join-banner{margin-inline:auto}
 :root[data-theme="light"] body.cyber-home .cyber-footer{background:#211d18;border-color:#493e32}
 :root[data-theme="light"] body.cyber-home .footer-inner nav a{color:#d4c9bc}
 :root[data-theme="light"] body.cyber-home .footer-inner small{color:#b8aa98}
+
+/* Product-prototype interaction layer */
+.bookmark-action,.outline-action,.gold-action,.text-action,.remove-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid #554638;border-radius:999px;padding:8px 13px;background:#151619;color:#d8c8b5;font:inherit;font-size:12px;font-weight:650;cursor:pointer;transition:.18s ease}
+.bookmark-action{align-self:flex-start;margin-top:9px}
+.bookmark-action .material-symbols-rounded{font-size:16px;color:#ffad4d}
+.bookmark-action:hover,.outline-action:hover,.text-action:hover{border-color:#ff9500;color:#ffbf76}
+.bookmark-action.is-saved,.outline-action.is-saved{background:#3a2410;border-color:#a96827;color:#ffd6a6}
+.detail-link{display:inline-flex;margin-top:8px}
+.workspace-welcome{display:flex;align-items:center;gap:16px;padding:22px 24px;border:1px solid #67421f;border-radius:18px;background:radial-gradient(ellipse at 88% 20%,#3a210e,transparent 50%),linear-gradient(120deg,#19191b,#101114);margin-bottom:18px}
+.workspace-welcome h2{margin:4px 0;font-size:22px;color:#f5f3ef}
+.workspace-welcome p{margin:0;color:#aaa;font-size:13px}
+.workspace-welcome>.pill{margin-left:auto}
+.workspace-avatar{width:52px;height:52px;border-radius:15px;display:grid;place-items:center;background:linear-gradient(135deg,#ffb45a,#783b0c);color:#211309;font-size:24px;font-weight:900;box-shadow:0 0 24px #ff950022}
+.workspace-metrics{margin:0 0 28px}
+.metric-card{display:grid;grid-template-columns:32px 1fr;align-items:center;column-gap:10px;padding:18px;border:1px solid #303136;border-radius:15px;background:linear-gradient(145deg,#17181b,#101114)}
+.metric-card>.material-symbols-rounded{grid-row:span 2;color:#ff9b26;font-size:23px}
+.metric-card b{font-size:25px;color:#f5f3ef;line-height:1.1}
+.metric-card small{color:#aaa;font-size:11px;margin-top:4px}
+.workspace-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.workspace-section{min-width:0;padding:22px;border:1px solid #303136;border-radius:17px;background:linear-gradient(145deg,#151619,#0f1012);margin-bottom:20px}
+.workspace-section-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:15px;margin-bottom:16px}
+.workspace-section-heading h2{margin:4px 0;font-size:20px;color:#f3f3f5}
+.workspace-section-heading p{margin:0;color:#9999a1;font-size:12px;line-height:1.6}
+.text-action,.remove-action{background:transparent;color:#ffae4b;border-color:transparent;padding:7px 9px;white-space:nowrap}
+.workspace-list{display:grid;gap:8px}
+.workspace-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 13px;border:1px solid #2b2c30;border-radius:11px;background:#111215}
+.workspace-row-main{display:grid;gap:5px;min-width:0}
+.workspace-row-title{color:#e9e7e3;font-size:13px;font-weight:650;overflow-wrap:anywhere}
+.workspace-row-title:hover{color:#ffad4d}
+.workspace-row small{font-size:10px;color:#85858e}
+.workspace-row .remove-action{font-size:11px}
+.empty-state{padding:25px;border:1px dashed #49413a;border-radius:13px;color:#9d9da4;text-align:center;font-size:12px;line-height:1.7}
+.community-feed{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.community-post-card{padding:18px;border:1px solid #343439;border-radius:14px;background:linear-gradient(145deg,#17181b,#101114)}
+.community-post-meta{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.community-post-meta time{font-size:10px;color:#85858e}
+.community-post-card h3{margin:0 0 9px;color:#f4f2ee;font-size:16px;line-height:1.5}
+.community-post-card p{margin:0 0 12px;color:#b2b2b8;font-size:13px;line-height:1.75}
+.community-post-card>small{color:#ffad4d;font-size:11px}
+.article-body pre{white-space:pre-wrap;word-break:break-word;border:1px solid #302d2a}
+.article-body h2{scroll-margin-top:110px}
+@media(max-width:900px){.workspace-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-columns{grid-template-columns:1fr}}
+@media(max-width:600px){.workspace-welcome{align-items:flex-start;flex-wrap:wrap;padding:18px}.workspace-welcome>.pill{margin:0 0 0 auto}.workspace-metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric-card{padding:14px}.workspace-section{padding:16px}.workspace-section-heading{align-items:flex-start}.community-feed{grid-template-columns:1fr}.workspace-row{align-items:flex-start}.bookmark-action{font-size:11px}}
+/* Matching component states for the warm daytime palette */
+:root[data-theme="light"] .bookmark-action,:root[data-theme="light"] .outline-action,:root[data-theme="light"] .gold-action{background:#fffaf2;color:#574432;border-color:#d9c8b2}
+:root[data-theme="light"] .bookmark-action.is-saved,:root[data-theme="light"] .outline-action.is-saved{background:#ffe1bd;border-color:#d18a3e;color:#572c00}
+:root[data-theme="light"] .workspace-welcome{background:radial-gradient(ellipse at 88% 20%,#f3d5b3,transparent 50%),linear-gradient(120deg,#fffaf2,#efe3d5);border-color:#ddc4a7}
+:root[data-theme="light"] .workspace-welcome h2,:root[data-theme="light"] .metric-card b,:root[data-theme="light"] .workspace-section-heading h2{color:#241d16}
+:root[data-theme="light"] .workspace-welcome p,:root[data-theme="light"] .workspace-section-heading p,:root[data-theme="light"] .metric-card small{color:#6b6054}
+:root[data-theme="light"] .metric-card,:root[data-theme="light"] .workspace-section,:root[data-theme="light"] .community-post-card{background:linear-gradient(145deg,#fffdf9,#f2eae0);border-color:#ddd1c4}
+:root[data-theme="light"] .workspace-row{background:#fffaf2;border-color:#e1d6ca}
+:root[data-theme="light"] .workspace-row-title,:root[data-theme="light"] .community-post-card h3{color:#2c241b}
+:root[data-theme="light"] .workspace-row small,:root[data-theme="light"] .community-post-card p{color:#71665a}
+:root[data-theme="light"] .empty-state{border-color:#d1c3b4;color:#75695d}
+:root[data-theme="light"] .text-action,:root[data-theme="light"] .remove-action{color:#a45100}
