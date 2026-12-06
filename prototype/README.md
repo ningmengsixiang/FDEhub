@@ -1,8 +1,21 @@
-# FDEhub Material 3 HTML Prototype
+# FDEhub HTML Interactive Prototype
 
-包含首页、知识中心、工程实践、实战案例、工具资料和专家咨询六个页面。
+FDEhub 的前端静态原型，采用黑金赛博朋克视觉方向，并使用 Material 3 / Material Web Components 作为交互组件基础。
 
-## 预览
+## 页面结构
+
+- `index.html`：首页与内容分发入口
+- `knowledge.html`：FDE 学院 / 知识专题
+- `playbooks.html`：工程实践目录
+- `playbook-agent-production.html`：企业级 AI Agent 部署实战文章
+- `cases.html`：实战案例
+- `resources.html`：工具与资料
+- `community.html`：开发者社区
+- `consulting.html`：专家咨询与合作机会
+- `consulting-request.html`：社区加入与资料登记演示
+- `about.html`：关于 FDEhub
+
+## 本地预览
 
 在仓库根目录执行：
 
@@ -10,15 +23,19 @@
 python3 -m http.server 4173 --directory prototype
 ```
 
-打开 http://localhost:4173 。
+然后打开 http://localhost:4173 。
 
-## 技术说明
+## 设计与交互
 
-- 使用 Google Material Design 3 作为唯一设计规范。
-- 使用官方 `@material/web` Web Components 与 Material Symbols。
-- 不包含自建组件库，也不混用其他 UI 组件库。
-- 为便于静态原型快速预览，页面通过 ESM import map 从 esm.run 加载 `@material/web@2.5.0`；正式 Next.js 工程应通过 npm 安装精确锁版依赖。
-- 主题、筛选、搜索和咨询表单均为前端演示；表单不会发送或保存数据。
-- 页面中的案例均标注为模拟或参考分析，不代表真实客户交付。
+- 全站共享 `assets/site.css` 与 `assets/site.js`。
+- 统一使用 FDEhub 日间版 / 夜间版 Logo；首页与二级页面均支持主题切换。
+- 视觉方向为深色基底、橙金强调、克制的边框高光与卡片层次；亮色主题使用暖白与低饱和金橙。
+- 导航、移动端菜单、知识筛选、关键词过滤、资料说明展开、咨询表单和加入社区表单均包含前端演示交互。
+- 使用 Material Web Components 与 Material Symbols；静态原型通过 ESM import map 加载 `@material/web@2.5.0`。正式工程应通过包管理器安装并锁定依赖版本。
 
-原型不包含 CMS、数据库、认证、真实搜索 API 或邮件服务。
+## 原型边界
+
+- 表单仅在浏览器本地执行演示校验，不会发送或保存个人信息。
+- 原型不包含真实账户认证、数据库、CMS、搜索 API、社区消息服务或邮件服务。
+- 案例内容为示例/参考内容，不代表真实客户交付记录。
+- 外部字体与 Material Web 组件依赖运行时网络连接。
