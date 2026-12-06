@@ -8,7 +8,13 @@ type RouteArgs = { params: Promise<{ id: string }> }
 const schema = z.object({ note: z.string().trim().min(3).max(5000) })
 
 export async function POST(request: NextRequest, { params }: RouteArgs) {
-  const { id } = await params
+  const inquiryID = Number((await params).id)
+  if (!Number.isSafeInteger(inquiryID) || inquiryID <= 0) {
+    return NextResponse.json(
+      { error: { code: 'INVALID_ID', message: 'Inquiry ID is invalid.' } },
+      { status: 400 },
+    )
+  }
   let body: unknown
   try {
     body = await request.json()
