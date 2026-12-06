@@ -1,4 +1,5 @@
 import type { CollectionConfig } from 'payload'
+import { auditAfterChange } from '../hooks/audit'
 import { isAdmin } from '../access/rbac'
 
 export const Inquiries: CollectionConfig = {
@@ -56,6 +57,7 @@ export const Inquiries: CollectionConfig = {
     { name: 'closedAt', type: 'date', admin: { position: 'sidebar' } },
   ],
   hooks: {
+    afterChange: [auditAfterChange],
     beforeChange: [
       ({ data, operation }) => {
         if (operation === 'create' && !data.inquiryNo) {
