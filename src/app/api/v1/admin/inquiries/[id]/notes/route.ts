@@ -1,0 +1,52 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { z } from 'zod'
+import { getPayloadClient } from '@/server/get-payload'
+
+export const dynamic = 'force-dynamic'
+
+type RouteArgs = { params: Promise<{ id: string }> }
+const schema = z.object({ note: z.string().trim().min(3).max(5000) })
+
+export async function POST(request: NextRequest, { params }: RouteArgs) {
+  const { id } = await params
+  let body: unknown
+  try {
+    body = await request.json()
+  } catch {
+    return NextResponse.json(
+      { error: { code: 'INVALID_JSON', message: 'Request body must be valid JSON.' } },
+      { status: 400 },
+    )
+  }
+  const parsed = schema.safeParse(body)
+  if (!parsed.success) {
+    return NextResponse.json(
+      { error: { code: 'VALIDATION_ERROR', message: 'Note must contain 3 to 5000 characters.' } },
+      { status: 422 },
+    )
+  }
+
+  try {
+    const payload = await getPayloadClient()
+    const auth = await payload.auth({ headers: request.headers, canSetHeaders: false })
+    const user = auth.user
+    if (!user || user.collection !== 'users' || !['super-admin', 'admin'].includes(String(user.role))) {
+      return NextResponse.json(
+        { error: { code: 'FORBIDDEN', message: 'Admin access is required.' } },
+        { status: 403 },
+      )
+    }
+    const note = await payload.create({
+      collection: 'inquiry-notes',
+      data: { inquiry: id, note: parsed.data.note },
+      user,
+      overrideAccess: false,
+    })
+    return NextResponse.json({ data: { id: note.id, createdAt: note.createdAt } }, { status: 201 })
+  } catch {
+    return NextResponse.json(
+      { error: { code: 'NOTE_CREATE_FAILED', message: 'Unable to add the internal note.' } },
+      { status: 503 },
+    )
+  }
+}
