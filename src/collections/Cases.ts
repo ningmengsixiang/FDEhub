@@ -1,0 +1,78 @@
+import type { CollectionConfig } from 'payload'
+import { canAuthorContent, canReviewContent, hasStaffRole } from '../access/rbac'
+
+const publicWhere = {
+  and: [
+    { _status: { equals: 'published' } },
+    { editorialStatus: { equals: 'published' } },
+    { publishedAt: { less_than_equal: new Date().toISOString() } },
+  ],
+}
+
+export const Cases: CollectionConfig = {
+  slug: 'cases',
+  admin: {
+    useAsTitle: 'title',
+    group: 'Content',
+    defaultColumns: ['title', 'caseKind', 'authorizationStatus', 'editorialStatus'],
+  },
+  access: {
+    read: ({ req }) => (canReviewContent(req.user) ? true : publicWhere),
+    create: ({ req }) => canAuthorContent(req.user),
+    update: ({ req }) => canReviewContent(req.user) || hasStaffRole(req.user, ['author']),
+    delete: ({ req }) => hasStaffRole(req.user, ['super-admin', 'admin']),
+    readVersions: ({ req }) => canReviewContent(req.user),
+  },
+  versions: { drafts: true, maxPerDoc: 30 },
+  fields: [
+    { name: 'title', type: 'text', required: true, maxLength: 160 },
+    { name: 'slug', type: 'text', required: true, unique: true, index: true },
+    { name: 'summary', type: 'textarea', required: true, maxLength: 500 },
+    { name: 'caseKind', type: 'select', required: true, options: [
+      { label: 'Simulated', value: 'simulated' },
+      { label: 'Reference analysis', value: 'reference_analysis' },
+      { label: 'Authorized real case', value: 'real_authorized' },
+    ] },
+    { name: 'industry', type: 'text', required: true },
+    { name: 'problem', type: 'richText', required: true },
+    { name: 'solution', type: 'richText', required: true },
+    { name: 'implementation', type: 'richText', required: true },
+    { name: 'outcomes', type: 'array', fields: [
+      { name: 'metric', type: 'text', required: true },
+      { name: 'value', type: 'text', required: true },
+      { name: 'method', type: 'textarea' },
+    ] },
+    { name: 'authorizationStatus', type: 'select', defaultValue: 'not_granted', options: [
+      { label: 'Not granted', value: 'not_granted' },
+      { label: 'Requested', value: 'requested' },
+      { label: 'Authorized', value: 'authorized' },
+    ] },
+    { name: 'authorizationNote', type: 'textarea', maxLength: 1000 },
+    { name: 'redactionStatus', type: 'select', defaultValue: 'pending', options: [
+      { label: 'Pending', value: 'pending' },
+      { label: 'Complete', value: 'complete' },
+    ] },
+    { name: 'editorialStatus', type: 'select', defaultValue: 'draft', options: [
+      { label: 'Draft', value: 'draft' }, { label: 'In review', value: 'in_review' },
+      { label: 'Approved', value: 'approved' }, { label: 'Published', value: 'published' },
+      { label: 'Archived', value: 'archived' },
+    ], access: { update: ({ req }) => hasStaffRole(req.user, ['super-admin','admin','editor','reviewer','publisher']) } },
+    { name: 'publishedAt', type: 'date' },
+    { name: 'author', type: 'relationship', relationTo: 'users', required: true },
+  ],
+  hooks: {
+    beforeChange: [
+      ({ data, operation, req }) => {
+        if (operation === 'create' && req.user?.collection === 'users') data.author = req.user.id
+        if (data.caseKind === 'real_authorized' && data.editorialStatus === 'published') {
+          if (data.authorizationStatus !== 'authorized' || data.redactionStatus !== 'complete') {
+            throw new Error('A real case cannot be published without authorization and completed redaction.')
+          }
+        }
+        if (data.editorialStatus === 'published' && !data.publishedAt) data.publishedAt = new Date().toISOString()
+        return data
+      },
+    ],
+  },
+  timestamps: true,
+}
