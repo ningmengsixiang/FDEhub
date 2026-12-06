@@ -1,0 +1,85 @@
+import type { CollectionConfig } from 'payload'
+import { canReviewContent, isAdmin, isMember } from '../access/rbac'
+
+export const CommunityPosts: CollectionConfig = {
+  slug: 'community-posts',
+  admin: {
+    useAsTitle: 'title',
+    group: 'Community',
+    defaultColumns: ['title', 'postType', 'status', 'author', 'createdAt'],
+  },
+  access: {
+    read: ({ req }) => {
+      if (canReviewContent(req.user)) return true
+      if (isMember(req.user)) {
+        return {
+          or: [
+            { status: { equals: 'published' } },
+            { author: { equals: req.user?.id } },
+          ],
+        }
+      }
+      return { status: { equals: 'published' } }
+    },
+    create: ({ req }) => isMember(req.user),
+    update: ({ req }) => {
+      if (canReviewContent(req.user)) return true
+      if (isMember(req.user)) {
+        return {
+          and: [
+            { author: { equals: req.user?.id } },
+            { status: { in: ['draft', 'revision_requested'] } },
+          ],
+        }
+      }
+      return false
+    },
+    delete: ({ req }) => isAdmin(req.user),
+  },
+  fields: [
+    {
+      name: 'postType',
+      type: 'select',
+      required: true,
+      options: [
+        { label: 'Engineering practice', value: 'practice' },
+        { label: 'Discussion', value: 'discussion' },
+        { label: 'Case retrospective', value: 'case' },
+        { label: 'Resource', value: 'resource' },
+      ],
+    },
+    { name: 'title', type: 'text', required: true, maxLength: 120 },
+    { name: 'slug', type: 'text', unique: true, index: true },
+    { name: 'topic', type: 'text', required: true, maxLength: 80 },
+    { name: 'summary', type: 'textarea', required: true, maxLength: 500 },
+    { name: 'body', type: 'richText', required: true },
+    { name: 'author', type: 'relationship', relationTo: 'members', required: true, admin: { position: 'sidebar' } },
+    {
+      name: 'status',
+      type: 'select',
+      defaultValue: 'draft',
+      options: [
+        { label: 'Draft', value: 'draft' },
+        { label: 'In review', value: 'in_review' },
+        { label: 'Revision requested', value: 'revision_requested' },
+        { label: 'Published', value: 'published' },
+        { label: 'Rejected', value: 'rejected' },
+      ],
+      access: { update: ({ req }) => canReviewContent(req.user) },
+      admin: { position: 'sidebar' },
+    },
+    { name: 'publishedAt', type: 'date', admin: { position: 'sidebar' } },
+    { name: 'moderationNote', type: 'textarea', maxLength: 1000, access: { read: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+  ],
+  hooks: {
+    beforeChange: [({ data, operation, req }) => {
+      if (operation === 'create' && isMember(req.user)) {
+        data.author = req.user?.id
+        data.status = 'in_review'
+      }
+      if (data.status === 'published' && !data.publishedAt) data.publishedAt = new Date().toISOString()
+      return data
+    }],
+  },
+  timestamps: true,
+}
