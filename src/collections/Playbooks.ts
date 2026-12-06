@@ -47,13 +47,13 @@ export const Playbooks: CollectionConfig = {
     },
     { name: 'risks', type: 'array', fields: [{ name: 'description', type: 'textarea', required: true }] },
     { name: 'versionLabel', type: 'text', defaultValue: '1.0' },
-    { name: 'reviewedAt', type: 'date' },
+    { name: 'reviewedAt', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
     { name: 'editorialStatus', type: 'select', defaultValue: 'draft', options: [
       { label: 'Draft', value: 'draft' }, { label: 'In review', value: 'in_review' },
       { label: 'Approved', value: 'approved' }, { label: 'Published', value: 'published' },
       { label: 'Archived', value: 'archived' },
-    ], access: { update: ({ req }) => hasStaffRole(req.user, ['super-admin','admin','editor','reviewer','publisher']) } },
-    { name: 'publishedAt', type: 'date' },
+    ], access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+    { name: 'publishedAt', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
     { name: 'author', type: 'relationship', relationTo: 'users', required: true },
   ],
   hooks: {
