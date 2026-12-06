@@ -89,17 +89,29 @@ export const Content: CollectionConfig = {
         { label: 'Archived', value: 'archived' },
       ],
       access: {
-        update: ({ req }) =>
-          hasStaffRole(req.user, ['super-admin', 'admin', 'editor', 'reviewer', 'publisher']),
+        create: ({ req }) => canReviewContent(req.user),
+        update: ({ req }) => canReviewContent(req.user),
       },
       admin: { position: 'sidebar' },
     },
     {
       name: 'publishedAt',
       type: 'date',
+      access: {
+        create: ({ req }) => canReviewContent(req.user),
+        update: ({ req }) => canReviewContent(req.user),
+      },
       admin: { position: 'sidebar' },
     },
-    { name: 'isFeatured', type: 'checkbox', defaultValue: false },
+    {
+      name: 'isFeatured',
+      type: 'checkbox',
+      defaultValue: false,
+      access: {
+        create: ({ req }) => hasStaffRole(req.user, ['super-admin', 'admin', 'editor', 'publisher']),
+        update: ({ req }) => hasStaffRole(req.user, ['super-admin', 'admin', 'editor', 'publisher']),
+      },
+    },
     {
       name: 'seo',
       type: 'group',
