@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useEffect, useState } from 'react'
 
 type Profile = {
@@ -13,6 +14,7 @@ type Profile = {
 }
 
 export function DashboardPanel() {
+  const router = useRouter()
   const [profile, setProfile] = useState<Profile | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -39,7 +41,7 @@ export function DashboardPanel() {
 
   async function logout() {
     await fetch('/api/members/logout', { method: 'POST', credentials: 'same-origin' })
-    window.location.assign('/login')
+    router.push('/login')
   }
 
   if (loading) return <div className="dashboard-panel">正在读取会员工作台…</div>
