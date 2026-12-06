@@ -43,7 +43,7 @@ export const Resources: CollectionConfig = {
     { name: 'versionLabel', type: 'text' },
     { name: 'licenseName', type: 'text' },
     { name: 'licenseUrl', type: 'text' },
-    { name: 'licenseStatus', type: 'select', defaultValue: 'unverified', options: [
+    { name: 'licenseStatus', type: 'select', defaultValue: 'unverified', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) }, options: [
       { label: 'Unverified', value: 'unverified' },
       { label: 'Approved', value: 'approved' },
       { label: 'Restricted', value: 'restricted' },
@@ -54,14 +54,14 @@ export const Resources: CollectionConfig = {
       { label: 'Deprecated', value: 'deprecated' },
       { label: 'Unverified', value: 'unverified' },
     ] },
-    { name: 'securityReviewedAt', type: 'date' },
-    { name: 'downloadable', type: 'checkbox', defaultValue: false },
+    { name: 'securityReviewedAt', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+    { name: 'downloadable', type: 'checkbox', defaultValue: false, access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
     { name: 'editorialStatus', type: 'select', defaultValue: 'draft', options: [
       { label: 'Draft', value: 'draft' }, { label: 'In review', value: 'in_review' },
       { label: 'Approved', value: 'approved' }, { label: 'Published', value: 'published' },
       { label: 'Archived', value: 'archived' },
-    ], access: { update: ({ req }) => hasStaffRole(req.user, ['super-admin','admin','editor','reviewer','publisher']) } },
-    { name: 'publishedAt', type: 'date' },
+    ], access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+    { name: 'publishedAt', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
     { name: 'author', type: 'relationship', relationTo: 'users', required: true },
   ],
   hooks: {
