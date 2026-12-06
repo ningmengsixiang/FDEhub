@@ -22,19 +22,63 @@ export const Media: CollectionConfig = {
   admin: {
     useAsTitle: 'altText',
     group: 'Assets',
-    defaultColumns: ['filename', 'mimeType', 'isPublic', 'updatedAt'],
+    defaultColumns: ['filename', 'mimeType', 'isPublic', 'uploadedBy', 'updatedAt'],
   },
   access: {
-    read: ({ req }) => (canReviewContent(req.user) ? true : { isPublic: { equals: true } }),
+    read: ({ req }) => {
+      if (canReviewContent(req.user)) return true
+      if (req.user?.collection === 'users') {
+        return {
+          or: [
+            { isPublic: { equals: true } },
+            { uploadedBy: { equals: req.user.id } },
+          ],
+        }
+      }
+      return { isPublic: { equals: true } }
+    },
     create: ({ req }) => canAuthorContent(req.user),
     update: ({ req }) => canReviewContent(req.user),
     delete: ({ req }) => canReviewContent(req.user),
   },
+  hooks: {
+    beforeChange: [
+      ({ data, operation, req }) => {
+        if (operation === 'create' && req.user?.collection === 'users') {
+          data.uploadedBy = req.user.id
+        }
+        return data
+      },
+    ],
+  },
   fields: [
     { name: 'altText', type: 'text', maxLength: 240 },
     { name: 'caption', type: 'text', maxLength: 500 },
-    { name: 'isPublic', type: 'checkbox', defaultValue: false, access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) }, admin: { position: 'sidebar' } },
-    { name: 'securityReviewedAt', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) }, admin: { position: 'sidebar' } },
+    {
+      name: 'uploadedBy',
+      type: 'relationship',
+      relationTo: 'users',
+      admin: { position: 'sidebar', readOnly: true },
+    },
+    {
+      name: 'isPublic',
+      type: 'checkbox',
+      defaultValue: false,
+      access: {
+        create: ({ req }) => canReviewContent(req.user),
+        update: ({ req }) => canReviewContent(req.user),
+      },
+      admin: { position: 'sidebar' },
+    },
+    {
+      name: 'securityReviewedAt',
+      type: 'date',
+      access: {
+        create: ({ req }) => canReviewContent(req.user),
+        update: ({ req }) => canReviewContent(req.user),
+      },
+      admin: { position: 'sidebar' },
+    },
   ],
   timestamps: true,
 }
