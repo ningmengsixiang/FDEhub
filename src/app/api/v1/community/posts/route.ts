@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getPayloadClient } from '@/server/get-payload'
+import { checkRateLimit } from '@/server/rate-limit'
 
 export const dynamic = 'force-dynamic'
 
@@ -37,20 +38,32 @@ export async function GET(request: NextRequest) {
     })
 
     return NextResponse.json({
-      data: result.docs.map((post) => ({
-        id: post.id,
-        slug: post.slug,
-        postType: post.postType,
-        title: post.title,
-        topic: post.topic,
-        summary: post.summary,
-        author: post.author,
-        status: post.status,
-        publishedAt: post.publishedAt,
-        ...(auth.user?.collection === 'members' && String(post.author) === String(auth.user.id)
-          ? { moderationNote: post.moderationNote }
-          : {}),
-      })),
+      data: result.docs.map((post) => {
+        const author = typeof post.author === 'object' && post.author !== null
+          ? post.author as Record<string, unknown>
+          : null
+        const authorID = author?.id ?? post.author
+        const isOwnPost = auth.user?.collection === 'members' &&
+          String(authorID) === String(auth.user.id)
+        return {
+          id: post.id,
+          slug: post.slug,
+          postType: post.postType,
+          title: post.title,
+          topic: post.topic,
+          summary: post.summary,
+          author: author
+            ? {
+                id: author.id,
+                displayName: author.displayName,
+                jobTitle: author.jobTitle,
+              }
+            : { id: post.author },
+          status: post.status,
+          publishedAt: post.publishedAt,
+          ...(isOwnPost ? { moderationNote: post.moderationNote } : {}),
+        }
+      }),
       pagination: {
         page: result.page,
         pageSize: result.limit,
@@ -67,9 +80,50 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!request.headers.get('content-type')?.includes('application/json')) {
+    return NextResponse.json(
+      { error: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Content-Type must be application/json.' } },
+      { status: 415 },
+    )
+  }
+
+  const origin = request.headers.get('origin')
+  if (origin) {
+    try {
+      const originHost = new URL(origin).host
+      const allowedHost = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin).host
+      if (originHost !== request.nextUrl.host && originHost !== allowedHost) {
+        return NextResponse.json(
+          { error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } },
+          { status: 403 },
+        )
+      }
+    } catch {
+      return NextResponse.json(
+        { error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } },
+        { status: 403 },
+      )
+    }
+  }
+
+  const contentLength = Number(request.headers.get('content-length') || 0)
+  if (Number.isFinite(contentLength) && contentLength > 36_000) {
+    return NextResponse.json(
+      { error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large.' } },
+      { status: 413 },
+    )
+  }
+
   let body: unknown
   try {
-    body = await request.json()
+    const rawBody = await request.text()
+    if (rawBody.length > 36_000) {
+      return NextResponse.json(
+        { error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large.' } },
+        { status: 413 },
+      )
+    }
+    body = JSON.parse(rawBody)
   } catch {
     return NextResponse.json(
       { error: { code: 'INVALID_JSON', message: 'Request body must be valid JSON.' } },
@@ -88,10 +142,18 @@ export async function POST(request: NextRequest) {
   try {
     const payload = await getPayloadClient()
     const auth = await payload.auth({ headers: request.headers, canSetHeaders: false })
-    if (!auth.user || auth.user.collection !== 'members') {
+    if (!auth.user || auth.user.collection !== 'members' || auth.user.status !== 'active') {
       return NextResponse.json(
-        { error: { code: 'AUTH_REQUIRED', message: 'Please sign in with a verified member account.' } },
+        { error: { code: 'AUTH_REQUIRED', message: 'Please sign in with an active verified member account.' } },
         { status: 401 },
+      )
+    }
+
+    const rate = checkRateLimit('community-post:' + String(auth.user.id), 5, 60 * 60 * 1000)
+    if (!rate.allowed) {
+      return NextResponse.json(
+        { error: { code: 'RATE_LIMITED', message: 'Please wait before submitting another contribution.' } },
+        { status: 429, headers: { 'Retry-After': String(Math.ceil((rate.resetAt - Date.now()) / 1000)) } },
       )
     }
 
