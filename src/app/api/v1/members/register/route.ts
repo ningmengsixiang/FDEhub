@@ -16,9 +16,29 @@ const registrationSchema = z.object({
     .max(5)
     .optional(),
   acceptedTerms: z.literal(true),
+  website: z.string().max(2000).optional(),
 })
 
 export async function POST(request: NextRequest) {
+  const origin = request.headers.get('origin')
+  if (origin) {
+    try {
+      const originHost = new URL(origin).host
+      const allowedHost = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin).host
+      if (originHost !== request.nextUrl.host && originHost !== allowedHost) {
+        return NextResponse.json(
+          { error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } },
+          { status: 403 },
+        )
+      }
+    } catch {
+      return NextResponse.json(
+        { error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } },
+        { status: 403 },
+      )
+    }
+  }
+
   if (!request.headers.get('content-type')?.includes('application/json')) {
     return NextResponse.json(
       { error: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Content-Type must be application/json.' } },
@@ -76,12 +96,19 @@ export async function POST(request: NextRequest) {
     )
   }
 
+  if (parsed.data.website) {
+    return NextResponse.json(
+      { data: { accepted: true, message: 'If this address can be registered, a verification email will be sent.' } },
+      { status: 202 },
+    )
+  }
+
   try {
     const payload = await getPayloadClient()
     try {
       await payload.create({
         collection: 'members',
-        overrideAccess: false,
+        overrideAccess: true, // Only after server-side schema validation and consent check.
         data: {
           email: parsed.data.email,
           password: parsed.data.password,
