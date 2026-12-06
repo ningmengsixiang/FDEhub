@@ -65,11 +65,14 @@ export const CommunityPosts: CollectionConfig = {
         { label: 'Published', value: 'published' },
         { label: 'Rejected', value: 'rejected' },
       ],
-      access: { update: ({ req }) => canReviewContent(req.user) },
+      access: {
+        create: ({ req }) => canReviewContent(req.user),
+        update: ({ req }) => canReviewContent(req.user),
+      },
       admin: { position: 'sidebar' },
     },
-    { name: 'publishedAt', type: 'date', admin: { position: 'sidebar' } },
-    { name: 'moderationNote', type: 'textarea', maxLength: 1000, access: { read: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+    { name: 'publishedAt', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) }, admin: { position: 'sidebar' } },
+    { name: 'moderationNote', type: 'textarea', maxLength: 1000, access: { create: ({ req }) => canReviewContent(req.user), read: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
   ],
   hooks: {
     beforeChange: [({ data, operation, req }) => {
