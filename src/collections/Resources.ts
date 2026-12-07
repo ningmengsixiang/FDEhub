@@ -65,7 +65,7 @@ export const Resources: CollectionConfig = {
     { name: 'downloadable', label: '开放下载', type: 'checkbox', defaultValue: false, access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
     { name: 'editorialStatus', label: '内容审核状态', type: 'select', defaultValue: 'draft', options: [
       { label: '草稿', value: 'draft' }, { label: '审核中', value: 'in_review' },
-      { label: '已核验通过', value: 'approved' }, { label: '已发布', value: 'published' },
+      { label: '审核通过', value: 'approved' }, { label: '已发布', value: 'published' },
       { label: '已归档', value: 'archived' },
     ], access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
     { name: 'publishedAt', label: '发布时间', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
