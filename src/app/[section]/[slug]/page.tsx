@@ -69,16 +69,19 @@ export default async function PublicDetailPage({ params }: PageArgs) {
     <SiteShell>
       <section className="page-hero"><div className="wrap">
         <div className="breadcrumbs"><Link href="/">首页</Link><span>/</span><Link href={backHref}>{sectionLabels[section]}</Link><span>/</span><span>内容详情</span></div>
-        <p className="eyebrow">{sectionLabels[section].toUpperCase()}</p>
+        <p className="eyebrow">{item.prototypeEyebrow || sectionLabels[section].toUpperCase()}</p>
         <h1>{item.title}</h1>
         <p className="lead">{item.summary || item.excerpt}</p>
         <div className="article-meta">
-          {publishedDate ? <span>发布时间：{publishedDate}</span> : null}
-          {item.industry ? <span>所属行业：{item.industry}</span> : null}
-          <span>FDEhub 内容库</span>
+          {item.prototypeMeta ? <span>{item.prototypeMeta}</span> : null}
+          {!item.prototypeMeta && publishedDate ? <span>发布时间：{publishedDate}</span> : null}
+          {!item.prototypeMeta && item.industry ? <span>所属行业：{item.industry}</span> : null}
+          {!item.prototypeMeta ? <span>FDEhub 内容库</span> : null}
         </div>
         <div className="action-row">
           <button className="outline-action" type="button" disabled title="收藏功能将在后续阶段接入">收藏功能后续开放</button>
+          {section === 'resources' && item.prototypeSections?.length ? <button className="outline-action" type="button" disabled title="资源复制操作将在后续阶段接入">复制摘要（待接入）</button> : null}
+          {section === 'resources' && item.prototypeSections?.length ? <button className="gold-action" type="button" disabled title="示例资源目前用于展示，不代表已提供可下载文件">下载示例 Markdown（待接入）</button> : null}
           {section === 'resources' && safeExternalUrl(item.sourceUrl) ? <a className="site-button" href={safeExternalUrl(item.sourceUrl)} target="_blank" rel="noopener noreferrer nofollow">官方来源 ↗</a> : null}
           {section === 'resources' && item.downloadable && item.licenseStatus === 'approved' && item.securityReviewedAt ? (
             <a className="site-button site-button-primary" href={`/api/v1/resources/${encodeURIComponent(item.slug || page.slug)}/download`}>下载资源 ↗</a>
@@ -90,7 +93,18 @@ export default async function PublicDetailPage({ params }: PageArgs) {
 
       <section className="section"><div className="wrap content-layout">
         <article className="article">
-          {section === 'delivery' ? (
+          {section === 'delivery' && item.prototypeSections?.length ? (
+            <div className="article-body">
+              {item.prototypeSections.map((entry, index) => (
+                <section key={entry.heading}>
+                  <h2 id={"case-section-" + (index + 1)}>{String(index + 1).padStart(2, "0")} · {entry.heading}</h2>
+                  {entry.body ? <p>{entry.body}</p> : null}
+                  {entry.items?.length ? <ul>{entry.items.map((value) => <li key={value}>{value}</li>)}</ul> : null}
+                </section>
+              ))}
+              <div className="callout"><strong>案例使用说明</strong>本案例为原型中的模拟或参考分析内容，用于展示 FDE 的问题分析与交付方法，不代表真实客户项目或真实经营数据。</div>
+            </div>
+          ) : section === 'delivery' ? (
             <div className="article-body">
               {item.industry ? <p><strong>所属行业：</strong>{item.industry}</p> : null}
               <h2 id="business-problem">业务问题</h2><LexicalRenderer data={item.problem} />
@@ -112,6 +126,19 @@ export default async function PublicDetailPage({ params }: PageArgs) {
                     : '本案例已通过授权与脱敏流程，展示时仍应遵守授权范围。'}
               </div>
             </div>
+          ) : section === 'engineering' && item.prototypeSections?.length ? (
+            <div className="article-body">
+              <div className="callout"><strong>核心原则</strong>不要从“选择哪个模型”开始，而要从“Agent 应当完成哪项业务任务、在什么边界内完成、如何证明它完成得足够好”开始。</div>
+              {item.prototypeSections.map((entry, index) => (
+                <section key={entry.heading}>
+                  <h2 id={"guide-section-" + (index + 1)}>{entry.heading}</h2>
+                  {entry.body ? <p>{entry.body}</p> : null}
+                  {entry.items?.length ? <ul className={index === 5 ? "checklist" : undefined}>{entry.items.map((value) => <li key={value}>{value}</li>)}</ul> : null}
+                  {index === 2 ? <blockquote>Agent 可以负责理解和规划，但系统权限与关键业务约束必须由可验证的服务端逻辑执行。</blockquote> : null}
+                </section>
+              ))}
+              <div className="action-row"><Link className="site-button" href="/resources/agent-project-doc-template">Agent 项目模板</Link><Link className="site-button site-button-primary" href="/consulting">探讨企业落地方案</Link></div>
+            </div>
           ) : section === 'engineering' ? (
             <div className="article-body">
               {item.scope ? <p>{item.scope}</p> : null}
@@ -130,6 +157,17 @@ export default async function PublicDetailPage({ params }: PageArgs) {
               ) : null}
               <div className="action-row"><Link className="site-button" href="/resources">查找相关模板与资源</Link><Link className="site-button site-button-primary" href="/consulting">讨论落地问题</Link></div>
             </div>
+          ) : section === 'resources' && item.prototypeSections?.length ? (
+            <div className="article-body">
+              <h2 id="resource-summary">资源说明</h2><p>{item.summary}</p>
+              {item.prototypeSections.map((entry) => (
+                <section key={entry.heading}>
+                  <h2>{entry.heading}</h2>
+                  {entry.code ? <pre>{entry.body}</pre> : <p>{entry.body}</p>}
+                </section>
+              ))}
+              <div className="callout"><strong>资源使用说明</strong>本页展示的是产品原型中的示例模板内容。正式下载前仍需完成来源、版本、许可证与安全检查。</div>
+            </div>
           ) : section === 'resources' ? (
             <div className="article-body">
               <h2 id="resource-summary">资源说明</h2><p>{item.summary}</p>
@@ -147,8 +185,10 @@ export default async function PublicDetailPage({ params }: PageArgs) {
 
         <aside className="toc">
           <h3>{section === 'delivery' ? '案例信息' : section === 'engineering' ? '本篇目录' : section === 'resources' ? '资源信息' : '内容信息'}</h3>
-          {section === 'delivery' ? <p className="hint">案例类型：{item.caseKind === 'simulated' ? '模拟案例' : item.caseKind === 'reference_analysis' ? '参考资料分析' : '授权案例'}</p> : null}
-          {section === 'engineering' ? (
+          {section === 'delivery' ? <p className="hint">{item.prototypeMeta || ("案例类型：" + (item.caseKind === 'simulated' ? '模拟案例' : item.caseKind === 'reference_analysis' ? '参考资料分析' : '授权案例'))}</p> : null}
+          {section === 'engineering' && item.prototypeSections?.length ? (
+            <nav>{item.prototypeSections.map((entry, index) => <a href={"#guide-section-" + (index + 1)} key={entry.heading}>{entry.heading}</a>)}</nav>
+          ) : section === 'engineering' ? (
             <nav>
               {item.prerequisites?.length ? <a href="#prerequisites">前置条件</a> : null}
               {item.steps?.map((step, index) => <a href={`#step-${index + 1}`} key={index}>{index + 1}. {String(step.heading || '实施步骤')}</a>)}
@@ -157,6 +197,7 @@ export default async function PublicDetailPage({ params }: PageArgs) {
           ) : null}
           {section === 'resources' ? (
             <div className="toc-meta">
+              {item.prototypeMeta ? <p>{item.prototypeMeta}</p> : null}
               <p><strong>许可证：</strong>{item.licenseName || '未提供'}</p>
               <p><strong>下载状态：</strong>{item.downloadable && item.licenseStatus === 'approved' && item.securityReviewedAt ? '已开放下载' : '暂未开放'}</p>
             </div>
