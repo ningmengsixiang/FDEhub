@@ -24,6 +24,7 @@ export const dynamic = 'force-dynamic'
 export default async function AcademyPage({ searchParams }: PageArgs) {
   const { q = '' } = await searchParams
   const items = await listPublicItems('content', q.trim().slice(0, 100))
+  const fallbackTopics = topics.filter((topic) => topic.join(' ').toLowerCase().includes(q.trim().toLowerCase()))
   return (
     <SiteShell>
       <SectionHero eyebrow="FDE KNOWLEDGE" title="知识中心" description="围绕 FDE 的核心能力建立结构化知识体系，让学习路径清晰，让工程问题有据可查。" />
@@ -46,9 +47,9 @@ export default async function AcademyPage({ searchParams }: PageArgs) {
                 summary: item.excerpt || item.summary || '',
                 meta: item.publishedAt ? new Date(item.publishedAt).toLocaleDateString('zh-CN') : undefined,
               }} />
-            )) : topics.filter((topic) => topic.join(' ').toLowerCase().includes(q.trim().toLowerCase())).map(([eyebrow,title,summary,href]) => (
+            )) : fallbackTopics.length ? fallbackTopics.map(([eyebrow,title,summary,href]) => (
               <ContentCard key={title} item={{ href, eyebrow, title, summary }} />
-            ))}
+            )) : <div className="empty-state">没有找到符合条件的内容，请调整关键词或清除搜索。</div>}
           </div>
         </div>
       </section>
