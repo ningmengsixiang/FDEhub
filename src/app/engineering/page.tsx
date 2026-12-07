@@ -15,10 +15,10 @@ const phases = [
 const guides = [
   ['PRACTICE GUIDE','AI Agent 生产部署检查清单','模型配置、工具权限、密钥管理、日志、评测、回滚和监控。','agent-production'],
   ['PRACTICE GUIDE','企业 RAG 系统评估与上线','数据源盘点、切分策略、检索评估、权限隔离与质量验收。','rag-evaluation'],
-  ['PRACTICE GUIDE','企业 API 集成与身份认证','认证协议、权限边界、接口契约、重试策略和审计日志。','enterprise-api'],
+  ['PRACTICE GUIDE','企业 API 集成与身份认证','认证协议、权限边界、接口契约、重试策略和审计日志。','enterprise-api-integration'],
   ['PRACTICE GUIDE','FDE 项目发现工作坊','用户访谈、业务流程、问题优先级、PoC 假设与成功指标。','discovery-workshop'],
-  ['PRACTICE GUIDE','生产环境监控和故障复盘','日志、指标、追踪、SLO、告警分级和复盘模板。','observability'],
-  ['PRACTICE GUIDE','AI 应用安全与数据治理','数据分类、最小权限、提示注入风险和敏感数据处理。','ai-security'],
+  ['PRACTICE GUIDE','生产环境监控和故障复盘','日志、指标、追踪、SLO、告警分级和复盘模板。','observability-postmortem'],
+  ['PRACTICE GUIDE','AI 应用安全与数据治理','数据分类、最小权限、提示注入风险和敏感数据处理。','ai-security-governance'],
 ]
 const filters = [['全部指南',''],['AI Agent','AI Agent'],['企业集成','企业集成'],['项目发现','项目发现'],['生产运营','生产运营']] as const
 
