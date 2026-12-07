@@ -1,10 +1,18 @@
+import Link from 'next/link'
 import { ContentCard } from '@/components/ContentCard'
-import { EmptyState } from '@/components/EmptyState'
 import { SectionHero } from '@/components/SectionHero'
 import { SiteShell } from '@/components/SiteShell'
 import { listPublicItems } from '@/server/public-listing'
 
 type PageArgs = { searchParams: Promise<{ q?: string }> }
+
+const sampleCases = [
+  ['SIMULATED CASE','企业内部知识问答 Agent','从数据接入、检索质量、权限控制到评测与部署，演示完整企业知识助手构建路径。','发现问题 → 数据治理 → 检索架构 → 权限隔离 → 评测上线'],
+  ['REFERENCE ANALYSIS','将重复业务流程转化为 Agent 工作流','分析重复任务、工具接入、人机协作、异常处理和业务验收的设计框架。','流程梳理 → 工具定义 → 工作流编排 → 人工审核 → 效果验证'],
+  ['ARCHITECTURE EXAMPLE','连接企业遗留系统与现代 AI 应用','讨论身份认证、数据映射、接口封装、操作审计和渐进式集成策略。','系统盘点 → 接口适配 → 权限治理 → 监控审计 → 分步替换'],
+  ['SIMULATED CASE','面向现场服务团队的智能知识助手','演示如何将现场 SOP、设备资料与工单信息整合为可检索、可追溯的辅助工具。','场景访谈 → 内容治理 → 移动端体验 → 检索评测 → 培训采用'],
+]
+const filters = [['全部案例',''],['AI Agent','AI Agent'],['企业集成','企业集成'],['现场服务','现场服务']] as const
 
 export const dynamic = 'force-dynamic'
 
@@ -13,30 +21,39 @@ export default async function DeliveryPage({ searchParams }: PageArgs) {
   const items = await listPublicItems('cases', q.trim().slice(0, 100))
   return (
     <SiteShell>
-      <SectionHero
-        eyebrow="DELIVERY CENTER"
-        title="交付中心"
-        description="查看业务场景、方案设计和生产实施路径。真实客户案例只有在授权与脱敏完成后才会公开。"
-      />
-      <section className="site-shell page-content">
-        <form className="listing-search" action="/delivery">
-          <input type="search" name="q" defaultValue={q} placeholder="搜索行业、问题或解决方案" aria-label="搜索交付案例" />
-          <button className="site-button site-button-primary" type="submit">搜索</button>
+      <SectionHero eyebrow="CASE STUDIES" title="实战案例" description="通过问题背景、技术方案、实施路径和复盘总结，理解 FDE 如何把业务需求转化为可运行系统。" />
+      <section className="section"><div className="wrap">
+        <form className="search listing-search" action="/delivery" method="get">
+          <input type="search" name="q" defaultValue={q} placeholder="搜索案例、行业或技术关键词" aria-label="搜索案例" />
+          <button className="site-button site-button-primary" type="submit">搜索案例</button>
         </form>
-        {items.length ? (
-          <div className="content-grid">
-            {items.map((item) => (
-              <ContentCard key={item.id} item={{
-                href: `/delivery/${encodeURIComponent(item.slug || String(item.id))}`,
-                eyebrow: item.caseKind === 'simulated' ? 'SIMULATED CASE' : 'CASE STUDY',
-                title: item.title,
-                summary: item.summary || '',
-                tags: item.industry ? [item.industry] : [],
-              }} />
-            ))}
-          </div>
-        ) : <EmptyState title={q ? '没有找到匹配案例' : '交付案例正在整理中'} />}
-      </section>
+        <div className="filters" aria-label="案例分类">
+          {filters.map(([label,keyword]) => <Link className={q === keyword ? 'filter-chip active' : 'filter-chip'} href={keyword ? `/delivery?q=${encodeURIComponent(keyword)}` : '/delivery'} key={label}>{label}</Link>)}
+        </div>
+        <div className="grid two">
+          {items.length ? items.map((item) => (
+            <ContentCard key={item.id} item={{
+              href: `/delivery/${encodeURIComponent(item.slug || String(item.id))}`,
+              eyebrow: item.caseKind === 'simulated' ? 'SIMULATED CASE' : 'CASE STUDY',
+              title: item.title,
+              summary: item.summary || '',
+              tags: item.industry ? [item.industry] : [],
+            }} />
+          )) : sampleCases.map(([eyebrow,title,summary,flow]) => (
+            <article className="content-card" key={title}>
+              <p className="eyebrow">{eyebrow}</p><h3>{title}</h3><p>{summary}</p><div className="case-flow">{flow}</div>
+              <p className="hint">说明：这是原型中的演示/分析内容，不代表真实客户项目或实际业务结果。</p>
+              <Link className="link" href="/engineering">查看相关实践 ↗</Link>
+            </article>
+          ))}
+        </div>
+        <p className="hint" hidden={!q || items.length > 0}>没有找到符合条件的内容，请调整关键词或筛选分类。</p>
+      </div></section>
+      <section className="section"><div className="wrap join-banner">
+        <div><span className="cyber-label">BRING YOUR CHALLENGE</span><h2>你的业务场景，也可以成为下一份实践案例。</h2><p>与 FDE 社区分享问题、设计思路和复盘经验，推动解决方案持续沉淀。</p></div>
+        <Link className="site-button site-button-primary" href="/consulting">讨论业务场景</Link>
+        <Link className="site-button" href="/community/submit">分享案例</Link>
+      </div></section>
     </SiteShell>
   )
 }
