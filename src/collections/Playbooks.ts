@@ -41,7 +41,7 @@ export const Playbooks: CollectionConfig = {
     { name: 'slug', label: '访问标识', type: 'text', required: true, unique: true, index: true },
     { name: 'summary', label: '内容摘要', type: 'textarea', required: true, maxLength: 500 },
     { name: 'scope', label: '适用范围', type: 'textarea', required: true, maxLength: 1000 },
-    { name: 'prerequisites', label: '前置条件', type: 'array', fields: [{ name: 'item', type: 'text', required: true }] },
+    { name: 'prerequisites', label: '前置条件', type: 'array', fields: [{ name: 'item', label: '清单项', type: 'text', required: true }] },
     {
       name: 'steps', label: '实施步骤',
       type: 'array',
@@ -52,7 +52,7 @@ export const Playbooks: CollectionConfig = {
         { name: 'verification', label: '验证方式', type: 'textarea' },
       ],
     },
-    { name: 'risks', label: '风险与注意事项', type: 'array', fields: [{ name: 'description', type: 'textarea', required: true }] },
+    { name: 'risks', label: '风险与注意事项', type: 'array', fields: [{ name: 'description', label: '风险描述', type: 'textarea', required: true }] },
     { name: 'versionLabel', label: '版本号', type: 'text', defaultValue: '1.0' },
     { name: 'reviewedAt', label: '审核时间', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
     { name: 'editorialStatus', label: '内容审核状态', type: 'select', defaultValue: 'draft', options: [
