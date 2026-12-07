@@ -35,7 +35,7 @@ export function SiteHeader() {
         <div className="header-actions">
           <ThemeToggle />
           <Link className="header-workspace-button" href="/dashboard">我的工作台</Link>
-          <Link className="header-join-button" href="/register">加入 FDEhub <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span></Link>
+          <Link className="header-join-button" href="/community">加入 FDEhub <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span></Link>
           <button
             className="mobile-toggle header-icon-button"
             type="button"
