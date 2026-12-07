@@ -49,7 +49,7 @@ export function SiteHeader() {
       </div>
       <nav className={`cyber-wrap mobile-nav${mobileOpen ? ' open' : ''}`} aria-label="移动端导航">
         {links.map(([label, href]) => (
-          <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined} onClick={() => setMobileOpen(false)}>{label}</Link>
+          <Link key={href} href={href} aria-current={(href === '/' ? pathname === '/' : pathname.startsWith(href)) ? 'page' : undefined} onClick={() => setMobileOpen(false)}>{label}</Link>
         ))}
         <Link href="/dashboard" onClick={() => setMobileOpen(false)}>我的工作台</Link>
       </nav>
