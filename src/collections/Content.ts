@@ -12,9 +12,10 @@ const publicPublishedWhere = (): Where => ({
 
 export const Content: CollectionConfig = {
   slug: 'content',
+  labels: { singular: '知识内容', plural: '知识内容' },
   admin: {
     useAsTitle: 'title',
-    group: 'Content',
+    group: '内容管理',
     defaultColumns: ['title', 'contentType', 'editorialStatus', '_status', 'updatedAt'],
     listSearchableFields: ['title', 'excerpt', 'slug'],
   },
@@ -41,37 +42,37 @@ export const Content: CollectionConfig = {
   },
   fields: [
     {
-      name: 'contentType',
+      name: 'contentType', label: '内容类型',
       type: 'select',
       required: true,
       options: [
-        { label: 'Article', value: 'article' },
-        { label: 'News', value: 'news' },
-        { label: 'Landing page', value: 'page' },
+        { label: '文章', value: 'article' },
+        { label: '动态资讯', value: 'news' },
+        { label: '专题页面', value: 'page' },
       ],
     },
-    { name: 'title', type: 'text', required: true, maxLength: 160 },
-    { name: 'slug', type: 'text', required: true, unique: true, index: true },
-    { name: 'excerpt', type: 'textarea', required: true, maxLength: 500 },
-    { name: 'body', type: 'richText', required: true },
+    { name: 'title', label: '标题', type: 'text', required: true, maxLength: 160 },
+    { name: 'slug', label: '访问标识', type: 'text', required: true, unique: true, index: true },
+    { name: 'excerpt', label: '内容摘要', type: 'textarea', required: true, maxLength: 500 },
+    { name: 'body', label: '正文内容', type: 'richText', required: true },
     {
-      name: 'coverImage',
+      name: 'coverImage', label: '封面图片',
       type: 'upload',
       relationTo: 'media',
     },
     {
-      name: 'category',
+      name: 'category', label: '所属分类',
       type: 'relationship',
       relationTo: 'categories',
     },
     {
-      name: 'tags',
+      name: 'tags', label: '内容标签',
       type: 'relationship',
       relationTo: 'tags',
       hasMany: true,
     },
     {
-      name: 'author',
+      name: 'author', label: '作者',
       type: 'relationship',
       relationTo: 'users',
       required: true,
@@ -82,16 +83,16 @@ export const Content: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     {
-      name: 'editorialStatus',
+      name: 'editorialStatus', label: '内容审核状态',
       type: 'select',
       defaultValue: 'draft',
       options: [
-        { label: 'Draft', value: 'draft' },
-        { label: 'In review', value: 'in_review' },
-        { label: 'Revision requested', value: 'revision_requested' },
-        { label: 'Approved', value: 'approved' },
-        { label: 'Published', value: 'published' },
-        { label: 'Archived', value: 'archived' },
+        { label: '草稿', value: 'draft' },
+        { label: '审核中', value: 'in_review' },
+        { label: '需要修改', value: 'revision_requested' },
+        { label: '审核通过', value: 'approved' },
+        { label: '已发布', value: 'published' },
+        { label: '已归档', value: 'archived' },
       ],
       access: {
         create: ({ req }) => canReviewContent(req.user),
@@ -100,7 +101,7 @@ export const Content: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     {
-      name: 'publishedAt',
+      name: 'publishedAt', label: '发布时间',
       type: 'date',
       access: {
         create: ({ req }) => canReviewContent(req.user),
@@ -109,7 +110,7 @@ export const Content: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     {
-      name: 'isFeatured',
+      name: 'isFeatured', label: '设为精选',
       type: 'checkbox',
       defaultValue: false,
       access: {
@@ -118,12 +119,12 @@ export const Content: CollectionConfig = {
       },
     },
     {
-      name: 'seo',
+      name: 'seo', label: '搜索优化',
       type: 'group',
       fields: [
-        { name: 'title', type: 'text', maxLength: 70 },
-        { name: 'description', type: 'textarea', maxLength: 180 },
-        { name: 'canonicalUrl', type: 'text' },
+        { name: 'title', label: '标题', type: 'text', maxLength: 70 },
+        { name: 'description', label: '搜索描述', type: 'textarea', maxLength: 180 },
+        { name: 'canonicalUrl', label: '规范链接', type: 'text' },
       ],
     },
   ],
