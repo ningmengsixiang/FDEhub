@@ -46,9 +46,8 @@ export default async function ResourcesPage({ searchParams }: PageArgs) {
               <p className="eyebrow">{eyebrow}</p><h3>{title}</h3><p>{summary}</p><span className="pill">{tag}</span>
               <Link className="link" href="/community/submit">提交资源建议 ↗</Link>
             </article>
-          ))}
+          )) : <div className="empty-state">没有找到符合条件的资源，请调整关键词或清除搜索。</div>}
         </div>
-        <p className="hint" hidden={!q || items.length > 0}>没有找到符合条件的内容，请调整关键词或筛选分类。</p>
       </div></section>
       <section className="section"><div className="wrap join-banner">
         <div><span className="cyber-label">OPEN KNOWLEDGE ASSETS</span><h2>有用的工具和模板，值得被更多工程师复用。</h2><p>提交你维护的模板、工具和 Skills，补充版本、来源与使用说明。</p></div>
