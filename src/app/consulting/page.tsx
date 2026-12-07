@@ -1,4 +1,3 @@
-import Link from 'next/link'
 import { InquiryForm } from '@/components/InquiryForm'
 import { SiteShell } from '@/components/SiteShell'
 
