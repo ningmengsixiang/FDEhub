@@ -5,6 +5,7 @@ import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { s3Storage } from '@payloadcms/storage-s3'
 import { buildConfig } from 'payload'
+import { zh } from '@payloadcms/translations/languages/zh'
 
 import { Users } from './src/collections/Users'
 import { Members } from './src/collections/Members'
@@ -37,6 +38,10 @@ const s3Endpoint = process.env.S3_ENDPOINT
 export default buildConfig({
   secret: payloadSecret || 'local-development-only-secret-change-before-deploy-00000000',
   serverURL: process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000',
+  i18n: {
+    fallbackLanguage: 'zh',
+    supportedLanguages: { zh },
+  },
   admin: {
     user: Users.slug,
     importMap: {
