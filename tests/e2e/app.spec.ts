@@ -9,7 +9,7 @@ test('production homepage preserves the complete prototype composition', async (
   await expect(page.locator('.center-grid .center-card')).toHaveCount(6)
   await expect(page.locator('.featured-cards .feature-card')).toHaveCount(4)
   await expect(page.getByRole('heading', { name: '最新动态' })).toBeVisible()
-  await expect(page.getByRole('heading', { name: '我的工作台' })).toBeVisible()
+  await expect(page.locator('.workspace-title')).toContainText('我的工作台')
   await expect(page.locator('.delivery-steps .delivery-step')).toHaveCount(4)
   await expect(page.getByRole('heading', { name: '成为更强的 FDE 工程师' })).toBeVisible()
 })
