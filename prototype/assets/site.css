@@ -749,3 +749,33 @@ button:focus-visible,a:focus-visible,md-filled-button:focus-visible,md-outlined-
 :root[data-theme="light"] body.cyber-home .delivery-step h3{color:#211B15}
 :root[data-theme="light"] body.cyber-home .delivery-step p{color:#6A6056}
 :root[data-theme="light"] body.cyber-home .delivery-step:hover{border-color:#C98A4C;box-shadow:0 10px 24px #AC631C18}
+
+/* Listing controls used by production pages, maintained in the canonical design source. */
+/* Prototype filters and section actions used by the production route pages. */
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid #414247;
+  border-radius: 999px;
+  color: #B7B7BF;
+  background: rgba(255,255,255,.025);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  transition: color .18s ease, border-color .18s ease, background .18s ease;
+}
+.filter-chip:hover { color: #F3F3F5; border-color: #80501F; }
+.filter-chip.active { color: #21170E; border-color: #FF9500; background: #FF9500; font-weight: 800; }
+.section-actions { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:0 0 24px; }
+.section-actions > p { margin:0; }
+.top-gap { margin-top:42px; }
+:root[data-theme="light"] .filter-chip { color:#655B50; border-color:#D6CABE; background:rgba(255,255,255,.5); }
+:root[data-theme="light"] .filter-chip:hover { color:#201B16; border-color:#B65D00; }
+:root[data-theme="light"] .filter-chip.active { color:#FFF9F0; border-color:#B65D00; background:#B65D00; }
+:root[data-theme="light"] .section-actions > p { color:#655B50; }
+@media(max-width:760px) {
+  .section-actions { align-items:flex-start; flex-direction:column; }
+}
