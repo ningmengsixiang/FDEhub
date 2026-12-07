@@ -9,7 +9,7 @@ export const Inquiries: CollectionConfig = {
     useAsTitle: 'inquiryNo',
     group: '运营管理',
     defaultColumns: ['inquiryNo', 'serviceType', 'status', 'contactEmail', 'createdAt'],
-    description: 'Private consultation leads. Created through the validated public inquiry endpoint.',
+    description: '仅限运营管理人员查看的企业咨询线索，由公开咨询接口校验后创建。',
   },
   access: {
     read: ({ req }) => isAdmin(req.user),
