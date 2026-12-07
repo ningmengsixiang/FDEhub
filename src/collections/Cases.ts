@@ -23,9 +23,10 @@ const publicWhere = (): Where => ({
 
 export const Cases: CollectionConfig = {
   slug: 'cases',
+  labels: { singular: '交付案例', plural: '交付案例' },
   admin: {
     useAsTitle: 'title',
-    group: 'Content',
+    group: '内容管理',
     defaultColumns: ['title', 'caseKind', 'authorizationStatus', 'editorialStatus'],
   },
   access: {
@@ -47,40 +48,40 @@ export const Cases: CollectionConfig = {
   },
   versions: { drafts: true, maxPerDoc: 30 },
   fields: [
-    { name: 'title', type: 'text', required: true, maxLength: 160 },
-    { name: 'slug', type: 'text', required: true, unique: true, index: true },
-    { name: 'summary', type: 'textarea', required: true, maxLength: 500 },
-    { name: 'caseKind', type: 'select', required: true, options: [
-      { label: 'Simulated', value: 'simulated' },
-      { label: 'Reference analysis', value: 'reference_analysis' },
-      { label: 'Authorized real case', value: 'real_authorized' },
+    { name: 'title', label: '标题', type: 'text', required: true, maxLength: 160 },
+    { name: 'slug', label: '访问标识', type: 'text', required: true, unique: true, index: true },
+    { name: 'summary', label: '案例摘要', type: 'textarea', required: true, maxLength: 500 },
+    { name: 'caseKind', label: '案例类型', type: 'select', required: true, options: [
+      { label: '模拟案例', value: 'simulated' },
+      { label: '参考资料分析', value: 'reference_analysis' },
+      { label: '已授权真实案例', value: 'real_authorized' },
     ] },
-    { name: 'industry', type: 'text', required: true },
-    { name: 'problem', type: 'richText', required: true },
-    { name: 'solution', type: 'richText', required: true },
-    { name: 'implementation', type: 'richText', required: true },
-    { name: 'outcomes', type: 'array', fields: [
-      { name: 'metric', type: 'text', required: true },
-      { name: 'value', type: 'text', required: true },
-      { name: 'method', type: 'textarea' },
+    { name: 'industry', label: '所属行业', type: 'text', required: true },
+    { name: 'problem', label: '业务问题', type: 'richText', required: true },
+    { name: 'solution', label: '解决方案', type: 'richText', required: true },
+    { name: 'implementation', label: '实施过程', type: 'richText', required: true },
+    { name: 'outcomes', label: '交付结果', type: 'array', fields: [
+      { name: 'metric', label: '指标名称', type: 'text', required: true },
+      { name: 'value', label: '指标结果', type: 'text', required: true },
+      { name: 'method', label: '统计口径', type: 'textarea' },
     ] },
-    { name: 'authorizationStatus', type: 'select', defaultValue: 'not_granted', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) }, options: [
-      { label: 'Not granted', value: 'not_granted' },
-      { label: 'Requested', value: 'requested' },
-      { label: 'Authorized', value: 'authorized' },
+    { name: 'authorizationStatus', label: '案例授权状态', type: 'select', defaultValue: 'not_granted', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) }, options: [
+      { label: '未获得授权', value: 'not_granted' },
+      { label: '已申请授权', value: 'requested' },
+      { label: '已获得授权', value: 'authorized' },
     ] },
-    { name: 'authorizationNote', type: 'textarea', maxLength: 1000, access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
-    { name: 'redactionStatus', type: 'select', defaultValue: 'pending', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) }, options: [
-      { label: 'Pending', value: 'pending' },
-      { label: 'Complete', value: 'complete' },
+    { name: 'authorizationNote', label: '授权说明', type: 'textarea', maxLength: 1000, access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+    { name: 'redactionStatus', label: '信息脱敏状态', type: 'select', defaultValue: 'pending', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) }, options: [
+      { label: '待处理', value: 'pending' },
+      { label: '已完成', value: 'complete' },
     ] },
-    { name: 'editorialStatus', type: 'select', defaultValue: 'draft', options: [
-      { label: 'Draft', value: 'draft' }, { label: 'In review', value: 'in_review' },
-      { label: 'Approved', value: 'approved' }, { label: 'Published', value: 'published' },
-      { label: 'Archived', value: 'archived' },
+    { name: 'editorialStatus', label: '内容审核状态', type: 'select', defaultValue: 'draft', options: [
+      { label: '草稿', value: 'draft' }, { label: '审核中', value: 'in_review' },
+      { label: '审核通过', value: 'approved' }, { label: '已发布', value: 'published' },
+      { label: '已归档', value: 'archived' },
     ], access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
-    { name: 'publishedAt', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
-    { name: 'author', type: 'relationship', relationTo: 'users', required: true, access: { create: ({ req }) => canAuthorContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+    { name: 'publishedAt', label: '发布时间', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+    { name: 'author', label: '作者', type: 'relationship', relationTo: 'users', required: true, access: { create: ({ req }) => canAuthorContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
   ],
   hooks: {
     afterChange: [auditAfterChange],
