@@ -1,10 +1,74 @@
 import { expect, test } from '@playwright/test'
 
-test('production landing page responds and exposes the FDEhub identity', async ({ page }) => {
+test('production homepage preserves the complete prototype composition', async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveTitle(/FDEhub/)
   await expect(page.getByRole('heading', { name: /Build\. Deploy\./ })).toBeVisible()
-  await expect(page.getByRole('link', { name: /开始探索/ })).toHaveAttribute('href', '/academy')
+  await expect(page.locator('.cyber-header')).toBeVisible()
+  await expect(page.locator('.cyber-footer')).toBeVisible()
+  await expect(page.locator('.center-grid .center-card')).toHaveCount(6)
+  await expect(page.locator('.featured-cards .feature-card')).toHaveCount(4)
+  await expect(page.getByRole('heading', { name: '最新动态' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: '我的工作台' })).toBeVisible()
+  await expect(page.locator('.delivery-steps .delivery-step')).toHaveCount(4)
+  await expect(page.getByRole('heading', { name: '成为更强的 FDE 工程师' })).toBeVisible()
+})
+
+test('mapped production pages keep their page hero and shared shell', async ({ page }) => {
+  const routes = [
+    ['/about', '连接技术与业务'],
+    ['/academy', '知识中心'],
+    ['/engineering', '工程实践'],
+    ['/delivery', '实战案例'],
+    ['/resources', '工具资料'],
+    ['/community', '让经验流动'],
+    ['/consulting', '把复杂问题带来'],
+    ['/community/submit', '把你的经验'],
+    ['/login', '欢迎回来'],
+    ['/register', '加入 FDEhub'],
+    ['/dashboard', '把学习与实践'],
+  ] as const
+
+  for (const [route, heading] of routes) {
+    await page.goto(route)
+    await expect(page.locator('.cyber-header')).toBeVisible()
+    await expect(page.locator('.page-hero h1').first()).toContainText(heading)
+    await expect(page.locator('.cyber-footer')).toBeVisible()
+  }
+})
+
+test('day and night themes can be switched on production pages', async ({ page }) => {
+  await page.goto('/academy')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await page.getByRole('button', { name: '切换日间或夜间主题' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await page.reload()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+})
+
+test('mobile navigation opens and mapped pages do not overflow horizontally', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/community')
+  const menuButton = page.getByRole('button', { name: '展开导航' })
+  await expect(menuButton).toBeVisible()
+  await menuButton.click()
+  await expect(page.locator('.mobile-nav')).toHaveClass(/open/)
+  await page.getByRole('link', { name: '工程实践' }).last().click()
+  await expect(page).toHaveURL(/\/engineering$/)
+  for (const route of ['/', '/academy', '/community', '/dashboard']) {
+    await page.goto(route)
+    const widths = await page.evaluate(() => ({
+      client: document.documentElement.clientWidth,
+      scroll: document.documentElement.scrollWidth,
+    }))
+    expect(widths.scroll).toBeLessThanOrEqual(widths.client + 1)
+  }
+})
+
+test('a search with no matches displays an empty state rather than demo cards', async ({ page }) => {
+  await page.goto('/academy?q=__fdehub_no_matching_content__')
+  await expect(page.locator('.empty-state')).toContainText('没有找到符合条件的内容')
+  await expect(page.locator('.grid.three .content-card')).toHaveCount(0)
 })
 
 test('health endpoint returns a healthy service response', async ({ request }) => {
