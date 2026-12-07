@@ -12,9 +12,10 @@ const publicWhere = (): Where => ({
 
 export const Resources: CollectionConfig = {
   slug: 'resources',
+  labels: { singular: '工程资源', plural: '工程资源' },
   admin: {
     useAsTitle: 'title',
-    group: 'Content',
+    group: '内容管理',
     defaultColumns: ['title', 'resourceKind', 'licenseStatus', 'maintenanceStatus', 'editorialStatus'],
   },
   access: {
@@ -36,39 +37,39 @@ export const Resources: CollectionConfig = {
   },
   versions: { drafts: true, maxPerDoc: 30 },
   fields: [
-    { name: 'title', type: 'text', required: true, maxLength: 160 },
-    { name: 'slug', type: 'text', required: true, unique: true, index: true },
-    { name: 'summary', type: 'textarea', required: true, maxLength: 500 },
-    { name: 'resourceKind', type: 'select', required: true, options: [
-      { label: 'Template', value: 'template' }, { label: 'Tool', value: 'tool' },
-      { label: 'Skill', value: 'skill' }, { label: 'Checklist', value: 'checklist' },
-      { label: 'Documentation', value: 'documentation' },
+    { name: 'title', label: '标题', type: 'text', required: true, maxLength: 160 },
+    { name: 'slug', label: '访问标识', type: 'text', required: true, unique: true, index: true },
+    { name: 'summary', label: '资源说明', type: 'textarea', required: true, maxLength: 500 },
+    { name: 'resourceKind', label: '资源类型', type: 'select', required: true, options: [
+      { label: '项目模板', value: 'template' }, { label: '工具', value: 'tool' },
+      { label: 'Agent Skill', value: 'skill' }, { label: '检查清单', value: 'checklist' },
+      { label: '技术文档', value: 'documentation' },
     ] },
-    { name: 'sourceUrl', type: 'text' },
-    { name: 'file', type: 'upload', relationTo: 'media' },
-    { name: 'versionLabel', type: 'text' },
-    { name: 'licenseName', type: 'text' },
-    { name: 'licenseUrl', type: 'text' },
-    { name: 'licenseStatus', type: 'select', defaultValue: 'unverified', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) }, options: [
-      { label: 'Unverified', value: 'unverified' },
-      { label: 'Approved', value: 'approved' },
-      { label: 'Restricted', value: 'restricted' },
+    { name: 'sourceUrl', label: '资源来源链接', type: 'text' },
+    { name: 'file', label: '资源文件', type: 'upload', relationTo: 'media' },
+    { name: 'versionLabel', label: '版本号', type: 'text' },
+    { name: 'licenseName', label: '许可证名称', type: 'text' },
+    { name: 'licenseUrl', label: '许可证链接', type: 'text' },
+    { name: 'licenseStatus', label: '许可证审核状态', type: 'select', defaultValue: 'unverified', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) }, options: [
+      { label: '未核验', value: 'unverified' },
+      { label: '已核验通过', value: 'approved' },
+      { label: '受限使用', value: 'restricted' },
     ] },
-    { name: 'maintenanceStatus', type: 'select', defaultValue: 'unverified', options: [
-      { label: 'Maintained', value: 'maintained' },
-      { label: 'Limited support', value: 'limited_support' },
-      { label: 'Deprecated', value: 'deprecated' },
-      { label: 'Unverified', value: 'unverified' },
+    { name: 'maintenanceStatus', label: '维护状态', type: 'select', defaultValue: 'unverified', options: [
+      { label: '持续维护', value: 'maintained' },
+      { label: '有限维护', value: 'limited_support' },
+      { label: '已停止维护', value: 'deprecated' },
+      { label: '未核验', value: 'unverified' },
     ] },
-    { name: 'securityReviewedAt', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
-    { name: 'downloadable', type: 'checkbox', defaultValue: false, access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
-    { name: 'editorialStatus', type: 'select', defaultValue: 'draft', options: [
-      { label: 'Draft', value: 'draft' }, { label: 'In review', value: 'in_review' },
-      { label: 'Approved', value: 'approved' }, { label: 'Published', value: 'published' },
-      { label: 'Archived', value: 'archived' },
+    { name: 'securityReviewedAt', label: '安全检查时间', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+    { name: 'downloadable', label: '开放下载', type: 'checkbox', defaultValue: false, access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+    { name: 'editorialStatus', label: '内容审核状态', type: 'select', defaultValue: 'draft', options: [
+      { label: '草稿', value: 'draft' }, { label: '审核中', value: 'in_review' },
+      { label: '已核验通过', value: 'approved' }, { label: '已发布', value: 'published' },
+      { label: '已归档', value: 'archived' },
     ], access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
-    { name: 'publishedAt', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
-    { name: 'author', type: 'relationship', relationTo: 'users', required: true, access: { create: ({ req }) => canAuthorContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+    { name: 'publishedAt', label: '发布时间', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+    { name: 'author', label: '作者', type: 'relationship', relationTo: 'users', required: true, access: { create: ({ req }) => canAuthorContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
   ],
   hooks: {
     afterChange: [auditAfterChange],
