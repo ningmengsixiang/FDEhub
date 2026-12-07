@@ -179,7 +179,7 @@ export default function HomePage() {
 
       <section className="cyber-wrap join-banner">
         <div><span className="cyber-label">JOIN THE NETWORK</span><h2>成为更强的 FDE 工程师</h2><p>加入 FDEhub，与全球工程师一起成长</p></div>
-        <Link href="/register" className="join-button">立即加入 <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span></Link>
+        <Link href="/community" className="join-button">立即加入 <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span></Link>
         <div className="join-orbit" aria-hidden="true"><div className="join-core">FDE</div><span className="orbit-node" /><span className="orbit-node" /></div>
       </section>
     </SiteShell>
