@@ -3,7 +3,7 @@ import { SiteShell } from '@/components/SiteShell'
 
 const featureCards = [
   {
-    href: '/engineering/agent-production',
+    href: '/engineering',
     art: 'art-agent',
     icon: 'deployed_code',
     tag: '工程实践',
