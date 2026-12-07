@@ -52,9 +52,9 @@ export default async function EngineeringPage({ searchParams }: PageArgs) {
               summary: item.summary || item.topic || '',
               meta: item.versionLabel ? `V${item.versionLabel}` : undefined,
             }} />
-          )) : !q.trim() ? guides.map(([eyebrow,title,summary,slug]) => (
+          )) : guides.filter((guide) => guide.join(' ').toLowerCase().includes(q.trim().toLowerCase())).map(([eyebrow,title,summary,slug]) => (
             <ContentCard key={slug} item={{href:`/engineering/${slug}`,eyebrow,title,summary}} />
-          )) : <div className="empty-state">没有找到符合条件的内容，请调整关键词或清除搜索。</div>}
+          ))}
         </div>
       </div></section>
       <section className="section"><div className="wrap join-banner">
