@@ -17,6 +17,14 @@ const sectionLabels: Record<PublicSection, string> = {
   community: '社区',
 }
 
+const sectionRoutes: Record<PublicSection, string> = {
+  academy: '/academy',
+  engineering: '/engineering',
+  delivery: '/delivery',
+  resources: '/resources',
+  community: '/community',
+}
+
 function safeExternalUrl(value: string | undefined): string | undefined {
   if (!value) return undefined
   try {
@@ -52,80 +60,116 @@ export default async function PublicDetailPage({ params }: PageArgs) {
 
   const item = page.item
   const section = page.section
+  const backHref = sectionRoutes[section]
+  const publishedDate = item.publishedAt
+    ? new Date(item.publishedAt).toLocaleDateString('zh-CN')
+    : undefined
+
   return (
     <SiteShell>
-      <article className="content-detail">
-        <header className="content-detail-head">
-          <p className="site-eyebrow">{sectionLabels[section]}</p>
-          <h1>{item.title}</h1>
-          <p className="site-lead">{item.summary || item.excerpt}</p>
-          {item.publishedAt ? (
-            <p className="content-meta">{new Date(item.publishedAt).toLocaleDateString('zh-CN')}</p>
+      <section className="page-hero"><div className="wrap">
+        <div className="breadcrumbs"><Link href="/">首页</Link><span>/</span><Link href={backHref}>{sectionLabels[section]}</Link><span>/</span><span>内容详情</span></div>
+        <p className="eyebrow">{sectionLabels[section].toUpperCase()}</p>
+        <h1>{item.title}</h1>
+        <p className="lead">{item.summary || item.excerpt}</p>
+        <div className="article-meta">
+          {publishedDate ? <span>发布时间：{publishedDate}</span> : null}
+          {item.industry ? <span>所属行业：{item.industry}</span> : null}
+          <span>FDEhub 内容库</span>
+        </div>
+        <div className="action-row">
+          <button className="outline-action" type="button" disabled title="收藏功能将在后续阶段接入">收藏功能后续开放</button>
+          {section === 'resources' && safeExternalUrl(item.sourceUrl) ? <a className="site-button" href={safeExternalUrl(item.sourceUrl)} target="_blank" rel="noopener noreferrer nofollow">官方来源 ↗</a> : null}
+          {section === 'resources' && item.downloadable && item.licenseStatus === 'approved' && item.securityReviewedAt ? (
+            <a className="site-button site-button-primary" href={`/api/v1/resources/${encodeURIComponent(item.slug || page.slug)}/download`}>下载资源 ↗</a>
           ) : null}
-        </header>
+          {section === 'delivery' ? <Link className="site-button site-button-primary" href="/consulting">讨论类似业务场景 ↗</Link> : null}
+          {section === 'engineering' ? <Link className="site-button site-button-primary" href="/community/submit">分享实践 ↗</Link> : null}
+        </div>
+      </div></section>
 
-        {section === 'delivery' ? (
-          <div className="content-detail-body">
-            {item.industry ? <p><strong>行业：</strong>{item.industry}</p> : null}
-            <h2>业务问题</h2><LexicalRenderer data={item.problem} />
-            <h2>解决方案</h2><LexicalRenderer data={item.solution} />
-            <h2>实施过程</h2><LexicalRenderer data={item.implementation} />
-            {item.outcomes?.length ? (
-              <>
-                <h2>交付结果</h2>
-                <ul>{item.outcomes.map((outcome, index) => (
-                  <li key={index}>
-                    <strong>{String(outcome.metric || '指标')}：</strong>
-                    {String(outcome.value || '')}
-                    {outcome.method ? `（${String(outcome.method)}）` : ''}
-                  </li>
-                ))}</ul>
-              </>
-            ) : null}
-            <p className="note">案例类型：{item.caseKind === 'simulated' ? '模拟案例' : item.caseKind === 'reference_analysis' ? '公开资料分析' : '已授权案例'}</p>
-          </div>
-        ) : section === 'engineering' ? (
-          <div className="content-detail-body">
-            {item.scope ? <p>{item.scope}</p> : null}
-            {item.prerequisites?.length ? (
-              <>
-                <h2>前置条件</h2>
-                <ul>{item.prerequisites.map((entry, index) => <li key={index}>{String(entry.item || '')}</li>)}</ul>
-              </>
-            ) : null}
-            {item.steps?.map((step, index) => (
-              <section key={index}>
-                <h2>{index + 1}. {String(step.heading || '实施步骤')}</h2>
-                <LexicalRenderer data={step.body} />
-                {step.verification ? <p><strong>验证：</strong>{String(step.verification)}</p> : null}
-              </section>
-            ))}
-            {item.risks?.length ? (
-              <>
-                <h2>风险与注意事项</h2>
-                <ul>{item.risks.map((risk, index) => <li key={index}>{String(risk.description || '')}</li>)}</ul>
-              </>
-            ) : null}
-          </div>
-        ) : section === 'resources' ? (
-          <div className="content-detail-body">
-            <p>{item.summary}</p>
-            {item.licenseName ? <p><strong>许可证：</strong>{item.licenseName}</p> : null}
-            {safeExternalUrl(item.sourceUrl) ? <p><a href={safeExternalUrl(item.sourceUrl)} target="_blank" rel="noopener noreferrer nofollow">打开官方来源 ↗</a></p> : null}
-            {item.downloadable && item.licenseStatus === 'approved' && item.securityReviewedAt ? (
-              <p><a className="site-button site-button-primary" href={`/api/v1/resources/${encodeURIComponent(item.slug || page.slug)}/download`}>下载资源</a></p>
-            ) : <p className="note">当前资源仅提供来源链接，下载文件尚未完成审核或未开放下载。</p>}
-          </div>
-        ) : (
-          <div className="content-detail-body">
-            <LexicalRenderer data={item.body} />
-          </div>
-        )}
+      <section className="section"><div className="wrap content-layout">
+        <article className="article">
+          {section === 'delivery' ? (
+            <div className="article-body">
+              {item.industry ? <p><strong>所属行业：</strong>{item.industry}</p> : null}
+              <h2 id="business-problem">业务问题</h2><LexicalRenderer data={item.problem} />
+              <h2 id="solution">解决方案</h2><LexicalRenderer data={item.solution} />
+              <h2 id="implementation">实施过程</h2><LexicalRenderer data={item.implementation} />
+              {item.outcomes?.length ? (
+                <>
+                  <h2 id="outcomes">交付结果</h2>
+                  <ul>{item.outcomes.map((outcome, index) => (
+                    <li key={index}><strong>{String(outcome.metric || '指标')}：</strong>{String(outcome.value || '')}{outcome.method ? `（${String(outcome.method)}）` : ''}</li>
+                  ))}</ul>
+                </>
+              ) : null}
+              <div className="callout"><strong>案例使用说明</strong>
+                {item.caseKind === 'simulated'
+                  ? '本案例为模拟示例，用于展示 FDE 问题分析与交付方法，不代表真实客户项目或实际经营数据。'
+                  : item.caseKind === 'reference_analysis'
+                    ? '本案例为公开资料参考分析，相关结论应结合原始资料与实际业务场景验证。'
+                    : '本案例已通过授权与脱敏流程，展示时仍应遵守授权范围。'}
+              </div>
+            </div>
+          ) : section === 'engineering' ? (
+            <div className="article-body">
+              {item.scope ? <p>{item.scope}</p> : null}
+              {item.prerequisites?.length ? (
+                <><h2 id="prerequisites">前置条件</h2><ul>{item.prerequisites.map((entry, index) => <li key={index}>{String(entry.item || '')}</li>)}</ul></>
+              ) : null}
+              {item.steps?.map((step, index) => (
+                <section key={index}>
+                  <h2 id={`step-${index + 1}`}>{index + 1}. {String(step.heading || '实施步骤')}</h2>
+                  <LexicalRenderer data={step.body} />
+                  {step.verification ? <p><strong>验证方式：</strong>{String(step.verification)}</p> : null}
+                </section>
+              ))}
+              {item.risks?.length ? (
+                <><h2 id="risks">风险与注意事项</h2><ul>{item.risks.map((risk, index) => <li key={index}>{String(risk.description || '')}</li>)}</ul></>
+              ) : null}
+              <div className="action-row"><Link className="site-button" href="/resources">查找相关模板与资源</Link><Link className="site-button site-button-primary" href="/consulting">讨论落地问题</Link></div>
+            </div>
+          ) : section === 'resources' ? (
+            <div className="article-body">
+              <h2 id="resource-summary">资源说明</h2><p>{item.summary}</p>
+              {item.licenseName ? <p><strong>许可证：</strong>{item.licenseName}</p> : null}
+              {safeExternalUrl(item.sourceUrl) ? <p><a href={safeExternalUrl(item.sourceUrl)} target="_blank" rel="noopener noreferrer nofollow">打开官方来源 ↗</a></p> : null}
+              {item.downloadable && item.licenseStatus === 'approved' && item.securityReviewedAt ? (
+                <p><a className="site-button site-button-primary" href={`/api/v1/resources/${encodeURIComponent(item.slug || page.slug)}/download`}>下载资源</a></p>
+              ) : <div className="callout"><strong>资源说明</strong>当前资源仅提供来源信息，下载文件尚未完成许可证和安全审核，暂未开放下载。</div>}
+            </div>
+          ) : (
+            <div className="article-body"><LexicalRenderer data={item.body} /></div>
+          )}
+          <div className="action-row detail-footer"><Link className="site-button" href={backHref}>← 返回{sectionLabels[section]}</Link></div>
+        </article>
 
-        <footer className="detail-footer">
-          <Link href={`/${section}`}>← 返回{sectionLabels[section]}</Link>
-        </footer>
-      </article>
+        <aside className="toc">
+          <h3>{section === 'delivery' ? '案例信息' : section === 'engineering' ? '本篇目录' : section === 'resources' ? '资源信息' : '内容信息'}</h3>
+          {section === 'delivery' ? <p className="hint">案例类型：{item.caseKind === 'simulated' ? '模拟案例' : item.caseKind === 'reference_analysis' ? '参考资料分析' : '授权案例'}</p> : null}
+          {section === 'engineering' ? (
+            <nav>
+              {item.prerequisites?.length ? <a href="#prerequisites">前置条件</a> : null}
+              {item.steps?.map((step, index) => <a href={`#step-${index + 1}`} key={index}>{index + 1}. {String(step.heading || '实施步骤')}</a>)}
+              {item.risks?.length ? <a href="#risks">风险与注意事项</a> : null}
+            </nav>
+          ) : null}
+          {section === 'resources' ? (
+            <div className="toc-meta">
+              <p><strong>许可证：</strong>{item.licenseName || '未提供'}</p>
+              <p><strong>下载状态：</strong>{item.downloadable && item.licenseStatus === 'approved' && item.securityReviewedAt ? '已开放下载' : '暂未开放'}</p>
+            </div>
+          ) : null}
+          {publishedDate ? <p className="hint">发布时间：{publishedDate}</p> : null}
+          <div className="divider" />
+          <span className="pill orange">RELATED</span>
+          <Link href="/academy">FDE 知识中心</Link>
+          <Link href="/engineering">工程实践</Link>
+          <Link href="/resources">工具资料</Link>
+          <Link href="/dashboard">我的工作台</Link>
+        </aside>
+      </div></section>
     </SiteShell>
   )
 }
