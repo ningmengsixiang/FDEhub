@@ -4,9 +4,10 @@ import { canReviewContent, isAdmin, isMember } from '../access/rbac'
 
 export const CommunityPosts: CollectionConfig = {
   slug: 'community-posts',
+  labels: { singular: '社区投稿', plural: '社区投稿' },
   admin: {
     useAsTitle: 'title',
-    group: 'Community',
+    group: '社区管理',
     defaultColumns: ['title', 'postType', 'status', 'author', 'createdAt'],
   },
   access: {
@@ -42,32 +43,32 @@ export const CommunityPosts: CollectionConfig = {
   },
   fields: [
     {
-      name: 'postType',
+      name: 'postType', label: '投稿类型',
       type: 'select',
       required: true,
       options: [
-        { label: 'Engineering practice', value: 'practice' },
-        { label: 'Discussion', value: 'discussion' },
-        { label: 'Case retrospective', value: 'case' },
-        { label: 'Resource', value: 'resource' },
+        { label: '工程实践', value: 'practice' },
+        { label: '技术讨论', value: 'discussion' },
+        { label: '案例复盘', value: 'case' },
+        { label: '工具资源', value: 'resource' },
       ],
     },
-    { name: 'title', type: 'text', required: true, maxLength: 120 },
-    { name: 'slug', type: 'text', unique: true, index: true },
-    { name: 'topic', type: 'text', required: true, maxLength: 80 },
-    { name: 'summary', type: 'textarea', required: true, maxLength: 500 },
-    { name: 'body', type: 'richText', required: true },
-    { name: 'author', type: 'relationship', relationTo: 'members', required: true, access: { create: ({ req }) => isMember(req.user), update: ({ req }) => canReviewContent(req.user) }, admin: { position: 'sidebar' } },
+    { name: 'title', label: '标题', type: 'text', required: true, maxLength: 120 },
+    { name: 'slug', label: '访问标识', type: 'text', unique: true, index: true },
+    { name: 'topic', label: '主题标签', type: 'text', required: true, maxLength: 80 },
+    { name: 'summary', label: '内容摘要', type: 'textarea', required: true, maxLength: 500 },
+    { name: 'body', label: '正文内容', type: 'richText', required: true },
+    { name: 'author', label: '投稿会员', type: 'relationship', relationTo: 'members', required: true, access: { create: ({ req }) => isMember(req.user), update: ({ req }) => canReviewContent(req.user) }, admin: { position: 'sidebar' } },
     {
-      name: 'status',
+      name: 'status', label: '审核状态',
       type: 'select',
       defaultValue: 'draft',
       options: [
-        { label: 'Draft', value: 'draft' },
-        { label: 'In review', value: 'in_review' },
-        { label: 'Revision requested', value: 'revision_requested' },
-        { label: 'Published', value: 'published' },
-        { label: 'Rejected', value: 'rejected' },
+        { label: '草稿', value: 'draft' },
+        { label: '审核中', value: 'in_review' },
+        { label: '需要修改', value: 'revision_requested' },
+        { label: '已发布', value: 'published' },
+        { label: '未通过', value: 'rejected' },
       ],
       access: {
         create: ({ req }) => canReviewContent(req.user),
@@ -75,8 +76,8 @@ export const CommunityPosts: CollectionConfig = {
       },
       admin: { position: 'sidebar' },
     },
-    { name: 'publishedAt', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) }, admin: { position: 'sidebar' } },
-    { name: 'moderationNote', type: 'textarea', maxLength: 1000, access: { create: ({ req }) => canReviewContent(req.user), read: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+    { name: 'publishedAt', label: '发布时间', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) }, admin: { position: 'sidebar' } },
+    { name: 'moderationNote', label: '审核意见', type: 'textarea', maxLength: 1000, access: { create: ({ req }) => canReviewContent(req.user), read: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
   ],
   hooks: {
     afterChange: [auditAfterChange],
