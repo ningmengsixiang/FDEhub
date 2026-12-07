@@ -4,6 +4,7 @@ import { canAuthorContent, canReviewContent } from '../access/rbac'
 
 export const Media: CollectionConfig = {
   slug: 'media',
+  labels: { singular: '媒体文件', plural: '媒体文件' },
   upload: {
     staticDir: process.env.MEDIA_DIRECTORY || 'media',
     mimeTypes: [
@@ -22,7 +23,7 @@ export const Media: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'altText',
-    group: 'Assets',
+    group: '素材管理',
     defaultColumns: ['filename', 'mimeType', 'isPublic', 'uploadedBy', 'updatedAt'],
   },
   access: {
@@ -56,16 +57,17 @@ export const Media: CollectionConfig = {
     ],
   },
   fields: [
-    { name: 'altText', type: 'text', maxLength: 240 },
-    { name: 'caption', type: 'text', maxLength: 500 },
+    { name: 'altText', label: '替代文本', type: 'text', maxLength: 240 },
+    { name: 'caption', label: '图片说明', type: 'text', maxLength: 500 },
     {
       name: 'scanStatus',
+      label: '安全扫描状态',
       type: 'select',
       defaultValue: 'pending',
       options: [
-        { label: 'Pending scan', value: 'pending' },
-        { label: 'Clean', value: 'clean' },
-        { label: 'Rejected', value: 'rejected' },
+        { label: '等待扫描', value: 'pending' },
+        { label: '安全', value: 'clean' },
+        { label: '已拒绝', value: 'rejected' },
       ],
       access: {
         create: ({ req }) => canReviewContent(req.user),
@@ -75,12 +77,14 @@ export const Media: CollectionConfig = {
     },
     {
       name: 'uploadedBy',
+      label: '上传人',
       type: 'relationship',
       relationTo: 'users',
       admin: { position: 'sidebar', readOnly: true },
     },
     {
       name: 'isPublic',
+      label: '允许公开访问',
       type: 'checkbox',
       defaultValue: false,
       access: {
@@ -91,6 +95,7 @@ export const Media: CollectionConfig = {
     },
     {
       name: 'securityReviewedAt',
+      label: '安全检查时间',
       type: 'date',
       access: {
         create: ({ req }) => canReviewContent(req.user),
