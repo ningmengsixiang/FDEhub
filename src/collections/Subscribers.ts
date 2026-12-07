@@ -4,9 +4,10 @@ import { isAdmin } from '../access/rbac'
 
 export const Subscribers: CollectionConfig = {
   slug: 'subscribers',
+  labels: { singular: '邮件订阅用户', plural: '邮件订阅用户' },
   admin: {
     useAsTitle: 'email',
-    group: 'Operations',
+    group: '运营管理',
     defaultColumns: ['email', 'status', 'confirmedAt', 'createdAt'],
   },
   access: {
@@ -19,19 +20,19 @@ export const Subscribers: CollectionConfig = {
     afterChange: [auditAfterChange],
   },
   fields: [
-    { name: 'email', type: 'email', required: true, unique: true, index: true },
-    { name: 'status', type: 'select', defaultValue: 'pending', options: [
-      { label: 'Pending', value: 'pending' }, { label: 'Active', value: 'active' },
-      { label: 'Unsubscribed', value: 'unsubscribed' }, { label: 'Bounced', value: 'bounced' },
+    { name: 'email', label: '邮箱', type: 'email', required: true, unique: true, index: true },
+    { name: 'status', label: '订阅状态', type: 'select', defaultValue: 'pending', options: [
+      { label: '待确认', value: 'pending' }, { label: '订阅中', value: 'active' },
+      { label: '已退订', value: 'unsubscribed' }, { label: '邮件退信', value: 'bounced' },
     ] },
-    { name: 'confirmationTokenHash', type: 'text', access: { read: () => false } },
-    { name: 'confirmationTokenExpiresAt', type: 'date', access: { read: () => false } },
-    { name: 'unsubscribeTokenHash', type: 'text', access: { read: () => false } },
-    { name: 'unsubscribeTokenExpiresAt', type: 'date', access: { read: () => false } },
-    { name: 'confirmedAt', type: 'date' },
-    { name: 'unsubscribedAt', type: 'date' },
-    { name: 'consentTextVersion', type: 'text', required: true },
-    { name: 'consentAt', type: 'date', required: true },
+    { name: 'confirmationTokenHash', label: '订阅确认令牌摘要', type: 'text', access: { read: () => false } },
+    { name: 'confirmationTokenExpiresAt', label: '订阅确认有效期', type: 'date', access: { read: () => false } },
+    { name: 'unsubscribeTokenHash', label: '退订令牌摘要', type: 'text', access: { read: () => false } },
+    { name: 'unsubscribeTokenExpiresAt', label: '退订令牌有效期', type: 'date', access: { read: () => false } },
+    { name: 'confirmedAt', label: '确认订阅时间', type: 'date' },
+    { name: 'unsubscribedAt', label: '退订时间', type: 'date' },
+    { name: 'consentTextVersion', label: '授权文本版本', type: 'text', required: true },
+    { name: 'consentAt', label: '授权时间', type: 'date', required: true },
   ],
   timestamps: true,
 }
