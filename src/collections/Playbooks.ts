@@ -12,9 +12,10 @@ const publicWhere = (): Where => ({
 
 export const Playbooks: CollectionConfig = {
   slug: 'playbooks',
+  labels: { singular: '工程实践指南', plural: '工程实践指南' },
   admin: {
     useAsTitle: 'title',
-    group: 'Content',
+    group: '内容管理',
     defaultColumns: ['title', 'versionLabel', 'editorialStatus', 'updatedAt'],
   },
   access: {
@@ -36,31 +37,31 @@ export const Playbooks: CollectionConfig = {
   },
   versions: { drafts: true, maxPerDoc: 30 },
   fields: [
-    { name: 'title', type: 'text', required: true, maxLength: 160 },
-    { name: 'slug', type: 'text', required: true, unique: true, index: true },
-    { name: 'summary', type: 'textarea', required: true, maxLength: 500 },
-    { name: 'scope', type: 'textarea', required: true, maxLength: 1000 },
-    { name: 'prerequisites', type: 'array', fields: [{ name: 'item', type: 'text', required: true }] },
+    { name: 'title', label: '标题', type: 'text', required: true, maxLength: 160 },
+    { name: 'slug', label: '访问标识', type: 'text', required: true, unique: true, index: true },
+    { name: 'summary', label: '内容摘要', type: 'textarea', required: true, maxLength: 500 },
+    { name: 'scope', label: '适用范围', type: 'textarea', required: true, maxLength: 1000 },
+    { name: 'prerequisites', label: '前置条件', type: 'array', fields: [{ name: 'item', type: 'text', required: true }] },
     {
-      name: 'steps',
+      name: 'steps', label: '实施步骤',
       type: 'array',
       minRows: 1,
       fields: [
-        { name: 'heading', type: 'text', required: true },
-        { name: 'body', type: 'richText', required: true },
-        { name: 'verification', type: 'textarea' },
+        { name: 'heading', label: '步骤标题', type: 'text', required: true },
+        { name: 'body', label: '步骤说明', type: 'richText', required: true },
+        { name: 'verification', label: '验证方式', type: 'textarea' },
       ],
     },
-    { name: 'risks', type: 'array', fields: [{ name: 'description', type: 'textarea', required: true }] },
-    { name: 'versionLabel', type: 'text', defaultValue: '1.0' },
-    { name: 'reviewedAt', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
-    { name: 'editorialStatus', type: 'select', defaultValue: 'draft', options: [
-      { label: 'Draft', value: 'draft' }, { label: 'In review', value: 'in_review' },
-      { label: 'Approved', value: 'approved' }, { label: 'Published', value: 'published' },
-      { label: 'Archived', value: 'archived' },
+    { name: 'risks', label: '风险与注意事项', type: 'array', fields: [{ name: 'description', type: 'textarea', required: true }] },
+    { name: 'versionLabel', label: '版本号', type: 'text', defaultValue: '1.0' },
+    { name: 'reviewedAt', label: '审核时间', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+    { name: 'editorialStatus', label: '内容审核状态', type: 'select', defaultValue: 'draft', options: [
+      { label: '草稿', value: 'draft' }, { label: '审核中', value: 'in_review' },
+      { label: '审核通过', value: 'approved' }, { label: '已发布', value: 'published' },
+      { label: '已归档', value: 'archived' },
     ], access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
-    { name: 'publishedAt', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
-    { name: 'author', type: 'relationship', relationTo: 'users', required: true, access: { create: ({ req }) => canAuthorContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+    { name: 'publishedAt', label: '发布时间', type: 'date', access: { create: ({ req }) => canReviewContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
+    { name: 'author', label: '作者', type: 'relationship', relationTo: 'users', required: true, access: { create: ({ req }) => canAuthorContent(req.user), update: ({ req }) => canReviewContent(req.user) } },
   ],
   hooks: {
     afterChange: [auditAfterChange],
