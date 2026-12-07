@@ -10,6 +10,7 @@ export function PageBodyClass() {
   useLayoutEffect(() => {
     document.body.classList.toggle('cyber-home', pathname === '/')
     document.body.classList.toggle('cyber-page', pathname !== '/')
+    document.body.dataset.appReady = 'true'
   }, [pathname])
 
   return null
