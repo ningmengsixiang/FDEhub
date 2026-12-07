@@ -34,7 +34,8 @@
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "zod": "4.6.7",
-    "sharp": "0.35.6"
+    "sharp": "0.35.6",
+    "@payloadcms/translations": "3.94.2"
   },
   "devDependencies": {
     "@types/node": "24.19.4",
