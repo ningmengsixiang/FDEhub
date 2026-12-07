@@ -50,7 +50,6 @@ export default async function AcademyPage({ searchParams }: PageArgs) {
               <ContentCard key={title} item={{ href, eyebrow, title, summary }} />
             )) : <div className="empty-state">没有找到符合条件的内容，请调整关键词或清除搜索。</div>}
           </div>
-          <p className="hint" hidden={!q || items.length > 0}>没有符合条件的内容，请调整关键词或清除筛选。</p>
         </div>
       </section>
       <section className="section">
