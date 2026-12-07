@@ -39,7 +39,7 @@ export default async function DeliveryPage({ searchParams }: PageArgs) {
               summary: item.summary || '',
               tags: item.industry ? [item.industry] : [],
             }} />
-          )) : sampleCases.map(([eyebrow,title,summary,flow]) => (
+          )) : !q.trim() ? sampleCases.map(([eyebrow,title,summary,flow]) => (
             <article className="content-card" key={title}>
               <p className="eyebrow">{eyebrow}</p><h3>{title}</h3><p>{summary}</p><div className="case-flow">{flow}</div>
               <p className="hint">说明：这是原型中的演示/分析内容，不代表真实客户项目或实际业务结果。</p>
