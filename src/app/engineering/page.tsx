@@ -52,7 +52,7 @@ export default async function EngineeringPage({ searchParams }: PageArgs) {
               summary: item.summary || item.topic || '',
               meta: item.versionLabel ? `V${item.versionLabel}` : undefined,
             }} />
-          )) : guides.map(([eyebrow,title,summary,slug]) => (
+          )) : !q.trim() ? guides.map(([eyebrow,title,summary,slug]) => (
             <ContentCard key={slug} item={{href:`/engineering/${slug}`,eyebrow,title,summary}} />
           ))}
         </div>
