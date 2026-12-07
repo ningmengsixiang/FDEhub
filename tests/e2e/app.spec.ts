@@ -71,6 +71,30 @@ test('a search with no matches displays an empty state rather than demo cards', 
   await expect(page.locator('.grid.three .content-card')).toHaveCount(0)
 })
 
+
+test('prototype sample detail routes retain their article structure and actions', async ({ page }) => {
+  await page.goto('/engineering/agent-production')
+  await expect(page.getByRole('heading', { name: '企业级 AI Agent 部署实战指南' })).toBeVisible()
+  await expect(page.locator('.article-body h2')).toHaveCount(7)
+  await expect(page.locator('.toc nav a')).toHaveCount(7)
+
+  await page.goto('/engineering/rag-evaluation')
+  await expect(page.getByRole('heading', { name: '企业 RAG 系统评估与上线' })).toBeVisible()
+
+  await page.goto('/delivery/enterprise-knowledge-agent')
+  await expect(page.getByRole('heading', { name: '企业内部知识问答 Agent' })).toBeVisible()
+  await expect(page.getByText('模拟案例', { exact: true })).toBeVisible()
+  await expect(page.locator('.article-body h2')).toHaveCount(6)
+
+  await page.goto('/resources/fde-discovery-checklist')
+  await expect(page.getByRole('heading', { name: 'FDE 项目发现清单' })).toBeVisible()
+  await expect(page.getByRole('button', { name: '复制摘要' })).toBeVisible()
+  const downloadPromise = page.waitForEvent('download')
+  await page.getByRole('button', { name: '下载示例 Markdown' }).click()
+  const download = await downloadPromise
+  expect(download.suggestedFilename()).toMatch(/\.md$/)
+})
+
 test('health endpoint returns a healthy service response', async ({ request }) => {
   const response = await request.get('/api/v1/health')
   expect(response.ok()).toBeTruthy()
