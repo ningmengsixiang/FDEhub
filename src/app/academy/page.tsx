@@ -7,12 +7,12 @@ import { listPublicItems } from '@/server/public-listing'
 type PageArgs = { searchParams: Promise<{ q?: string }> }
 
 const topics = [
-  ['FDE Fundamentals','FDE 是什么？从软件工程师到前沿部署工程师','从职责、能力、协作方式和交付过程理解 FDE 的岗位与工程价值。','/engineering'],
-  ['AI Engineering','企业 AI Agent 从 PoC 到生产','理解模型、工具、评测、安全、监控与部署之间的工程联系。','/engineering'],
-  ['Enterprise Integration','企业系统集成与身份权限设计','API、数据映射、身份认证、访问控制与审计的关键实践。','/engineering'],
-  ['Production Engineering','生产环境可观测性与故障排查','日志、指标、追踪、告警和复盘如何支撑长期运行。','/engineering'],
+  ['FDE Fundamentals','FDE 是什么？从软件工程师到前沿部署工程师','从职责、能力、协作方式和交付过程理解 FDE 的岗位与工程价值。','/engineering/discovery-workshop'],
+  ['AI Engineering','企业 AI Agent 从 PoC 到生产','理解模型、工具、评测、安全、监控与部署之间的工程联系。','/engineering/agent-production'],
+  ['Enterprise Integration','企业系统集成与身份权限设计','API、数据映射、身份认证、访问控制与审计的关键实践。','/engineering/enterprise-api-integration'],
+  ['Production Engineering','生产环境可观测性与故障排查','日志、指标、追踪、告警和复盘如何支撑长期运行。','/engineering/observability-postmortem'],
   ['Career Development','FDE 工程师学习路线图','从软件工程基础到客户场景理解、系统交付与沟通协作。','/community'],
-  ['AI Engineering','RAG 系统的质量评估方法','从检索、生成、数据权限、评测集和人工反馈建立质量闭环。','/engineering'],
+  ['AI Engineering','RAG 系统的质量评估方法','从检索、生成、数据权限、评测集和人工反馈建立质量闭环。','/engineering/rag-evaluation'],
 ]
 
 const filters = [
