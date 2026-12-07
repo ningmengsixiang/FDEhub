@@ -10,11 +10,11 @@ type Profile = {
 }
 
 const options = [
-  ['agent', 'AI Agent Engineering'],
-  ['integration', 'Enterprise Integration'],
-  ['rag', 'RAG & Data Engineering'],
-  ['production', 'Production Engineering'],
-  ['career', 'FDE Career'],
+  ['agent', 'AI Agent 工程'],
+  ['integration', '企业系统集成'],
+  ['rag', 'RAG 与数据工程'],
+  ['production', '生产工程'],
+  ['career', 'FDE 职业发展'],
 ] as const
 
 export function MemberProfileEditor({ profile, onSaved }: {
