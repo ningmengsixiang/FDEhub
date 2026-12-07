@@ -46,9 +46,9 @@ export default async function AcademyPage({ searchParams }: PageArgs) {
                 summary: item.excerpt || item.summary || '',
                 meta: item.publishedAt ? new Date(item.publishedAt).toLocaleDateString('zh-CN') : undefined,
               }} />
-            )) : !q.trim() ? topics.map(([eyebrow,title,summary,href]) => (
+            )) : topics.filter((topic) => topic.join(' ').toLowerCase().includes(q.trim().toLowerCase())).map(([eyebrow,title,summary,href]) => (
               <ContentCard key={title} item={{ href, eyebrow, title, summary }} />
-            )) : <div className="empty-state">没有找到符合条件的内容，请调整关键词或清除搜索。</div>}
+            ))}
           </div>
         </div>
       </section>
