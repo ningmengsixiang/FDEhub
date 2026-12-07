@@ -12,18 +12,16 @@ export type ContentCardItem = {
 export function ContentCard({ item }: { item: ContentCardItem }) {
   return (
     <article className="content-card">
-      <div className="content-card-top">
-        <span className="content-eyebrow">{item.eyebrow}</span>
-        {item.meta ? <span className="content-meta">{item.meta}</span> : null}
-      </div>
-      <h2><Link href={item.href}>{item.title}</Link></h2>
+      <p className="eyebrow">{item.eyebrow}</p>
+      <h3><Link href={item.href}>{item.title}</Link></h3>
       <p>{item.summary}</p>
+      {item.meta ? <span className="pill">{item.meta}</span> : null}
       {item.tags?.length ? (
         <div className="content-tags">
           {item.tags.map((tag) => <span key={tag}>{tag}</span>)}
         </div>
       ) : null}
-      <Link className="content-card-link" href={item.href}>查看详情 <span aria-hidden="true">↗</span></Link>
+      <Link className="link" href={item.href}>查看详情 <span aria-hidden="true">↗</span></Link>
     </article>
   )
 }
