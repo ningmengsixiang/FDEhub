@@ -17,6 +17,25 @@ const staticPaths = [
   '/consulting',
 ]
 
+const prototypeDetailPaths = [
+  '/engineering/agent-production',
+  '/engineering/rag-evaluation',
+  '/engineering/enterprise-api-integration',
+  '/engineering/discovery-workshop',
+  '/engineering/observability-postmortem',
+  '/engineering/ai-security-governance',
+  '/delivery/enterprise-knowledge-agent',
+  '/delivery/operations-agent-workflow',
+  '/delivery/legacy-system-integration',
+  '/delivery/field-service-assistant',
+  '/resources/fde-discovery-checklist',
+  '/resources/agent-production-checklist',
+  '/resources/docker-deployment-template',
+  '/resources/agent-project-doc-template',
+  '/resources/solution-review-template',
+  '/resources/incident-postmortem-template',
+]
+
 const sections = [
   { segment: 'academy', collection: 'content' as const },
   { segment: 'engineering', collection: 'playbooks' as const },
@@ -28,11 +47,11 @@ const sections = [
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = baseURL()
   const now = new Date()
-  const entries: MetadataRoute.Sitemap = staticPaths.map((path) => ({
+  const entries: MetadataRoute.Sitemap = [...staticPaths, ...prototypeDetailPaths].map((path) => ({
     url: `${base}${path}`,
     lastModified: now,
     changeFrequency: path === '/' ? 'daily' : 'weekly',
-    priority: path === '/' ? 1 : 0.75,
+    priority: path === '/' ? 1 : prototypeDetailPaths.includes(path) ? 0.55 : 0.75,
   }))
 
   try {
