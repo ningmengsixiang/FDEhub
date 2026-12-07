@@ -1,17 +1,15 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
-import { useLayoutEffect } from 'react'
+import { useEffect } from 'react'
 
-/** Keep prototype-specific page selectors in sync with the active App Router route. */
+/** Apply the prototype's route-specific body selectors after client mount. */
 export function PageBodyClass() {
-  const pathname = usePathname()
-
-  useLayoutEffect(() => {
-    document.body.classList.toggle('cyber-home', pathname === '/')
-    document.body.classList.toggle('cyber-page', pathname !== '/')
+  useEffect(() => {
+    const home = window.location.pathname === '/'
+    document.body.classList.toggle('cyber-home', home)
+    document.body.classList.toggle('cyber-page', !home)
     document.body.dataset.appReady = 'true'
-  }, [pathname])
+  }, [])
 
   return null
 }
