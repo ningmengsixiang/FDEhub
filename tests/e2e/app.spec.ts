@@ -39,6 +39,7 @@ test('mapped production pages keep their page hero and shared shell', async ({ p
 
 test('day and night themes can be switched on production pages', async ({ page }) => {
   await page.goto('/academy')
+  await expect(page.locator('body')).toHaveAttribute('data-app-ready', 'true')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await page.getByRole('button', { name: '切换日间或夜间主题' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
@@ -49,6 +50,7 @@ test('day and night themes can be switched on production pages', async ({ page }
 test('mobile navigation opens and mapped pages do not overflow horizontally', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/community')
+  await expect(page.locator('body')).toHaveAttribute('data-app-ready', 'true')
   const menuButton = page.getByRole('button', { name: '展开导航' })
   await expect(menuButton).toBeVisible()
   await menuButton.click()
@@ -87,6 +89,7 @@ test('prototype sample detail routes retain their article structure and actions'
   await expect(page.locator('.article-body h2')).toHaveCount(6)
 
   await page.goto('/resources/fde-discovery-checklist')
+  await expect(page.locator('body')).toHaveAttribute('data-app-ready', 'true')
   await expect(page.getByRole('heading', { name: 'FDE 项目发现清单' })).toBeVisible()
   await expect(page.getByRole('button', { name: '复制摘要' })).toBeVisible()
   const downloadPromise = page.waitForEvent('download')
