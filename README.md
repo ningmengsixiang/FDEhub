@@ -13,8 +13,9 @@
 
 ## 设计与技术决策
 
-- **唯一设计系统：** Google Material Design 3，<https://m3.material.io/>
-- **Web 组件：** 官方 `@material/web`，直接使用 Material Web Components，不自建 FDEhub UI 组件库，不并用其他 UI 组件体系。
+- **唯一品牌视觉规范：** FDEhub Black & Gold Design System，以 `prototype/DESIGN_SYSTEM.md` 和 `prototype/assets/site.css` 为唯一视觉源。
+- **组件交互基准：** 参考 Material 3 的交互语法与 Material Symbols；Material 3 不取代 FDEhub 品牌视觉，不允许开发时自行套用 Material 默认页面风格。
+- **生产样式接入：** `src/app/prototype-design-system.css` 直接导入原型 CSS，禁止复制出第二套全局 Token。
 - **图标：** Material Symbols。
 - **前端：** Next.js App Router + React + TypeScript。
 - **CMS：** Payload CMS。
@@ -45,10 +46,12 @@
 | [14 技术栈清单](docs/14-technology-stack.md) | 首版技术选型与版本策略 |
 | [15 原型实现说明](docs/15-prototype-implementation.md) | 页面清单、组件映射和原型边界 |
 | [16 生产工程基础](docs/16-production-foundation.md) | 工程架构、CMS/权限、API、部署与安全边界 |
+| [17 设计规范与生产还原标准](docs/17-design-system-production-parity.md) | 原型唯一视觉源、页面映射、还原要求和验收门槛 |
 
 ## 生产应用页面
 
 - `/` — FDEhub 首页与 FDE Delivery Loop
+- `/about` — 关于 FDEhub
 - `/academy`、`/engineering`、`/delivery`、`/resources` — CMS 发布内容列表与详情
 - `/community`、`/community/submit` — 社区信息流、登录后投稿与内容审核
 - `/consulting` — 企业合作咨询表单
