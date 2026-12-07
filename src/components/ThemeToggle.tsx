@@ -8,19 +8,19 @@ export function ThemeToggle() {
     try {
       window.localStorage.setItem('fdehub_theme', next)
     } catch {
-      // The theme still changes for this page view when storage is disabled.
+      // Keep the theme change for this page view when browser storage is unavailable.
     }
   }
 
   return (
     <button
-      className="theme-toggle"
+      className="header-icon-button theme-toggle"
       type="button"
       onClick={toggle}
       aria-label="切换日间或夜间主题"
       title="切换主题"
     >
-      <span className="material-symbols-rounded" aria-hidden="true">contrast</span>
+      <span className="material-symbols-rounded" aria-hidden="true">light_mode</span>
     </button>
   )
 }
