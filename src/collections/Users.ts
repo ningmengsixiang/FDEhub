@@ -75,7 +75,6 @@ export const Users: CollectionConfig = {
       name: 'displayName', label: '显示名称',
       type: 'text',
       required: true,
-      label: 'Display name',
     },
     {
       name: 'role', label: '角色',
@@ -103,7 +102,6 @@ export const Users: CollectionConfig = {
     {
       name: 'jobTitle', label: '职业 / 岗位',
       type: 'text',
-      label: 'Job title',
     },
   ],
   timestamps: true,
