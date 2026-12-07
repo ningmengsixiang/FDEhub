@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import Script from 'next/script'
+import { PageBodyClass } from '@/components/PageBodyClass'
+import './prototype-design-system.css'
 import './globals.css'
 
 export const metadata: Metadata = {
@@ -8,8 +10,7 @@ export const metadata: Metadata = {
     default: 'FDEhub — Forward Deployed Engineer Hub',
     template: '%s｜FDEhub',
   },
-  description:
-    '面向前沿部署工程师的知识、工程实践、实战案例、工具资源与专业协作平台。',
+  description: '面向前沿部署工程师的知识、工程实践、实战案例、工具资源与专业协作平台。',
   applicationName: 'FDEhub',
 }
 
@@ -23,7 +24,10 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="zh-CN" data-theme="dark">
       <body>
-        <Script id="fdehub-theme-init" strategy="beforeInteractive">{"try { const saved = window.localStorage.getItem('fdehub_theme'); if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved; } catch {}"}</Script>
+        <PageBodyClass />
+        <Script id="fdehub-theme-init" strategy="beforeInteractive">
+          {"try { const saved = window.localStorage.getItem('fdehub_theme'); if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved; } catch {}"}
+        </Script>
         {children}
       </body>
     </html>
