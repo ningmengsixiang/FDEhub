@@ -8,6 +8,7 @@ const baseURL = () => (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:300
 
 const staticPaths = [
   '/',
+  '/about',
   '/academy',
   '/engineering',
   '/delivery',
