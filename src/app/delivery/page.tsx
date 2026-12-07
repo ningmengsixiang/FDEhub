@@ -45,9 +45,8 @@ export default async function DeliveryPage({ searchParams }: PageArgs) {
               <p className="hint">说明：这是原型中的演示/分析内容，不代表真实客户项目或实际业务结果。</p>
               <Link className="link" href="/engineering">查看相关实践 ↗</Link>
             </article>
-          ))}
+          )) : <div className="empty-state">没有找到符合条件的案例，请调整关键词或清除搜索。</div>}
         </div>
-        <p className="hint" hidden={!q || items.length > 0}>没有找到符合条件的内容，请调整关键词或筛选分类。</p>
       </div></section>
       <section className="section"><div className="wrap join-banner">
         <div><span className="cyber-label">BRING YOUR CHALLENGE</span><h2>你的业务场景，也可以成为下一份实践案例。</h2><p>与 FDE 社区分享问题、设计思路和复盘经验，推动解决方案持续沉淀。</p></div>
