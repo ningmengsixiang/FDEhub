@@ -7,28 +7,28 @@ export const metadata = { title: '社区投稿｜FDEhub' }
 export default function CommunitySubmitPage() {
   return (
     <SiteShell>
-      <section className="site-shell section-hero">
-        <p className="site-eyebrow">COMMUNITY CONTRIBUTION</p>
-        <h1>分享你的工程实践</h1>
-        <p className="site-lead">
-          记录真实问题、实施过程和验证结果。提交后由编辑团队审核，确保内容清晰、可复用且不包含未授权信息。
-        </p>
-      </section>
-      <section className="site-shell community-submit-layout">
-        <CommunityPostForm />
-        <aside className="community-submit-aside">
-          <h2>投稿建议</h2>
-          <ul>
-            <li>说明真实业务场景和问题边界。</li>
-            <li>标明技术栈、版本、前置条件和实施步骤。</li>
-            <li>提供验证方法、结果指标与限制条件。</li>
-            <li>对真实客户案例取得授权并完成脱敏。</li>
-            <li>分享可以复用的经验，而不是只贴结论。</li>
-          </ul>
-          <p className="note">提交需要登录且完成邮箱验证的会员账号。</p>
-          <Link href="/community">返回社区</Link>
-        </aside>
-      </section>
+      <section className="page-hero"><div className="wrap">
+        <div className="breadcrumbs"><Link href="/">首页</Link><span>/</span><Link href="/community">社区</Link><span>/</span><span>发布内容</span></div>
+        <p className="eyebrow">COMMUNITY CONTRIBUTION</p>
+        <h1>把你的经验，<br />变成别人可以复用的解决方案。</h1>
+        <p className="lead">分享工程经验、现场问题、案例复盘或工具资源。提交后会进入审核流程，通过审核后才会在社区公开展示。</p>
+      </div></section>
+      <section className="section"><div className="wrap form-layout community-submit-layout">
+        <div>
+          <p className="eyebrow">PUBLISHING GUIDELINES</p>
+          <h2>让内容更容易被理解和复用。</h2>
+          <article className="content-card compact"><h3>讲清楚场景</h3><p>说明面向谁、解决什么问题、有哪些约束。</p></article>
+          <article className="content-card compact"><h3>提供可验证信息</h3><p>尽量给出过程、判断依据、测试方式和边界条件。</p></article>
+          <article className="content-card compact"><h3>保护敏感信息</h3><p>请勿提交客户机密、个人隐私、密钥、内部地址或未经授权的数据。</p></article>
+          <p className="hint">投稿需要登录且完成邮箱验证的会员账号。</p>
+          <Link className="link" href="/community">← 返回社区</Link>
+        </div>
+        <div className="content-card form-card">
+          <p className="eyebrow">NEW CONTRIBUTION</p>
+          <h2>发布内容</h2>
+          <CommunityPostForm />
+        </div>
+      </div></section>
     </SiteShell>
   )
 }
