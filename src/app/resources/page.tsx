@@ -41,7 +41,7 @@ export default async function ResourcesPage({ searchParams }: PageArgs) {
               summary: item.summary || '',
               meta: item.versionLabel,
             }} />
-          )) : sampleResources.map(([eyebrow,title,summary,tag]) => (
+          )) : !q.trim() ? sampleResources.map(([eyebrow,title,summary,tag]) => (
             <article className="content-card" key={title}>
               <p className="eyebrow">{eyebrow}</p><h3>{title}</h3><p>{summary}</p><span className="pill">{tag}</span>
               <Link className="link" href="/community/submit">提交资源建议 ↗</Link>
