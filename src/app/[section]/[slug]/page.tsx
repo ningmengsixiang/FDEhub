@@ -128,7 +128,7 @@ export default async function PublicDetailPage({ params }: PageArgs) {
             </div>
           ) : section === 'engineering' && item.prototypeSections?.length ? (
             <div className="article-body">
-              <div className="callout"><strong>核心原则</strong>不要从“选择哪个模型”开始，而要从“Agent 应当完成哪项业务任务、在什么边界内完成、如何证明它完成得足够好”开始。</div>
+              <div className="callout"><strong>核心原则</strong>{item.prototypePrinciple || "从业务任务、执行边界和可验证结果出发设计工程方案。"}</div>
               {item.prototypeSections.map((entry, index) => (
                 <section key={entry.heading}>
                   <h2 id={"guide-section-" + (index + 1)}>{entry.heading}</h2>
