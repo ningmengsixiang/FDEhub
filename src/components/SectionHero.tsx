@@ -8,10 +8,12 @@ export function SectionHero({
   description: string
 }) {
   return (
-    <section className="section-hero site-shell">
-      <p className="site-eyebrow">{eyebrow}</p>
-      <h1>{title}</h1>
-      <p className="site-lead">{description}</p>
+    <section className="page-hero">
+      <div className="wrap">
+        <p className="eyebrow">{eyebrow}</p>
+        <h1>{title}</h1>
+        <p className="lead">{description}</p>
+      </div>
     </section>
   )
 }
