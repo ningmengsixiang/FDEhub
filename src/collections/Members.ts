@@ -4,6 +4,7 @@ import { isAdmin, isOwner } from '../access/rbac'
 
 export const Members: CollectionConfig = {
   slug: 'members',
+  labels: { singular: '社区会员', plural: '社区会员' },
   auth: {
     verify: true,
     tokenExpiration: 60 * 60 * 24 * 7,
@@ -13,7 +14,7 @@ export const Members: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'displayName',
-    group: 'Community',
+    group: '社区管理',
     defaultColumns: ['displayName', 'email', 'status', 'createdAt'],
   },
   access: {
@@ -33,28 +34,28 @@ export const Members: CollectionConfig = {
     delete: ({ req }) => isAdmin(req.user),
   },
   fields: [
-    { name: 'displayName', type: 'text', required: true, maxLength: 80 },
-    { name: 'bio', type: 'textarea', maxLength: 600 },
-    { name: 'jobTitle', type: 'text', maxLength: 120 },
+    { name: 'displayName', label: '显示名称', type: 'text', required: true, maxLength: 80 },
+    { name: 'bio', label: '个人简介', type: 'textarea', maxLength: 600 },
+    { name: 'jobTitle', label: '职业 / 岗位', type: 'text', maxLength: 120 },
     {
-      name: 'focusAreas',
+      name: 'focusAreas', label: '关注方向',
       type: 'select',
       hasMany: true,
       options: [
-        { label: 'AI Agent Engineering', value: 'agent' },
-        { label: 'Enterprise Integration', value: 'integration' },
-        { label: 'RAG & Data Engineering', value: 'rag' },
-        { label: 'Production Engineering', value: 'production' },
-        { label: 'FDE Career', value: 'career' },
+        { label: 'AI Agent 工程', value: 'agent' },
+        { label: '企业系统集成', value: 'integration' },
+        { label: 'RAG 与数据工程', value: 'rag' },
+        { label: '生产工程', value: 'production' },
+        { label: 'FDE 职业发展', value: 'career' },
       ],
     },
     {
-      name: 'status',
+      name: 'status', label: '账号状态',
       type: 'select',
       defaultValue: 'active',
       options: [
-        { label: 'Active', value: 'active' },
-        { label: 'Suspended', value: 'suspended' },
+        { label: '正常', value: 'active' },
+        { label: '已暂停', value: 'suspended' },
       ],
       access: {
         create: () => false,
@@ -63,7 +64,7 @@ export const Members: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     {
-      name: 'termsAcceptedAt',
+      name: 'termsAcceptedAt', label: '接受会员条款时间',
       type: 'date',
       access: { update: () => false },
       admin: { readOnly: true, position: 'sidebar' },
