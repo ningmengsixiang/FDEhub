@@ -29,7 +29,7 @@ export function SiteHeader() {
         </Link>
         <nav className="primary-nav" aria-label="主导航">
           {links.map(([label, href]) => (
-            <Link key={href} href={href} aria-current={pathname === href ? 'page' : undefined}>{label}</Link>
+            <Link key={href} href={href} aria-current={(href === '/' ? pathname === '/' : pathname.startsWith(href)) ? 'page' : undefined}>{label}</Link>
           ))}
         </nav>
         <div className="header-actions">
