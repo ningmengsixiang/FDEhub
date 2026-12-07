@@ -3,9 +3,10 @@ import { canReviewContent } from '../access/rbac'
 
 export const Tags: CollectionConfig = {
   slug: 'tags',
+  labels: { singular: '内容标签', plural: '内容标签' },
   admin: {
     useAsTitle: 'name',
-    group: 'Content',
+    group: '内容管理',
     defaultColumns: ['name', 'slug', 'updatedAt'],
   },
   access: {
@@ -15,8 +16,8 @@ export const Tags: CollectionConfig = {
     delete: ({ req }) => canReviewContent(req.user),
   },
   fields: [
-    { name: 'name', type: 'text', required: true, unique: true },
-    { name: 'slug', type: 'text', required: true, unique: true, index: true },
+    { name: 'name', label: '标签名称', type: 'text', required: true, unique: true },
+    { name: 'slug', label: '访问标识', type: 'text', required: true, unique: true, index: true },
   ],
   timestamps: true,
 }
