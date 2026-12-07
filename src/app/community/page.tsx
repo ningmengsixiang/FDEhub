@@ -1,6 +1,4 @@
 import Link from 'next/link'
-import { ContentCard } from '@/components/ContentCard'
-import { SectionHero } from '@/components/SectionHero'
 import { SiteShell } from '@/components/SiteShell'
 import { listPublicItems } from '@/server/public-listing'
 
