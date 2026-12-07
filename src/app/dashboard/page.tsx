@@ -1,20 +1,26 @@
 import { DashboardPanel } from '@/components/DashboardPanel'
-import { SectionHero } from '@/components/SectionHero'
 import { SiteShell } from '@/components/SiteShell'
+import Link from 'next/link'
 
 export const metadata = { title: '我的工作台｜FDEhub' }
 
 export default function DashboardPage() {
   return (
     <SiteShell>
-      <SectionHero
-        eyebrow="MY WORKSPACE"
-        title="我的工作台"
-        description="管理会员资料，继续参与社区讨论并探索可复用的工程资源。"
-      />
-      <section className="site-shell page-content">
+      <section className="page-hero"><div className="wrap">
+        <div className="breadcrumbs"><Link href="/">首页</Link><span>/</span><span>我的工作台</span></div>
+        <p className="eyebrow">MY FDE WORKSPACE</p>
+        <h1>把学习与实践，<br />沉淀成自己的能力资产。</h1>
+        <p className="lead">这里汇总你的会员资料、社区参与和常用工程资源。更多个人成长模块会在后续阶段逐步接入。</p>
+        <div className="action-row">
+          <Link className="site-button site-button-primary" href="/academy">继续学习</Link>
+          <Link className="site-button" href="/community/submit">发布社区内容</Link>
+          <Link className="site-button" href="/consulting">发起咨询</Link>
+        </div>
+      </div></section>
+      <section className="section"><div className="wrap">
         <DashboardPanel />
-      </section>
+      </div></section>
     </SiteShell>
   )
 }
