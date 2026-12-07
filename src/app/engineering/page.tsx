@@ -54,9 +54,8 @@ export default async function EngineeringPage({ searchParams }: PageArgs) {
             }} />
           )) : !q.trim() ? guides.map(([eyebrow,title,summary,slug]) => (
             <ContentCard key={slug} item={{href:`/engineering/${slug}`,eyebrow,title,summary}} />
-          ))}
+          )) : <div className="empty-state">没有找到符合条件的内容，请调整关键词或清除搜索。</div>}
         </div>
-        <p className="hint" hidden={!q || items.length > 0}>没有找到符合条件的内容，请调整关键词或筛选分类。</p>
       </div></section>
       <section className="section"><div className="wrap join-banner">
         <div><span className="cyber-label">FROM PRACTICE TO PRODUCTION</span><h2>遇到现场问题？从标准流程开始，再共同完善方案。</h2><p>通过专业交流把通用方法转化为适合实际业务约束的交付路径。</p></div>
