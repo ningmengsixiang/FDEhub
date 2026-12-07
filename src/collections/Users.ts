@@ -4,6 +4,7 @@ import { canAuthorContent, isAdmin, isSuperAdmin } from '../access/rbac'
 
 export const Users: CollectionConfig = {
   slug: 'users',
+  labels: { singular: '后台用户', plural: '后台用户' },
   auth: {
     tokenExpiration: 60 * 60 * 2,
     maxLoginAttempts: 5,
@@ -12,7 +13,7 @@ export const Users: CollectionConfig = {
   },
   admin: {
     useAsTitle: 'email',
-    group: 'Security',
+    group: '系统管理',
     defaultColumns: ['email', 'displayName', 'role', 'updatedAt'],
   },
   access: {
@@ -71,23 +72,23 @@ export const Users: CollectionConfig = {
   },
   fields: [
     {
-      name: 'displayName',
+      name: 'displayName', label: '显示名称',
       type: 'text',
       required: true,
       label: 'Display name',
     },
     {
-      name: 'role',
+      name: 'role', label: '角色',
       type: 'select',
       required: true,
       defaultValue: 'author',
       options: [
-        { label: 'Super admin', value: 'super-admin' },
-        { label: 'Admin', value: 'admin' },
-        { label: 'Editor', value: 'editor' },
-        { label: 'Reviewer', value: 'reviewer' },
-        { label: 'Publisher', value: 'publisher' },
-        { label: 'Author', value: 'author' },
+        { label: '超级管理员', value: 'super-admin' },
+        { label: '管理员', value: 'admin' },
+        { label: '编辑人员', value: 'editor' },
+        { label: '审核人员', value: 'reviewer' },
+        { label: '发布人员', value: 'publisher' },
+        { label: '作者', value: 'author' },
       ],
       access: {
         create: async ({ req }) => {
@@ -100,7 +101,7 @@ export const Users: CollectionConfig = {
       admin: { position: 'sidebar' },
     },
     {
-      name: 'jobTitle',
+      name: 'jobTitle', label: '职业 / 岗位',
       type: 'text',
       label: 'Job title',
     },
