@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { LexicalRenderer } from '@/components/LexicalRenderer'
+import { PrototypeResourceActions } from '@/components/PrototypeResourceActions'
 import { SiteShell } from '@/components/SiteShell'
 import { getPublicDetail, type PublicSection } from '@/server/public-detail'
 
@@ -79,15 +80,15 @@ export default async function PublicDetailPage({ params }: PageArgs) {
           {!item.prototypeMeta ? <span>FDEhub 内容库</span> : null}
         </div>
         <div className="action-row">
-          <button className="outline-action" type="button" disabled title="收藏功能将在后续阶段接入">收藏功能后续开放</button>
-          {section === 'resources' && item.prototypeSections?.length ? <button className="outline-action" type="button" disabled title="资源复制操作将在后续阶段接入">复制摘要（待接入）</button> : null}
-          {section === 'resources' && item.prototypeSections?.length ? <button className="gold-action" type="button" disabled title="示例资源目前用于展示，不代表已提供可下载文件">下载示例 Markdown（待接入）</button> : null}
+          <button className="outline-action" type="button" disabled title="收藏功能将在后续阶段接入">{section === 'delivery' ? '收藏案例' : section === 'engineering' ? '收藏指南' : section === 'resources' ? '收藏资源' : '收藏内容'}</button>
+          {section === 'delivery' ? <span className="pill orange">{item.caseKind === 'simulated' ? '模拟案例' : '参考分析'}</span> : null}
+          {section === 'resources' && item.prototypeSections?.length ? <PrototypeResourceActions title={item.title} summary={item.summary || ''} sections={item.prototypeSections} /> : null}
           {section === 'resources' && safeExternalUrl(item.sourceUrl) ? <a className="site-button" href={safeExternalUrl(item.sourceUrl)} target="_blank" rel="noopener noreferrer nofollow">官方来源 ↗</a> : null}
           {section === 'resources' && item.downloadable && item.licenseStatus === 'approved' && item.securityReviewedAt ? (
             <a className="site-button site-button-primary" href={`/api/v1/resources/${encodeURIComponent(item.slug || page.slug)}/download`}>下载资源 ↗</a>
           ) : null}
           {section === 'delivery' ? <Link className="site-button site-button-primary" href="/consulting">讨论类似业务场景 ↗</Link> : null}
-          {section === 'engineering' ? <Link className="site-button site-button-primary" href="/community/submit">分享实践 ↗</Link> : null}
+          {section === 'engineering' ? <><Link className="site-button" href="/resources/agent-project-doc-template">相关模板与资源</Link><Link className="site-button site-button-primary" href="/consulting">讨论落地问题 ↗</Link></> : null}
         </div>
       </div></section>
 
@@ -180,7 +181,12 @@ export default async function PublicDetailPage({ params }: PageArgs) {
           ) : (
             <div className="article-body"><LexicalRenderer data={item.body} /></div>
           )}
-          <div className="action-row detail-footer"><Link className="site-button" href={backHref}>← 返回{sectionLabels[section]}</Link></div>
+          <div className="action-row detail-footer">
+            {section === 'engineering' ? <button className="outline-action" type="button" disabled>收藏指南</button> : null}
+            <Link className="site-button" href={backHref}>← 返回{sectionLabels[section]}</Link>
+            {section === 'engineering' ? <Link className="site-button site-button-primary" href="/community/submit">分享你的实践</Link> : null}
+            {section === 'resources' ? <Link className="site-button site-button-primary" href="/community/submit">分享你的资源</Link> : null}
+          </div>
         </article>
 
         <aside className="toc">
