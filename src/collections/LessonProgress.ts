@@ -33,7 +33,9 @@ export const LessonProgress: CollectionConfig = {
       if (req.user?.collection === 'members') {
         data.lastViewedAt = new Date().toISOString()
         const duration = Number(data.durationSeconds ?? originalDoc?.durationSeconds ?? 0)
-        const position = Number(data.positionSeconds ?? originalDoc?.positionSeconds ?? 0)
+        const rawPosition = Number(data.positionSeconds ?? originalDoc?.positionSeconds ?? 0)
+        const position = duration > 0 ? Math.min(rawPosition, duration) : rawPosition
+        data.positionSeconds = position
         data.progressPercent = duration > 0 ? Math.min(100, Math.round(position / duration * 10000) / 100) : 0
         if (data.progressPercent >= 90) data.completedAt = data.completedAt || new Date().toISOString()
       }
