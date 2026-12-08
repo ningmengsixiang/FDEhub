@@ -16,8 +16,8 @@ export async function GET(request: NextRequest, context: Context) {
     const course = await payload.findByID({ collection: 'courses', id: courseId, depth: 1, overrideAccess: true }).catch(() => null)
     if (!course || course.status !== 'published') return apiFailure(request.headers, 404, 'RESOURCE_NOT_FOUND', 'Course not found.')
     const [sections, lessons] = await Promise.all([
-      payload.find({ collection: 'course-sections', where: { course: { equals: courseId } }, sort: 'sortOrder', limit: 200, depth: 0, overrideAccess: true }),
-      payload.find({ collection: 'lessons', where: { and: [{ course: { equals: courseId } }, { status: { equals: 'published' } }] }, sort: 'sortOrder', limit: 500, depth: 1, overrideAccess: true }),
+      payload.find({ collection: 'course-sections', where: { course: { equals: courseId } }, sort: 'sortOrder', pagination: false, depth: 0, overrideAccess: true }),
+      payload.find({ collection: 'lessons', where: { and: [{ course: { equals: courseId } }, { status: { equals: 'published' } }] }, sort: 'sortOrder', pagination: false, depth: 1, overrideAccess: true }),
     ])
     const session = await getActiveMember(request).catch(() => null)
     let enrolled = false
