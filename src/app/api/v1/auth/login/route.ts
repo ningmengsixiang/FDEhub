@@ -70,6 +70,7 @@ export async function POST(request: NextRequest) {
     const payload = await getPayloadClient()
     const result = await payload.login({
       collection: 'members',
+      overrideAccess: false,
       data: {
         email: parsed.data.email,
         password: parsed.data.password,
