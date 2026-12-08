@@ -28,10 +28,9 @@ components:
     ProgressInput:
       type: object
       additionalProperties: false
-      required: [positionSeconds, durationSeconds]
+      required: [positionSeconds]
       properties:
         positionSeconds: { type: number, minimum: 0, maximum: 864000 }
-        durationSeconds: { type: number, minimum: 0, maximum: 864000 }
 paths:
   /courses:
     get:
