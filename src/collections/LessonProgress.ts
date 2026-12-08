@@ -22,9 +22,9 @@ export const LessonProgress: CollectionConfig = {
     { name: 'lesson', label: '课时', type: 'relationship', relationTo: 'lessons', required: true, index: true, access: { update: () => false } },
     { name: 'positionSeconds', label: '播放位置（秒）', type: 'number', min: 0, required: true, defaultValue: 0 },
     { name: 'durationSeconds', label: '课时长度（秒）', type: 'number', min: 0, required: true, defaultValue: 0 },
-    { name: 'progressPercent', label: '完成百分比', type: 'number', min: 0, max: 100, required: true, defaultValue: 0 },
-    { name: 'completedAt', label: '完成时间', type: 'date', admin: { readOnly: true } },
-    { name: 'lastViewedAt', label: '最近学习时间', type: 'date', admin: { readOnly: true } },
+    { name: 'progressPercent', label: '完成百分比', type: 'number', min: 0, max: 100, required: true, defaultValue: 0, access: { create: () => false, update: () => false }, admin: { readOnly: true } },
+    { name: 'completedAt', label: '完成时间', type: 'date', access: { create: () => false, update: () => false }, admin: { readOnly: true } },
+    { name: 'lastViewedAt', label: '最近学习时间', type: 'date', access: { create: () => false, update: () => false }, admin: { readOnly: true } },
   ],
   hooks: {
     afterChange: [auditAfterChange],
