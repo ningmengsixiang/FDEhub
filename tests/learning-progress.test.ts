@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculateLessonProgress, isCourseComplete } from '../src/server/learning-progress'
+import { calculateLessonProgress, isCourseComplete, isLessonComplete } from '../src/server/learning-progress'
 
 describe('learning progress rules', () => {
   it('calculates and clamps playback progress using trusted duration', () => {
@@ -31,5 +31,22 @@ describe('learning progress rules', () => {
 
   it('compares relationship IDs independent of number/string representation', () => {
     expect(isCourseComplete([1, '2'], ['1', 2])).toBe(true)
+  })
+})
+
+describe('lesson completion threshold', () => {
+  it('marks lessons complete at or above 90 percent', () => {
+    expect(isLessonComplete(89.99)).toBe(false)
+    expect(isLessonComplete(90)).toBe(true)
+    expect(isLessonComplete(100)).toBe(true)
+  })
+
+  it('preserves completion once a completion timestamp exists', () => {
+    expect(isLessonComplete(0, '2026-12-08T00:00:00.000Z')).toBe(true)
+  })
+
+  it('does not treat non-finite progress as complete', () => {
+    expect(isLessonComplete(Number.NaN)).toBe(false)
+    expect(isLessonComplete(Number.POSITIVE_INFINITY)).toBe(false)
   })
 })
