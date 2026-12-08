@@ -21,6 +21,11 @@ import { InquiryNotes } from './src/collections/InquiryNotes'
 import { CommunityPosts } from './src/collections/CommunityPosts'
 import { Subscribers } from './src/collections/Subscribers'
 import { AuditLogs } from './src/collections/AuditLogs'
+import { Courses } from './src/collections/Courses'
+import { CourseSections } from './src/collections/CourseSections'
+import { Lessons } from './src/collections/Lessons'
+import { CourseEnrollments } from './src/collections/CourseEnrollments'
+import { LessonProgress } from './src/collections/LessonProgress'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -92,6 +97,11 @@ export default buildConfig({
     CommunityPosts,
     Subscribers,
     AuditLogs,
+    Courses,
+    CourseSections,
+    Lessons,
+    CourseEnrollments,
+    LessonProgress,
   ],
   typescript: {
     outputFile: path.resolve(dirname, 'src/payload-types.ts'),
