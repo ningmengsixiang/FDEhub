@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { auditAfterChange } from '../hooks/audit'
-import { canReviewContent, isMember, isOwner } from '../access/rbac'
+import { canReviewContent, isMember } from '../access/rbac'
 
 export const CourseEnrollments: CollectionConfig = {
   slug: 'course-enrollments',
