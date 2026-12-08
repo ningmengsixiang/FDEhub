@@ -23,7 +23,7 @@ export async function POST(request: NextRequest, context: Context) {
       collection: 'course-enrollments',
       data: { member: session.user.id, course: courseId, status: 'active', enrolledAt: new Date().toISOString() },
       user: session.user,
-      overrideAccess: false,
+      overrideAccess: true,
     })
     return apiSuccess(request.headers, { enrollmentId: enrollment.id, courseId, status: enrollment.status, alreadyEnrolled: false }, 201)
   } catch (error) {
