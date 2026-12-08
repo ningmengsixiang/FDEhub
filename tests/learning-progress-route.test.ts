@@ -74,17 +74,13 @@ describe('learning progress route access and input validation', () => {
   })
 
   it('rejects a lesson that belongs to another course', async () => {
-    const findByID = vi.fn().mockResolvedValue({ status: 'published', isFree: true })
+    const findByID = vi.fn()
+      .mockResolvedValueOnce({ status: 'published', isFree: true })
+      .mockResolvedValueOnce({ id: 31, course: 99, status: 'published' })
     const find = vi.fn().mockResolvedValue({ docs: [{ id: 1 }] })
     getActiveMember.mockResolvedValue(session({ findByID, find }))
-    const findLesson = vi.fn().mockResolvedValue({ id: 31, course: 99, status: 'published' })
-    const payload = { findByID, find: vi.fn().mockResolvedValueOnce({ docs: [{ id: 1 }] }), findByID: vi.fn(), find: vi.fn() }
-    // Course and enrollment are resolved before the lesson; the lesson lookup uses findByID.
-    payload.findByID.mockResolvedValueOnce({ status: 'published', isFree: true }).mockResolvedValueOnce({ id: 31, course: 99, status: 'published' })
-    payload.find.mockResolvedValue({ docs: [{ id: 1 }] })
-    getActiveMember.mockResolvedValue(session(payload))
     const response = await GET(request('GET'), context)
     expect(response.status).toBe(404)
-    expect(findLesson).not.toHaveBeenCalled()
+    expect(findByID).toHaveBeenCalledTimes(2)
   })
 })
