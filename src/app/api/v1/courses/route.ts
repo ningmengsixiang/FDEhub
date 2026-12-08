@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server'
+import type { Where } from 'payload'
 import { apiFailure, apiSuccess } from '@/server/api-response'
 import { getPayloadClient } from '@/server/get-payload'
 
@@ -12,7 +13,7 @@ export async function GET(request: NextRequest) {
     const limit = Math.max(1, Math.min(50, Number(params.get('limit') || 20)))
     const search = params.get('q')?.trim().slice(0, 100)
     const level = params.get('level')
-    const and: Record<string, unknown>[] = [{ status: { equals: 'published' } }]
+    const and: Where[] = [{ status: { equals: 'published' } }]
     if (search) and.push({ or: [{ title: { like: search } }, { summary: { like: search } }] })
     if (level && ['beginner', 'intermediate', 'advanced'].includes(level)) and.push({ level: { equals: level } })
     const result = await payload.find({
