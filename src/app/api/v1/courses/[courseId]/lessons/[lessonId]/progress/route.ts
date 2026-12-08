@@ -23,7 +23,7 @@ async function resolve(request: NextRequest, context: Context) {
   const enrollment = await session.payload.find({ collection: 'course-enrollments', where: { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }] }, limit: 1, overrideAccess: true })
   if (!enrollment.docs.length) return { response: apiFailure(request.headers, 403, 'FORBIDDEN', 'Enroll in this free course before saving learning progress.') }
   const lesson = await session.payload.findByID({ collection: 'lessons', id: lessonId, overrideAccess: true }).catch(() => null)
-  if (!lesson || lesson.course !== courseId || lesson.status !== 'published') return { response: apiFailure(request.headers, 404, 'RESOURCE_NOT_FOUND', 'Lesson not found.') }
+  if (!lesson || Number(typeof lesson.course === 'object' ? lesson.course.id : lesson.course) !== courseId || lesson.status !== 'published') return { response: apiFailure(request.headers, 404, 'RESOURCE_NOT_FOUND', 'Lesson not found.') }
   return { session, courseId, lessonId }
 }
 
@@ -75,7 +75,7 @@ export async function PUT(request: NextRequest, context: Context) {
           user: session.user,
           overrideAccess: false,
         })
-      : await session.payload.create({ collection: 'lesson-progress', data, user: session.user, overrideAccess: false })
+      : await session.payload.create({ collection: 'lesson-progress', data, user: session.user, overrideAccess: true })
 
     // A course is complete when every currently published lesson reaches the 90% completion threshold.
     const [publishedLessons, allProgress] = await Promise.all([
