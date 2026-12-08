@@ -1,0 +1,78 @@
+import { NextRequest } from 'next/server'
+import { z } from 'zod'
+import { apiFailure, apiSuccess } from '@/server/api-response'
+import { getActiveMember } from '@/server/member-session'
+
+export const dynamic = 'force-dynamic'
+
+type Context = { params: Promise<{ courseId: string; lessonId: string }> }
+const progressSchema = z.object({
+  positionSeconds: z.number().finite().min(0).max(864000),
+  durationSeconds: z.number().finite().min(0).max(864000),
+}).strict()
+
+async function resolve(request: NextRequest, context: Context) {
+  const session = await getActiveMember(request)
+  if (!session) return { response: apiFailure(request.headers, 401, 'AUTH_REQUIRED', 'Sign in with an active member account.') }
+  const params = await context.params
+  const courseId = Number(params.courseId)
+  const lessonId = Number(params.lessonId)
+  if (!Number.isSafeInteger(courseId) || courseId < 1 || !Number.isSafeInteger(lessonId) || lessonId < 1) {
+    return { response: apiFailure(request.headers, 400, 'VALIDATION_ERROR', 'Invalid course or lesson ID.') }
+  }
+  const enrollment = await session.payload.find({ collection: 'course-enrollments', where: { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }] }, limit: 1, overrideAccess: true })
+  if (!enrollment.docs.length) return { response: apiFailure(request.headers, 403, 'FORBIDDEN', 'Enroll in this free course before saving learning progress.') }
+  const lesson = await session.payload.findByID({ collection: 'lessons', id: lessonId, overrideAccess: true }).catch(() => null)
+  if (!lesson || lesson.course !== courseId || lesson.status !== 'published') return { response: apiFailure(request.headers, 404, 'RESOURCE_NOT_FOUND', 'Lesson not found.') }
+  return { session, courseId, lessonId }
+}
+
+export async function GET(request: NextRequest, context: Context) {
+  try {
+    const resolved = await resolve(request, context)
+    if ('response' in resolved) return resolved.response
+    const { session, courseId, lessonId } = resolved
+    const result = await session.payload.find({ collection: 'lesson-progress', where: { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }, { lesson: { equals: lessonId } }] }, limit: 1, overrideAccess: false, user: session.user })
+    const progress = result.docs[0]
+    return apiSuccess(request.headers, progress ? {
+      positionSeconds: progress.positionSeconds,
+      durationSeconds: progress.durationSeconds,
+      progressPercent: progress.progressPercent,
+      completedAt: progress.completedAt,
+      lastViewedAt: progress.lastViewedAt,
+    } : { positionSeconds: 0, durationSeconds: 0, progressPercent: 0, completedAt: null, lastViewedAt: null })
+  } catch (error) {
+    console.error('Learning progress read failed', { name: error instanceof Error ? error.name : 'UnknownError' })
+    return apiFailure(request.headers, 503, 'SERVICE_UNAVAILABLE', 'Unable to load learning progress.')
+  }
+}
+
+export async function PUT(request: NextRequest, context: Context) {
+  if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) return apiFailure(request.headers, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json.')
+  let body: unknown
+  try {
+    const raw = await request.text()
+    if (raw.length > 4000) return apiFailure(request.headers, 413, 'PAYLOAD_TOO_LARGE', 'Request body is too large.')
+    body = JSON.parse(raw)
+  } catch {
+    return apiFailure(request.headers, 400, 'INVALID_JSON', 'Request body must be valid JSON.')
+  }
+  const parsed = progressSchema.safeParse(body)
+  if (!parsed.success) return apiFailure(request.headers, 422, 'VALIDATION_ERROR', 'Learning progress is invalid.', parsed.error.flatten().fieldErrors)
+  try {
+    const resolved = await resolve(request, context)
+    if ('response' in resolved) return resolved.response
+    const { session, courseId, lessonId } = resolved
+    const duration = parsed.data.durationSeconds
+    const position = duration > 0 ? Math.min(parsed.data.positionSeconds, duration) : parsed.data.positionSeconds
+    const existing = await session.payload.find({ collection: 'lesson-progress', where: { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }, { lesson: { equals: lessonId } }] }, limit: 1, overrideAccess: true })
+    const data = { member: session.user.id, course: courseId, lesson: lessonId, positionSeconds: position, durationSeconds: duration, progressPercent: duration > 0 ? Math.min(100, Math.round(position / duration * 10000) / 100) : 0 }
+    const saved = existing.docs[0]
+      ? await session.payload.update({ collection: 'lesson-progress', id: existing.docs[0].id, data, user: session.user, overrideAccess: false })
+      : await session.payload.create({ collection: 'lesson-progress', data, user: session.user, overrideAccess: false })
+    return apiSuccess(request.headers, { positionSeconds: saved.positionSeconds, durationSeconds: saved.durationSeconds, progressPercent: saved.progressPercent, completedAt: saved.completedAt, lastViewedAt: saved.lastViewedAt })
+  } catch (error) {
+    console.error('Learning progress write failed', { name: error instanceof Error ? error.name : 'UnknownError' })
+    return apiFailure(request.headers, 503, 'SERVICE_UNAVAILABLE', 'Unable to save learning progress.')
+  }
+}
