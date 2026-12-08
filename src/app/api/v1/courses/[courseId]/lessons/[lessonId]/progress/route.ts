@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { apiFailure, apiSuccess } from '@/server/api-response'
 import { getActiveMember } from '@/server/member-session'
+import { calculateLessonProgress, isCourseComplete } from '@/server/learning-progress'
 
 export const dynamic = 'force-dynamic'
 
@@ -64,10 +65,10 @@ export async function PUT(request: NextRequest, context: Context) {
     const resolved = await resolve(request, context)
     if ('response' in resolved) return resolved.response
     const { session, courseId, lessonId, lesson } = resolved
-    const duration = Number(lesson.durationSeconds || 0)
-    const position = duration > 0 ? Math.min(parsed.data.positionSeconds, duration) : parsed.data.positionSeconds
+    const snapshot = calculateLessonProgress(parsed.data.positionSeconds, Number(lesson.durationSeconds || 0))
+    const { durationSeconds: duration, positionSeconds: position, progressPercent } = snapshot
     const existing = await session.payload.find({ collection: 'lesson-progress', where: { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }, { lesson: { equals: lessonId } }] }, limit: 1, overrideAccess: true })
-    const data = { member: session.user.id, course: courseId, lesson: lessonId, positionSeconds: position, durationSeconds: duration, progressPercent: duration > 0 ? Math.min(100, Math.round(position / duration * 10000) / 100) : 0 }
+    const data = { member: session.user.id, course: courseId, lesson: lessonId, positionSeconds: position, durationSeconds: duration, progressPercent }
     const saved = existing.docs[0]
       ? await session.payload.update({
           collection: 'lesson-progress',
@@ -93,10 +94,8 @@ export async function PUT(request: NextRequest, context: Context) {
         overrideAccess: true,
       }),
     ])
-    const completedLessonIds = new Set(
-      allProgress.docs.filter((item) => Number(item.progressPercent) >= 90).map((item) => String(item.lesson && typeof item.lesson === 'object' ? item.lesson.id : item.lesson)),
-    )
-    const courseCompleted = publishedLessons.docs.length > 0 && publishedLessons.docs.every((item) => completedLessonIds.has(String(item.id)))
+    const completedLessonIds = allProgress.docs.filter((item) => Number(item.progressPercent) >= 90).map((item) => item.lesson && typeof item.lesson === 'object' ? item.lesson.id : item.lesson)
+    const courseCompleted = isCourseComplete(publishedLessons.docs.map((item) => item.id), completedLessonIds)
     if (courseCompleted) {
       const enrollment = await session.payload.find({
         collection: 'course-enrollments',
