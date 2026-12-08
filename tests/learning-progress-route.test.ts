@@ -29,8 +29,8 @@ describe('learning progress route access and input validation', () => {
 
   it('requires an active member for reads and writes', async () => {
     getActiveMember.mockResolvedValue(null)
-    expect((await GET(request('GET'), context)).status).toBe(401)
-    expect((await PUT(request('PUT', JSON.stringify({ positionSeconds: 20 })), context)).status).toBe(401)
+    expect((await GET(request('GET'), context))!.status).toBe(401)
+    expect((await PUT(request('PUT', JSON.stringify({ positionSeconds: 20 })), context))!.status).toBe(401)
   })
 
   it('rejects invalid route identifiers', async () => {
@@ -41,10 +41,10 @@ describe('learning progress route access and input validation', () => {
 
   it('rejects non-JSON writes and malformed progress payloads', async () => {
     getActiveMember.mockResolvedValue(session())
-    expect((await PUT(request('PUT', 'x', 'text/plain'), context)).status).toBe(415)
-    expect((await PUT(request('PUT', '{'), context)).status).toBe(400)
-    expect((await PUT(request('PUT', JSON.stringify({ positionSeconds: -1 })), context)).status).toBe(422)
-    expect((await PUT(request('PUT', JSON.stringify({ positionSeconds: 1, progressPercent: 100 })), context)).status).toBe(422)
+    expect((await PUT(request('PUT', 'x', 'text/plain'), context))!.status).toBe(415)
+    expect((await PUT(request('PUT', '{'), context))!.status).toBe(400)
+    expect((await PUT(request('PUT', JSON.stringify({ positionSeconds: -1 })), context))!.status).toBe(422)
+    expect((await PUT(request('PUT', JSON.stringify({ positionSeconds: 1, progressPercent: 100 })), context))!.status).toBe(422)
   })
 
   it('does not expose progress unless the member is enrolled', async () => {
