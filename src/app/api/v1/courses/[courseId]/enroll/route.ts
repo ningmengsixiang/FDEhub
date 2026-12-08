@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server'
+import type { Where } from 'payload'
 import { apiFailure, apiSuccess } from '@/server/api-response'
 import { getActiveMember } from '@/server/member-session'
 
@@ -16,7 +17,7 @@ export async function POST(request: NextRequest, context: Context) {
     const course = await session.payload.findByID({ collection: 'courses', id: courseId, overrideAccess: true }).catch(() => null)
     // The server enforces free-only V1.0 enrollment; client flags are never trusted.
     if (!course || course.status !== 'published' || course.isFree !== true) return apiFailure(request.headers, 404, 'RESOURCE_NOT_FOUND', 'Free course not found.')
-    const where = { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }] }
+    const where: Where = { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }] }
     const existing = await session.payload.find({ collection: 'course-enrollments', where, limit: 1, overrideAccess: true })
     if (existing.docs[0]) return apiSuccess(request.headers, { enrollmentId: existing.docs[0].id, courseId, status: existing.docs[0].status, alreadyEnrolled: true })
     const enrollment = await session.payload.create({
@@ -28,7 +29,7 @@ export async function POST(request: NextRequest, context: Context) {
     return apiSuccess(request.headers, { enrollmentId: enrollment.id, courseId, status: enrollment.status, alreadyEnrolled: false }, 201)
   } catch (error) {
     // A concurrent duplicate enrollment is resolved by reading the unique pair.
-    const existing = await session.payload.find({ collection: 'course-enrollments', where: { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }] }, limit: 1, overrideAccess: true }).catch(() => ({ docs: [] }))
+    const existing = await session.payload.find({ collection: 'course-enrollments', where: { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }] } satisfies Where, limit: 1, overrideAccess: true }).catch(() => ({ docs: [] }))
     if (existing.docs[0]) return apiSuccess(request.headers, { enrollmentId: existing.docs[0].id, courseId, status: existing.docs[0].status, alreadyEnrolled: true })
     console.error('Course enrollment failed', { name: error instanceof Error ? error.name : 'UnknownError' })
     return apiFailure(request.headers, 503, 'SERVICE_UNAVAILABLE', 'Unable to enroll in course.')
