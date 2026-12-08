@@ -32,6 +32,7 @@
 - [10 安全、NFR、QA 与验收](10-quality-security-acceptance.md)
 - [11 AI Agent 开发规范与路线图](11-agent-workflow-roadmap.md)
 - [ADR-001 原生客户端与统一后端决策](ADR-001-platform-decisions.md)
+- [OpenAPI 3.1 机器可读接口契约](openapi.yaml)
 
 ## 权威性与变更治理
 优先级：本目录已确认决策/ADR > 本目录其他规格 > 现有 prototype 设计源 > 旧 docs。若实现与规格冲突，先登记差异，不得静默覆盖。改变客户端技术、API、课程收费、一级导航或品牌 Token，必须新增 ADR 并同步受影响文档。
