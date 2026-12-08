@@ -1,4 +1,4 @@
-import { NextRequest } from 'next/server'
+import { NextRequest } from 'next'
 import { z } from 'zod'
 import { apiFailure, apiSuccess } from '@/server/api-response'
 import { getActiveMember } from '@/server/member-session'
@@ -67,17 +67,34 @@ export async function PUT(request: NextRequest, context: Context) {
     const { session, courseId, lessonId, lesson } = resolved
     const snapshot = calculateLessonProgress(parsed.data.positionSeconds, Number(lesson.durationSeconds || 0))
     const { durationSeconds: duration, positionSeconds: position, progressPercent } = snapshot
-    const existing = await session.payload.find({ collection: 'lesson-progress', where: { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }, { lesson: { equals: lessonId } }] }, limit: 1, overrideAccess: true })
+    const where = { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }, { lesson: { equals: lessonId } }] }
+    const existing = await session.payload.find({ collection: 'lesson-progress', where, limit: 1, overrideAccess: true })
     const data = { member: session.user.id, course: courseId, lesson: lessonId, positionSeconds: position, durationSeconds: duration, progressPercent }
-    const saved = existing.docs[0]
-      ? await session.payload.update({
+    let saved
+    if (existing.docs[0]) {
+      saved = await session.payload.update({
+        collection: 'lesson-progress',
+        id: existing.docs[0].id,
+        data: { positionSeconds: position },
+        user: session.user,
+        overrideAccess: false,
+      })
+    } else {
+      try {
+        saved = await session.payload.create({ collection: 'lesson-progress', data, user: session.user, overrideAccess: true })
+      } catch (createError) {
+        // Concurrent first writes may race on the member+lesson unique index.
+        const raced = await session.payload.find({ collection: 'lesson-progress', where, limit: 1, overrideAccess: true }).catch(() => ({ docs: [] }))
+        if (!raced.docs[0]) throw createError
+        saved = await session.payload.update({
           collection: 'lesson-progress',
-          id: existing.docs[0].id,
+          id: raced.docs[0].id,
           data: { positionSeconds: position },
           user: session.user,
           overrideAccess: false,
         })
-      : await session.payload.create({ collection: 'lesson-progress', data, user: session.user, overrideAccess: true })
+      }
+    }
 
     // A course is complete when every currently published lesson reaches the 90% completion threshold.
     const [publishedLessons, allProgress] = await Promise.all([
