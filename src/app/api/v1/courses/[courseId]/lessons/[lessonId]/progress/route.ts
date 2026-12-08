@@ -19,6 +19,8 @@ async function resolve(request: NextRequest, context: Context) {
   if (!Number.isSafeInteger(courseId) || courseId < 1 || !Number.isSafeInteger(lessonId) || lessonId < 1) {
     return { response: apiFailure(request.headers, 400, 'VALIDATION_ERROR', 'Invalid course or lesson ID.') }
   }
+  const course = await session.payload.findByID({ collection: 'courses', id: courseId, overrideAccess: true }).catch(() => null)
+  if (!course || course.status !== 'published' || course.isFree !== true) return { response: apiFailure(request.headers, 404, 'RESOURCE_NOT_FOUND', 'Course not found.') }
   const enrollment = await session.payload.find({ collection: 'course-enrollments', where: { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }] }, limit: 1, overrideAccess: true })
   if (!enrollment.docs.length) return { response: apiFailure(request.headers, 403, 'FORBIDDEN', 'Enroll in this free course before saving learning progress.') }
   const lesson = await session.payload.findByID({ collection: 'lessons', id: lessonId, overrideAccess: true }).catch(() => null)
