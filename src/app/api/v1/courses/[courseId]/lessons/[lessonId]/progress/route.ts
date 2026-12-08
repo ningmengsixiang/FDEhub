@@ -90,11 +90,11 @@ export async function PUT(request: NextRequest, context: Context) {
       session.payload.find({
         collection: 'lesson-progress',
         where: { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }] },
-        limit: 500,
+        pagination: false,
         overrideAccess: true,
       }),
     ])
-    const completedLessonIds = allProgress.docs.filter((item) => Number(item.progressPercent) >= 90).map((item) => item.lesson && typeof item.lesson === 'object' ? item.lesson.id : item.lesson)
+    const completedLessonIds = allProgress.docs.filter((item) => Boolean(item.completedAt) || Number(item.progressPercent) >= 90).map((item) => item.lesson && typeof item.lesson === 'object' ? item.lesson.id : item.lesson)
     const courseCompleted = isCourseComplete(publishedLessons.docs.map((item) => item.id), completedLessonIds)
     if (courseCompleted) {
       const enrollment = await session.payload.find({
