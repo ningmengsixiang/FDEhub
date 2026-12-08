@@ -73,7 +73,7 @@ export const Courses: CollectionConfig = {
       // V1.0 invariant: paid courses are not supported.
       data.isFree = true
       if (data.status === 'published' && !data.publishedAt) data.publishedAt = new Date().toISOString()
-      if (data.status !== 'published') data.publishedAt = data.status === 'offline' ? data.publishedAt : null
+      if (data.status && data.status !== 'published' && data.status !== 'offline') data.publishedAt = null
       return data
     }],
   },
