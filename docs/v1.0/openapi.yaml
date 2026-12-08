@@ -9,7 +9,7 @@ servers:
       host:
         default: api.fdehub.com
 security:
-  - bearerAuth: []
+  - payloadJWT: []
 paths:
   /auth/register:
     post:
@@ -59,12 +59,10 @@ paths:
           application/json:
             schema:
               type: object
-              required: [email, password, deviceId]
+              required: [email, password]
               properties:
                 email: { type: string, format: email }
                 password: { type: string }
-                deviceId: { type: string }
-                platform: { type: string, enum: [web, ios, android] }
       responses:
         '200': { description: Session established }
         '401': { description: Invalid credentials }
@@ -72,17 +70,17 @@ paths:
   /auth/refresh:
     post:
       security: []
-      summary: Rotate refresh token and issue new access token
+      summary: Refresh access token before the current JWT expires
       operationId: refreshSession
       responses:
-        '200': { description: Session refreshed }
-        '401': { description: Refresh session invalid or revoked }
+        '200': { description: Access token refreshed; this Payload version requires a non-expired JWT }
+        '401': { description: JWT expired or session revoked }
   /auth/logout:
     post:
       summary: Revoke current device session
       operationId: logout
       responses:
-        '204': { description: Session revoked }
+        '200': { description: Session revoked, data.loggedOut=true }
   /home:
     get:
       security: []
@@ -222,10 +220,11 @@ paths:
         '403': { description: Not allowed }
 components:
   securitySchemes:
-    bearerAuth:
-      type: http
-      scheme: bearer
-      bearerFormat: JWT
+    payloadJWT:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: 'Use the exact format: JWT <token>.'
   parameters:
     Page:
       in: query
