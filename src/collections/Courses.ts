@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { auditAfterChange } from '../hooks/audit'
-import { canReviewContent } from '../access/rbac'
+import { canReviewContent, hasStaffRole } from '../access/rbac'
 
 export const Courses: CollectionConfig = {
   slug: 'courses',
@@ -66,8 +66,21 @@ export const Courses: CollectionConfig = {
   ],
   hooks: {
     afterChange: [auditAfterChange],
-    beforeChange: [({ data, operation, originalDoc }) => {
+    beforeChange: [({ data, operation, originalDoc, req }) => {
       const nextStatus = data.status ?? originalDoc?.status
+      const previousStatus = originalDoc?.status
+      if (operation === 'create' && data.status && data.status !== 'draft') {
+        throw new Error('新课程必须从草稿状态开始。')
+      }
+      if (data.status === 'approved' && previousStatus !== 'in_review' && previousStatus !== 'approved') {
+        throw new Error('课程必须先提交审核，才能通过审核。')
+      }
+      if (data.status === 'approved' && !hasStaffRole(req.user, ['super-admin', 'admin', 'reviewer'])) {
+        throw new Error('只有审核人员或管理员可以通过课程审核。')
+      }
+      if ((data.status === 'published' || data.status === 'offline') && !hasStaffRole(req.user, ['super-admin', 'admin', 'publisher'])) {
+        throw new Error('只有发布人员或管理员可以发布或下线课程。')
+      }
       if (nextStatus === 'published') {
         if (operation === 'create' || !['approved', 'published'].includes(String(originalDoc?.status))) {
           throw new Error('课程必须先保存草稿并通过审核，才能发布。')
