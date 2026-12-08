@@ -36,10 +36,12 @@ export async function GET(request: NextRequest, context: Context) {
         externalUrl: lesson.externalUrl,
       } : {}),
     }))
+    const visibleSectionIds = new Set(lessonItems.map((lesson) => String(lesson.sectionId)))
     return apiSuccess(request.headers, {
       course: { id: course.id, title: course.title, slug: course.slug, summary: course.summary, description: course.description, coverImage: course.coverImage, category: course.category, tags: course.tags, instructorName: course.instructorName, level: course.level, durationMinutes: course.durationMinutes, isFree: true, publishedAt: course.publishedAt },
       enrolled,
-      sections: sections.docs.map((section) => ({ id: section.id, title: section.title, description: section.description, sortOrder: section.sortOrder })),
+      // Hide empty sections that contain only draft/offline lessons.
+      sections: sections.docs.filter((section) => visibleSectionIds.has(String(section.id))).map((section) => ({ id: section.id, title: section.title, description: section.description, sortOrder: section.sortOrder })),
       lessons: lessonItems,
     })
   } catch (error) {
