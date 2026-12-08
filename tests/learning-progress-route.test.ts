@@ -36,7 +36,7 @@ describe('learning progress route access and input validation', () => {
   it('rejects invalid route identifiers', async () => {
     getActiveMember.mockResolvedValue(session())
     const response = await GET(request('GET'), { params: Promise.resolve({ courseId: '0', lessonId: '31' }) })
-    expect(response.status).toBe(400)
+    expect(response!.status).toBe(400)
   })
 
   it('rejects non-JSON writes and malformed progress payloads', async () => {
@@ -52,7 +52,7 @@ describe('learning progress route access and input validation', () => {
     const find = vi.fn().mockResolvedValue({ docs: [] })
     getActiveMember.mockResolvedValue(session({ findByID, find }))
     const response = await GET(request('GET'), context)
-    expect(response.status).toBe(403)
+    expect(response!.status).toBe(403)
     expect(findByID).toHaveBeenCalledWith(expect.objectContaining({ collection: 'courses', id: 12 }))
   })
 
@@ -63,8 +63,8 @@ describe('learning progress route access and input validation', () => {
       .mockResolvedValueOnce({ docs: [] })
     getActiveMember.mockResolvedValue(session({ findByID, find }))
     const response = await GET(request('GET'), context)
-    expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ data: { positionSeconds: 0, durationSeconds: 600, progressPercent: 0 } })
+    expect(response!.status).toBe(200)
+    expect(await response!.json()).toMatchObject({ data: { positionSeconds: 0, durationSeconds: 600, progressPercent: 0 } })
     expect(find).toHaveBeenLastCalledWith(expect.objectContaining({
       collection: 'lesson-progress',
       where: { and: [{ member: { equals: 7 } }, { course: { equals: 12 } }, { lesson: { equals: 31 } }] },
@@ -80,7 +80,7 @@ describe('learning progress route access and input validation', () => {
     const find = vi.fn().mockResolvedValue({ docs: [{ id: 1 }] })
     getActiveMember.mockResolvedValue(session({ findByID, find }))
     const response = await GET(request('GET'), context)
-    expect(response.status).toBe(404)
+    expect(response!.status).toBe(404)
     expect(findByID).toHaveBeenCalledTimes(2)
   })
 })
