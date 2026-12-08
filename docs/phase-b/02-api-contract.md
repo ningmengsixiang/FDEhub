@@ -60,12 +60,11 @@ Base URL：`/api/v1`
 
 ```json
 {
-  "positionSeconds": 125,
-  "durationSeconds": 900
+  "positionSeconds": 125
 }
 ```
 
-服务端校验课时属于指定课程且已发布，校验加入记录，并将播放位置限制在合理范围。百分比按 `positionSeconds / durationSeconds * 100` 计算，最多 100。达到 90% 时标记课时完成；全部已发布课时完成后，课程 enrollment 自动完成。
+服务端校验课时属于指定课程且已发布，校验加入记录，并从课时主数据读取总时长（客户端不能伪造时长）。播放位置由服务端限制在课时总时长内，百分比按 `positionSeconds / durationSeconds * 100` 计算，最多 100。达到 90% 时标记课时完成；全部已发布课时完成后，课程 enrollment 自动完成。
 
 ## 6. 安全与兼容
 
