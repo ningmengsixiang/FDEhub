@@ -12,8 +12,8 @@ export const LessonProgress: CollectionConfig = {
   },
   access: {
     read: ({ req }) => canReviewContent(req.user) ? true : isMember(req.user) ? { member: { equals: req.user?.id } } : false,
-    create: ({ req }) => isMember(req.user),
-    update: ({ req }) => isMember(req.user) || canReviewContent(req.user),
+    create: () => false, // Progress writes must pass the enrollment and lesson checks in the API.
+    update: ({ req }) => canReviewContent(req.user) ? true : isMember(req.user) ? { member: { equals: req.user?.id } } : false,
     delete: ({ req }) => canReviewContent(req.user),
   },
   fields: [
