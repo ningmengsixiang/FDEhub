@@ -1,0 +1,56 @@
+import { NextRequest } from 'next/server'
+import { apiFailure, apiSuccess } from '@/server/api-response'
+
+export const dynamic = 'force-dynamic'
+
+export async function POST(request: NextRequest) {
+  const authorization = request.headers.get('authorization')
+  if (!authorization || !/^JWT\s+\S+$/i.test(authorization)) {
+    return apiFailure(request.headers, 401, 'AUTH_REQUIRED', 'A valid member access token is required.')
+  }
+
+  try {
+    const origin = process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin
+    const response = await fetch(new URL('/api/members/refresh-token', origin), {
+      method: 'POST',
+      headers: { Authorization: authorization, 'Content-Type': 'application/json' },
+      cache: 'no-store',
+    })
+
+    if (!response.ok) {
+      return apiFailure(
+        request.headers,
+        response.status === 401 || response.status === 403 ? 401 : 503,
+        response.status === 401 || response.status === 403 ? 'AUTH_SESSION_EXPIRED' : 'SERVICE_UNAVAILABLE',
+        response.status === 401 || response.status === 403
+          ? 'Session expired. Please sign in again.'
+          : 'Unable to refresh the session.',
+      )
+    }
+
+    const result = await response.json() as {
+      refreshedToken?: string
+      exp?: number
+      user?: { id?: string | number; email?: string; displayName?: string }
+    }
+    if (!result.refreshedToken || !result.exp || !result.user) {
+      return apiFailure(request.headers, 502, 'INTERNAL_ERROR', 'Authentication provider returned an invalid refresh response.')
+    }
+
+    return apiSuccess(request.headers, {
+      accessToken: result.refreshedToken,
+      tokenType: 'JWT',
+      expiresAt: new Date(result.exp * 1000).toISOString(),
+      user: {
+        id: result.user.id,
+        email: result.user.email,
+        displayName: result.user.displayName,
+      },
+    })
+  } catch (error) {
+    console.error('Member token refresh failed', {
+      name: error instanceof Error ? error.name : 'UnknownError',
+    })
+    return apiFailure(request.headers, 503, 'SERVICE_UNAVAILABLE', 'Unable to refresh the session.')
+  }
+}
