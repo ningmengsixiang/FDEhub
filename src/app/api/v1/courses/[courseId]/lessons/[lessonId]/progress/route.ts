@@ -8,7 +8,6 @@ export const dynamic = 'force-dynamic'
 type Context = { params: Promise<{ courseId: string; lessonId: string }> }
 const progressSchema = z.object({
   positionSeconds: z.number().finite().min(0).max(864000),
-  durationSeconds: z.number().finite().min(0).max(864000),
 }).strict()
 
 async function resolve(request: NextRequest, context: Context) {
@@ -24,7 +23,7 @@ async function resolve(request: NextRequest, context: Context) {
   if (!enrollment.docs.length) return { response: apiFailure(request.headers, 403, 'FORBIDDEN', 'Enroll in this free course before saving learning progress.') }
   const lesson = await session.payload.findByID({ collection: 'lessons', id: lessonId, overrideAccess: true }).catch(() => null)
   if (!lesson || Number(typeof lesson.course === 'object' ? lesson.course.id : lesson.course) !== courseId || lesson.status !== 'published') return { response: apiFailure(request.headers, 404, 'RESOURCE_NOT_FOUND', 'Lesson not found.') }
-  return { session, courseId, lessonId }
+  return { session, courseId, lessonId, lesson }
 }
 
 export async function GET(request: NextRequest, context: Context) {
@@ -62,8 +61,8 @@ export async function PUT(request: NextRequest, context: Context) {
   try {
     const resolved = await resolve(request, context)
     if ('response' in resolved) return resolved.response
-    const { session, courseId, lessonId } = resolved
-    const duration = parsed.data.durationSeconds
+    const { session, courseId, lessonId, lesson } = resolved
+    const duration = Number(lesson.durationSeconds || 0)
     const position = duration > 0 ? Math.min(parsed.data.positionSeconds, duration) : parsed.data.positionSeconds
     const existing = await session.payload.find({ collection: 'lesson-progress', where: { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }, { lesson: { equals: lessonId } }] }, limit: 1, overrideAccess: true })
     const data = { member: session.user.id, course: courseId, lesson: lessonId, positionSeconds: position, durationSeconds: duration, progressPercent: duration > 0 ? Math.min(100, Math.round(position / duration * 10000) / 100) : 0 }
@@ -71,7 +70,7 @@ export async function PUT(request: NextRequest, context: Context) {
       ? await session.payload.update({
           collection: 'lesson-progress',
           id: existing.docs[0].id,
-          data: { positionSeconds: position, durationSeconds: duration },
+          data: { positionSeconds: position },
           user: session.user,
           overrideAccess: false,
         })
