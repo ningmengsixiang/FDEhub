@@ -22,6 +22,7 @@
 - [01 领域模型、权限与业务流程](./01-domain-model-and-workflows.md)
 - [02 API 契约](./02-api-contract.md)
 - [03 迁移、运营与验收](./03-migration-operations-acceptance.md)
+- [OpenAPI 3.1 契约](./openapi.yaml)
 
 ## 实施边界与验收状态
 
