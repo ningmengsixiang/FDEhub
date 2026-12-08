@@ -1,0 +1,76 @@
+# 02 统一 API 契约
+
+Base URL：`/api/v1`  
+认证：`Authorization: JWT <Payload JWT>`  
+成功响应：`{ "data": ..., "meta": { "requestId": "..." } }`  
+错误响应：`{ "error": { "code": "...", "message": "...", "requestId": "..." } }`
+
+## 1. 课程目录
+
+### GET /courses
+
+公开接口。
+
+查询参数：
+- `page`：页码，默认 1。
+- `limit`：每页条数，默认 20，最大 50。
+- `q`：标题/简介关键词，最多 100 字符。
+- `level`：beginner、intermediate、advanced。
+
+仅返回 `status=published` 的课程。响应含课程摘要、封面、分类、标签、讲师、难度、时长、免费标记和分页信息。
+
+## 2. 课程详情
+
+### GET /courses/{courseId}
+
+公开接口。只允许读取已发布课程。返回课程详情、章节列表、已发布课时目录和 `enrolled` 状态。
+
+- 未加入会员与访客：只返回明确设置 `isPreview=true` 的课时正文/媒体/外链。
+- 已加入会员：返回全部已发布课时内容。
+- 草稿、审核中、已下线课程均返回 RESOURCE_NOT_FOUND。
+
+## 3. 加入免费课程
+
+### POST /courses/{courseId}/enroll
+
+需要有效会员 JWT。
+
+服务端校验：
+- 会员属于 Members 集合且 status=active；
+- 课程存在且 status=published；
+- 课程 isFree=true。
+
+重复加入幂等，返回已有 enrollment。成功首次创建返回 HTTP 201。
+
+## 4. 我的课程
+
+### GET /me/courses
+
+需要有效会员 JWT。只返回当前会员自己的加入记录、课程、状态和时间。
+
+## 5. 课时进度
+
+### GET /courses/{courseId}/lessons/{lessonId}/progress
+
+需要有效会员 JWT，且必须已加入该课程。未保存过进度时返回 0。
+
+### PUT /courses/{courseId}/lessons/{lessonId}/progress
+
+请求：
+
+```json
+{
+  "positionSeconds": 125,
+  "durationSeconds": 900
+}
+```
+
+服务端校验课时属于指定课程且已发布，校验加入记录，并将播放位置限制在合理范围。百分比按 `positionSeconds / durationSeconds * 100` 计算，最多 100。达到 90% 时标记课时完成；全部已发布课时完成后，课程 enrollment 自动完成。
+
+## 6. 安全与兼容
+
+- iOS、Android、PC Web 使用同一 API 和相同字段语义。
+- 客户端不得传 memberId、progressPercent、completedAt、isFree 作为可信数据。
+- API 从 JWT 推导会员身份；所有会员数据查询都附加 member 条件。
+- 统一返回 requestId，服务端日志不得记录 JWT、密码或完整敏感请求体。
+- 当前 Payload 3.94.2 的 JWT 续期限制沿用 Phase A 文档：过期 token 仍需重新登录，本 Phase 不改变认证协议。
