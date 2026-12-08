@@ -28,7 +28,7 @@ paths:
                 password: { type: string, minLength: 12 }
                 displayName: { type: string, minLength: 1, maxLength: 80 }
       responses:
-        '201': { description: Verification email queued }
+        '202': { description: Registration accepted; verification email is sent when eligible }
         '422': { $ref: '#/components/responses/ValidationError' }
         '429': { $ref: '#/components/responses/RateLimited' }
   /auth/verify-email:
