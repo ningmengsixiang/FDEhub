@@ -1,6 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { auditAfterChange } from '../hooks/audit'
-import { canAuthorContent, canReviewContent } from '../access/rbac'
+import { canReviewContent } from '../access/rbac'
 
 export const Courses: CollectionConfig = {
   slug: 'courses',
@@ -13,7 +13,7 @@ export const Courses: CollectionConfig = {
   },
   access: {
     read: ({ req }) => canReviewContent(req.user) ? true : { status: { equals: 'published' } },
-    create: ({ req }) => canAuthorContent(req.user),
+    create: ({ req }) => canReviewContent(req.user),
     update: ({ req }) => canReviewContent(req.user),
     delete: ({ req }) => canReviewContent(req.user),
   },
