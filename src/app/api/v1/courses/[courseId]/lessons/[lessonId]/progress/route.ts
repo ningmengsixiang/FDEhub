@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { apiFailure, apiSuccess } from '@/server/api-response'
 import { getActiveMember } from '@/server/member-session'
-import { calculateLessonProgress, isCourseComplete } from '@/server/learning-progress'
+import { calculateLessonProgress, isCourseComplete, isLessonComplete } from '@/server/learning-progress'
 
 export const dynamic = 'force-dynamic'
 
@@ -94,7 +94,7 @@ export async function PUT(request: NextRequest, context: Context) {
         overrideAccess: true,
       }),
     ])
-    const completedLessonIds = allProgress.docs.filter((item) => Boolean(item.completedAt) || Number(item.progressPercent) >= 90).map((item) => item.lesson && typeof item.lesson === 'object' ? item.lesson.id : item.lesson)
+    const completedLessonIds = allProgress.docs.filter((item) => isLessonComplete(Number(item.progressPercent), item.completedAt)).map((item) => item.lesson && typeof item.lesson === 'object' ? item.lesson.id : item.lesson)
     const courseCompleted = isCourseComplete(publishedLessons.docs.map((item) => item.id), completedLessonIds)
     if (courseCompleted) {
       const enrollment = await session.payload.find({
