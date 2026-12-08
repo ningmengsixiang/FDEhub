@@ -12,7 +12,7 @@ export const CourseEnrollments: CollectionConfig = {
   },
   access: {
     read: ({ req }) => canReviewContent(req.user) ? true : isMember(req.user) ? { member: { equals: req.user?.id } } : false,
-    create: ({ req }) => isMember(req.user),
+    create: () => false, // Enrollment creation is only available through the validated free-enrollment API.
     update: ({ req }) => canReviewContent(req.user),
     delete: ({ req }) => canReviewContent(req.user),
   },
