@@ -68,9 +68,58 @@ export async function PUT(request: NextRequest, context: Context) {
     const existing = await session.payload.find({ collection: 'lesson-progress', where: { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }, { lesson: { equals: lessonId } }] }, limit: 1, overrideAccess: true })
     const data = { member: session.user.id, course: courseId, lesson: lessonId, positionSeconds: position, durationSeconds: duration, progressPercent: duration > 0 ? Math.min(100, Math.round(position / duration * 10000) / 100) : 0 }
     const saved = existing.docs[0]
-      ? await session.payload.update({ collection: 'lesson-progress', id: existing.docs[0].id, data, user: session.user, overrideAccess: false })
+      ? await session.payload.update({
+          collection: 'lesson-progress',
+          id: existing.docs[0].id,
+          data: { positionSeconds: position, durationSeconds: duration },
+          user: session.user,
+          overrideAccess: false,
+        })
       : await session.payload.create({ collection: 'lesson-progress', data, user: session.user, overrideAccess: false })
-    return apiSuccess(request.headers, { positionSeconds: saved.positionSeconds, durationSeconds: saved.durationSeconds, progressPercent: saved.progressPercent, completedAt: saved.completedAt, lastViewedAt: saved.lastViewedAt })
+
+    // A course is complete when every currently published lesson reaches the 90% completion threshold.
+    const [publishedLessons, allProgress] = await Promise.all([
+      session.payload.find({
+        collection: 'lessons',
+        where: { and: [{ course: { equals: courseId } }, { status: { equals: 'published' } }] },
+        limit: 500,
+        overrideAccess: true,
+      }),
+      session.payload.find({
+        collection: 'lesson-progress',
+        where: { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }] },
+        limit: 500,
+        overrideAccess: true,
+      }),
+    ])
+    const completedLessonIds = new Set(
+      allProgress.docs.filter((item) => Number(item.progressPercent) >= 90).map((item) => String(item.lesson && typeof item.lesson === 'object' ? item.lesson.id : item.lesson)),
+    )
+    const courseCompleted = publishedLessons.docs.length > 0 && publishedLessons.docs.every((item) => completedLessonIds.has(String(item.id)))
+    if (courseCompleted) {
+      const enrollment = await session.payload.find({
+        collection: 'course-enrollments',
+        where: { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }] },
+        limit: 1,
+        overrideAccess: true,
+      })
+      if (enrollment.docs[0] && enrollment.docs[0].status !== 'completed') {
+        await session.payload.update({
+          collection: 'course-enrollments',
+          id: enrollment.docs[0].id,
+          data: { status: 'completed', completedAt: new Date().toISOString() },
+          overrideAccess: true,
+        })
+      }
+    }
+    return apiSuccess(request.headers, {
+      positionSeconds: saved.positionSeconds,
+      durationSeconds: saved.durationSeconds,
+      progressPercent: saved.progressPercent,
+      completedAt: saved.completedAt,
+      lastViewedAt: saved.lastViewedAt,
+      courseCompleted,
+    })
   } catch (error) {
     console.error('Learning progress write failed', { name: error instanceof Error ? error.name : 'UnknownError' })
     return apiFailure(request.headers, 503, 'SERVICE_UNAVAILABLE', 'Unable to save learning progress.')
