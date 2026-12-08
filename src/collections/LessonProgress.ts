@@ -21,19 +21,19 @@ export const LessonProgress: CollectionConfig = {
     { name: 'course', label: '课程', type: 'relationship', relationTo: 'courses', required: true, index: true, access: { update: () => false } },
     { name: 'lesson', label: '课时', type: 'relationship', relationTo: 'lessons', required: true, index: true, access: { update: () => false } },
     { name: 'positionSeconds', label: '播放位置（秒）', type: 'number', min: 0, required: true, defaultValue: 0 },
-    { name: 'durationSeconds', label: '课时长度（秒）', type: 'number', min: 0, required: true, defaultValue: 0 },
+    { name: 'durationSeconds', label: '课时长度（秒）', type: 'number', min: 0, required: true, defaultValue: 0, access: { create: () => false, update: () => false }, admin: { readOnly: true } },
     { name: 'progressPercent', label: '完成百分比', type: 'number', min: 0, max: 100, required: true, defaultValue: 0, access: { create: () => false, update: () => false }, admin: { readOnly: true } },
     { name: 'completedAt', label: '完成时间', type: 'date', access: { create: () => false, update: () => false }, admin: { readOnly: true } },
     { name: 'lastViewedAt', label: '最近学习时间', type: 'date', access: { create: () => false, update: () => false }, admin: { readOnly: true } },
   ],
   hooks: {
     afterChange: [auditAfterChange],
-    beforeChange: [({ data, operation, req }) => {
+    beforeChange: [({ data, operation, originalDoc, req }) => {
       if (operation === 'create' && req.user?.collection === 'members') data.member = req.user.id
       if (req.user?.collection === 'members') {
         data.lastViewedAt = new Date().toISOString()
-        const duration = Number(data.durationSeconds || 0)
-        const position = Number(data.positionSeconds || 0)
+        const duration = Number(data.durationSeconds ?? originalDoc?.durationSeconds ?? 0)
+        const position = Number(data.positionSeconds ?? originalDoc?.positionSeconds ?? 0)
         data.progressPercent = duration > 0 ? Math.min(100, Math.round(position / duration * 10000) / 100) : 0
         if (data.progressPercent >= 90) data.completedAt = data.completedAt || new Date().toISOString()
       }
