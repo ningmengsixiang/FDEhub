@@ -48,14 +48,33 @@ export const Lessons: CollectionConfig = {
   ],
   hooks: {
     afterChange: [auditAfterChange],
-    beforeChange: [({ data }) => {
-      if (data.lessonType === 'video') {
+    beforeChange: [async ({ data, originalDoc, req }) => {
+      const courseValue = data.course ?? originalDoc?.course
+      const sectionValue = data.section ?? originalDoc?.section
+      const courseId = typeof courseValue === 'object' && courseValue ? courseValue.id : courseValue
+      const sectionId = typeof sectionValue === 'object' && sectionValue ? sectionValue.id : sectionValue
+      if (courseId == null || sectionId == null) throw new Error('课时必须关联课程和章节。')
+      const section = await req.payload.findByID({ collection: 'course-sections', id: sectionId, overrideAccess: true }).catch(() => null)
+      const sectionCourse = section && typeof section.course === 'object' ? section.course.id : section?.course
+      if (!section || String(sectionCourse) !== String(courseId)) throw new Error('所选章节不属于当前课程。')
+
+      const lessonType = data.lessonType ?? originalDoc?.lessonType
+      const videoAsset = data.videoAsset ?? originalDoc?.videoAsset
+      const articleBody = data.articleBody ?? originalDoc?.articleBody
+      const externalUrl = data.externalUrl ?? originalDoc?.externalUrl
+      if (lessonType === 'video') {
+        if (!videoAsset) throw new Error('视频课时必须上传视频文件。')
         data.articleBody = null
         data.externalUrl = null
-      } else if (data.lessonType === 'article') {
+      } else if (lessonType === 'article') {
+        if (!articleBody) throw new Error('图文课时必须填写正文内容。')
         data.videoAsset = null
         data.externalUrl = null
-      } else if (data.lessonType === 'external') {
+      } else if (lessonType === 'external') {
+        if (!externalUrl) throw new Error('外部课程课时必须填写链接。')
+        let parsed: URL
+        try { parsed = new URL(String(externalUrl)) } catch { throw new Error('外部课程链接格式不正确。') }
+        if (parsed.protocol !== 'https:') throw new Error('外部课程链接必须使用 HTTPS。')
         data.videoAsset = null
         data.articleBody = null
       }
