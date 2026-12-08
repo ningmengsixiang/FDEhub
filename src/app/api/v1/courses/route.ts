@@ -2,20 +2,17 @@ import { NextRequest } from 'next/server'
 import type { Where } from 'payload'
 import { apiFailure, apiSuccess } from '@/server/api-response'
 import { getPayloadClient } from '@/server/get-payload'
+import { parseCourseListQuery } from '@/server/course-query'
 
 export const dynamic = 'force-dynamic'
 
 export async function GET(request: NextRequest) {
   try {
     const payload = await getPayloadClient()
-    const params = request.nextUrl.searchParams
-    const page = Math.max(1, Math.min(1000, Number(params.get('page') || 1)))
-    const limit = Math.max(1, Math.min(50, Number(params.get('limit') || 20)))
-    const search = params.get('q')?.trim().slice(0, 100)
-    const level = params.get('level')
+    const { page, limit, search, level } = parseCourseListQuery(request.nextUrl.searchParams)
     const and: Where[] = [{ status: { equals: 'published' } }]
     if (search) and.push({ or: [{ title: { like: search } }, { summary: { like: search } }] })
-    if (level && ['beginner', 'intermediate', 'advanced'].includes(level)) and.push({ level: { equals: level } })
+    if (level) and.push({ level: { equals: level } })
     const result = await payload.find({
       collection: 'courses',
       where: { and },
