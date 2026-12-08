@@ -67,13 +67,17 @@ export const Courses: CollectionConfig = {
   hooks: {
     afterChange: [auditAfterChange],
     beforeChange: [({ data, operation, originalDoc }) => {
-      if (operation === 'update' && data.status === 'published' && !['approved', 'published'].includes(String(originalDoc?.status))) {
-        throw new Error('课程必须先通过审核，才能发布。')
+      const nextStatus = data.status ?? originalDoc?.status
+      if (nextStatus === 'published') {
+        if (operation === 'create' || !['approved', 'published'].includes(String(originalDoc?.status))) {
+          throw new Error('课程必须先保存草稿并通过审核，才能发布。')
+        }
+        if (originalDoc?.status !== 'published') data.publishedAt = new Date().toISOString()
+        else if (data.publishedAt === undefined) data.publishedAt = originalDoc?.publishedAt
       }
       // V1.0 invariant: paid courses are not supported.
       data.isFree = true
-      if (data.status === 'published' && !data.publishedAt) data.publishedAt = new Date().toISOString()
-      if (data.status && data.status !== 'published' && data.status !== 'offline') data.publishedAt = null
+      if (nextStatus && nextStatus !== 'published' && nextStatus !== 'offline') data.publishedAt = null
       return data
     }],
   },
