@@ -23,3 +23,7 @@ export function isCourseComplete(
   const completed = new Set(completedLessonIds.map(String))
   return publishedLessonIds.every((id) => completed.has(String(id)))
 }
+
+export function isLessonComplete(progressPercent: number, completedAt?: string | Date | null): boolean {
+  return Boolean(completedAt) || (Number.isFinite(progressPercent) && progressPercent >= 90)
+}
