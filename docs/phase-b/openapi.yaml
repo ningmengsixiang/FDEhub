@@ -1,0 +1,99 @@
+openapi: 3.1.0
+info:
+  title: FDEhub Course & Learning API
+  version: 1.0.0
+  description: Shared API contract for iOS SwiftUI, Android Kotlin/Jetpack Compose and PC Web. V1.0 courses are free; no payment or order endpoints exist.
+servers:
+  - url: /api/v1
+security: []
+components:
+  securitySchemes:
+    PayloadJWT:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: "Use the Payload format: JWT <token>."
+  schemas:
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            requestId: { type: string }
+    ProgressInput:
+      type: object
+      additionalProperties: false
+      required: [positionSeconds, durationSeconds]
+      properties:
+        positionSeconds: { type: number, minimum: 0, maximum: 864000 }
+        durationSeconds: { type: number, minimum: 0, maximum: 864000 }
+paths:
+  /courses:
+    get:
+      summary: List published free courses
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 20 } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+        - { name: level, in: query, schema: { type: string, enum: [beginner, intermediate, advanced] } }
+      responses:
+        '200': { description: Published course page }
+        '503': { description: Service unavailable, content: { application/json: { schema: { $ref: '#/components/schemas/ApiError' } } } }
+  /courses/{courseId}:
+    get:
+      summary: Get published course detail, sections and accessible lessons
+      parameters:
+        - { name: courseId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: Course detail; lesson content is included only for enrolled members or preview lessons }
+        '404': { description: Course not found }
+  /courses/{courseId}/enroll:
+    post:
+      summary: Enroll in a published free course
+      security: [{ PayloadJWT: [] }]
+      parameters:
+        - { name: courseId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '201': { description: Enrollment created }
+        '200': { description: Already enrolled; idempotent response }
+        '401': { description: Active member authentication required }
+        '404': { description: Published free course not found }
+  /me/courses:
+    get:
+      summary: List current member's enrollments
+      security: [{ PayloadJWT: [] }]
+      responses:
+        '200': { description: Current member's learning records }
+        '401': { description: Active member authentication required }
+  /courses/{courseId}/lessons/{lessonId}/progress:
+    get:
+      summary: Read current member's lesson progress
+      security: [{ PayloadJWT: [] }]
+      parameters:
+        - { name: courseId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: lessonId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: Saved playback position and calculated completion percentage }
+        '401': { description: Active member authentication required }
+        '403': { description: Enrollment required }
+    put:
+      summary: Save current member's lesson progress
+      security: [{ PayloadJWT: [] }]
+      parameters:
+        - { name: courseId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: lessonId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProgressInput' }
+      responses:
+        '200': { description: Progress saved; server computes percentage and course completion }
+        '401': { description: Active member authentication required }
+        '403': { description: Enrollment required }
+        '422': { description: Invalid progress payload }
