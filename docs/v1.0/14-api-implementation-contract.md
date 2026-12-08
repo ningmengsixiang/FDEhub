@@ -68,9 +68,9 @@
 | POST | /auth/verify-email | 否 | 一次性验证 token |
 | POST | /auth/resend-verification | 否 | 限流重发 |
 | POST | /auth/login | 否 | 邮箱密码登录 |
-| POST | /auth/refresh | Refresh | 轮换刷新会话 |
+| POST | /auth/refresh | Access | 使用未过期 JWT 刷新访问令牌（Payload 3.94.2） |
 | POST | /auth/logout | Access | 撤销当前设备会话 |
-| POST | /auth/logout-all | Access | 撤销所有设备会话 |
+
 | POST | /auth/forgot-password | 否 | 忘记密码 |
 | POST | /auth/reset-password | 否 | 重置密码 |
 | GET | /me | Access | 当前会员资料 |
@@ -197,10 +197,12 @@ viewerState 由服务端按当前身份计算；匿名访问时返回 false，�
 
 ## 5. 认证适配要求
 
-- 先实现 Payload Members Auth 的原生客户端验证 Spike，验证 token 生命周期、请求头认证、邮箱验证和登出行为。
+- 已在 Phase A 适配 Payload Members Auth：登录、邮箱验证、JWT refresh-token、当前 session logout；原生客户端仍须完成真机验证。
+- 当前登录/刷新接口的返回 DTO 使用统一 `data/meta` 封装。
 - 若 Payload 现有能力无法满足 refresh token 轮换、设备撤销与重放检测，则实现独立 DeviceSessions，不得自创未经验证的 JWT 逻辑。
 - iOS 使用 Keychain；Android 使用 Keystore-backed encrypted storage；Web 使用 HttpOnly Secure SameSite Cookie。
-- access token 短时有效；refresh token 仅存哈希，单次轮换；登出即撤销。
+- 当前 Payload 3.94.2 使用 7 天 JWT + Sessions；刷新要求当前 JWT 尚未过期。Payload 版本升级/独立会话轮换方案完成前，不宣称支持过期 refresh token 轮换。
+- 请求头格式为 `Authorization: JWT <token>`。登出撤销当前 session。
 - 邮箱验证前限制发帖、评论、关注等写操作。
 - 登录、注册、验证、重置密码均限流；对外统一响应避免账号枚举。
 
