@@ -10,7 +10,15 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const origin = process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin
+    const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL
+    if (!configuredOrigin && process.env.NODE_ENV === 'production') {
+      return apiFailure(request.headers, 503, 'SERVICE_UNAVAILABLE', 'Authentication provider URL is not configured.')
+    }
+    const origin = configuredOrigin || request.nextUrl.origin
+    const parsedOrigin = new URL(origin)
+    if (!['http:', 'https:'].includes(parsedOrigin.protocol) || (process.env.NODE_ENV === 'production' && parsedOrigin.protocol !== 'https:')) {
+      return apiFailure(request.headers, 503, 'SERVICE_UNAVAILABLE', 'Authentication provider URL is invalid.')
+    }
     const response = await fetch(new URL('/api/members/logout?allSessions=false', origin), {
       method: 'POST',
       headers: { Authorization: authorization, 'Content-Type': 'application/json' },
