@@ -32,7 +32,7 @@ export async function GET(request: NextRequest, context: Context) {
   try {
     const resolved = await resolve(request, context)
     if ('response' in resolved) return resolved.response
-    const { session, courseId, lessonId } = resolved
+    const { session, courseId, lessonId, lesson } = resolved
     const result = await session.payload.find({ collection: 'lesson-progress', where: { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }, { lesson: { equals: lessonId } }] }, limit: 1, overrideAccess: false, user: session.user })
     const progress = result.docs[0]
     return apiSuccess(request.headers, progress ? {
@@ -41,7 +41,7 @@ export async function GET(request: NextRequest, context: Context) {
       progressPercent: progress.progressPercent,
       completedAt: progress.completedAt,
       lastViewedAt: progress.lastViewedAt,
-    } : { positionSeconds: 0, durationSeconds: 0, progressPercent: 0, completedAt: null, lastViewedAt: null })
+    } : { positionSeconds: 0, durationSeconds: Number(lesson.durationSeconds || 0), progressPercent: 0, completedAt: null, lastViewedAt: null })
   } catch (error) {
     console.error('Learning progress read failed', { name: error instanceof Error ? error.name : 'UnknownError' })
     return apiFailure(request.headers, 503, 'SERVICE_UNAVAILABLE', 'Unable to load learning progress.')
@@ -83,7 +83,7 @@ export async function PUT(request: NextRequest, context: Context) {
       session.payload.find({
         collection: 'lessons',
         where: { and: [{ course: { equals: courseId } }, { status: { equals: 'published' } }] },
-        limit: 500,
+        pagination: false,
         overrideAccess: true,
       }),
       session.payload.find({
