@@ -64,7 +64,6 @@ export function CourseLearningClient({ courseId }: { courseId: number }) {
   const savedPositions = useRef<Record<string, number>>({})
 
   const loadDetail = useCallback(async () => {
-    setLoading(true)
     setError('')
     try {
       const response = await fetch(`/api/v1/courses/${courseId}`, { credentials: 'same-origin', cache: 'no-store' })
@@ -89,7 +88,6 @@ export function CourseLearningClient({ courseId }: { courseId: number }) {
   useEffect(() => {
     if (!detail?.enrolled) return
     let active = true
-    setProgressReady(false)
     Promise.all(detail.lessons.map(async (lesson) => {
       const response = await fetch(
         `/api/v1/courses/${courseId}/lessons/${lesson.id}/progress`,
