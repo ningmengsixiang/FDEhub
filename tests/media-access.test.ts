@@ -91,6 +91,6 @@ describe('course-aware media access', () => {
       [new Error('database unavailable')],
     )
 
-    expect(result).toEqual({ isPublic: { equals: true } })
+    expect(result).toEqual({ and: [{ isPublic: { equals: true } }, { scanStatus: { equals: 'clean' } }] })
   })
 })
