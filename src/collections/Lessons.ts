@@ -64,6 +64,8 @@ export const Lessons: CollectionConfig = {
       const externalUrl = data.externalUrl ?? originalDoc?.externalUrl
       if (lessonType === 'video') {
         if (!videoAsset) throw new Error('视频课时必须上传视频文件。')
+        const duration = Number(data.durationSeconds ?? originalDoc?.durationSeconds ?? 0)
+        if (!Number.isFinite(duration) || duration <= 0) throw new Error('视频课时必须填写大于 0 的课时长度，才能计算学习进度。')
         data.articleBody = null
         data.externalUrl = null
       } else if (lessonType === 'article') {

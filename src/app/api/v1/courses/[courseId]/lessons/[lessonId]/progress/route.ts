@@ -66,6 +66,7 @@ export async function PUT(request: NextRequest, context: Context) {
     const resolved = await resolve(request, context)
     if ('response' in resolved) return resolved.response
     const { session, courseId, lessonId, lesson } = resolved
+    if (lesson.lessonType !== 'video') return apiFailure(request.headers, 422, 'VALIDATION_ERROR', 'Use the lesson completion endpoint for article and external lessons.')
     const snapshot = calculateLessonProgress(parsed.data.positionSeconds, Number(lesson.durationSeconds || 0))
     const { positionSeconds: position } = snapshot
     const where: Where = { and: [{ member: { equals: session.user.id } }, { course: { equals: courseId } }, { lesson: { equals: lessonId } }] }

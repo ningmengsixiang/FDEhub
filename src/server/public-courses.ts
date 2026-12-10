@@ -40,7 +40,8 @@ export async function listPublishedCourses(
 
     return result.docs.map((course) => {
       const cover = course.coverImage
-      const coverImageUrl = cover && typeof cover === 'object' && 'url' in cover && typeof cover.url === 'string'
+      const coverIsPublicAndClean = Boolean(cover && typeof cover === 'object' && 'isPublic' in cover && cover.isPublic === true && 'scanStatus' in cover && cover.scanStatus === 'clean')
+      const coverImageUrl = coverIsPublicAndClean && cover && typeof cover === 'object' && 'url' in cover && typeof cover.url === 'string'
         ? cover.url
         : undefined
       return {

@@ -88,7 +88,7 @@ describe('learning progress route access and input validation', () => {
   it('recalculates progress from trusted lesson duration and completes the course at 90 percent', async () => {
     const findByID = vi.fn()
       .mockResolvedValueOnce({ status: 'published', isFree: true })
-      .mockResolvedValueOnce({ id: 31, course: 12, status: 'published', durationSeconds: 100 })
+      .mockResolvedValueOnce({ id: 31, course: 12, status: 'published', lessonType: 'video', durationSeconds: 100 })
     const find = vi.fn()
       .mockResolvedValueOnce({ docs: [{ id: 1, status: 'active' }] })
       .mockResolvedValueOnce({ docs: [{ id: 9 }] })
@@ -107,4 +107,17 @@ describe('learning progress route access and input validation', () => {
     expect(update).toHaveBeenNthCalledWith(2, expect.objectContaining({ collection: 'course-enrollments', data: { status: 'completed', completedAt: expect.any(String) }, overrideAccess: true }))
   })
 
+  it('rejects playback progress writes for article and external lessons', async () => {
+    const findByID = vi.fn()
+      .mockResolvedValueOnce({ status: 'published', isFree: true })
+      .mockResolvedValueOnce({ id: 31, course: 12, status: 'published', lessonType: 'article', durationSeconds: 0 })
+    const find = vi.fn().mockResolvedValue({ docs: [{ id: 1, status: 'active' }] })
+    const update = vi.fn()
+    const create = vi.fn()
+    getActiveMember.mockResolvedValue(session({ findByID, find, update, create }))
+    const response = await PUT(request('PUT', JSON.stringify({ positionSeconds: 60 })), context)
+    expect(response!.status).toBe(422)
+    expect(create).not.toHaveBeenCalled()
+    expect(update).not.toHaveBeenCalled()
+  })
 })

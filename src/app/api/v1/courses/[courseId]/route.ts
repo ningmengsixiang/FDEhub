@@ -38,7 +38,7 @@ export async function GET(request: NextRequest, context: Context) {
     }))
     const visibleSectionIds = new Set(lessonItems.map((lesson) => String(lesson.sectionId)))
     return apiSuccess(request.headers, {
-      course: { id: course.id, title: course.title, slug: course.slug, summary: course.summary, description: course.description, coverImage: course.coverImage, category: course.category, tags: course.tags, instructorName: course.instructorName, level: course.level, durationMinutes: course.durationMinutes, isFree: true, publishedAt: course.publishedAt },
+      course: { id: course.id, title: course.title, slug: course.slug, summary: course.summary, description: course.description, coverImage: course.coverImage && typeof course.coverImage === 'object' && course.coverImage.isPublic === true && course.coverImage.scanStatus === 'clean' ? course.coverImage : null, category: course.category, tags: course.tags, instructorName: course.instructorName, level: course.level, durationMinutes: course.durationMinutes, isFree: true, publishedAt: course.publishedAt },
       enrolled,
       // Hide empty sections that contain only draft/offline lessons.
       sections: sections.docs.filter((section) => visibleSectionIds.has(String(section.id))).map((section) => ({ id: section.id, title: section.title, description: section.description, sortOrder: section.sortOrder })),
