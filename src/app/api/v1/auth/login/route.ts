@@ -78,7 +78,7 @@ export async function POST(request: NextRequest) {
       },
     })
 
-    if (!result.user || result.user.collection !== 'members') {
+    if (!result.user || result.user.collection !== 'members' || !result.token) {
       return apiFailure(request.headers, 401, 'AUTH_INVALID_CREDENTIALS', 'Email or password is incorrect.')
     }
 
@@ -104,7 +104,7 @@ export async function POST(request: NextRequest) {
     const maxAge = result.exp
       ? Math.max(0, result.exp - Math.floor(Date.now() / 1000))
       : DEFAULT_MEMBER_TOKEN_MAX_AGE
-    return setMemberAuthCookie(response, result.token || '', maxAge)
+    return setMemberAuthCookie(response, result.token, maxAge)
   } catch (error) {
     // Authentication failures are deliberately indistinguishable to prevent account enumeration.
     if (
