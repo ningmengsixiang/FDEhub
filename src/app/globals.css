@@ -321,3 +321,34 @@
 :root[data-theme="light"] .submission-moderation-note { color:#66584A; background:#FBF1E4; }
 :root[data-theme="light"] .submission-moderation-note strong { color:#8A4B05; }
 @media (max-width: 650px) { .member-course-card { grid-template-columns:1fr; } .member-course-visual { min-height:124px; } .member-submission-card { flex-direction:column; gap:10px; } }
+
+/* Member bookmark controls and personal content library */
+.member-content-actions { display:inline-flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.member-content-actions .outline-action { display:inline-flex; align-items:center; gap:6px; min-height:38px; padding:0 13px; border:1px solid #65523D; border-radius:999px; color:#E9C18A; background:rgba(255,149,0,.055); font:inherit; font-size:11px; cursor:pointer; }
+.member-content-actions .outline-action:hover:not(:disabled),.member-content-actions .outline-action.is-bookmarked { border-color:#FFAA36; color:#FFC16C; background:rgba(255,149,0,.12); }
+.member-content-actions .outline-action:disabled { opacity:.55; cursor:wait; }
+.member-content-actions .material-symbols-rounded { font-size:17px; }
+.member-content-login,.member-content-action-message { color:#D9A45F; font-size:10px; }
+.member-library-grid { display:grid; gap:24px; }
+.member-library-count { color:#9C9CA5; font-size:10px; white-space:nowrap; }
+.member-library-list { display:grid; gap:9px; }
+.member-library-item { display:flex; align-items:center; gap:13px; padding:13px 15px; border:1px solid #303136; border-radius:12px; background:rgba(255,255,255,.018); }
+.member-library-icon { flex:none; width:36px; height:36px; display:grid; place-items:center; border:1px solid rgba(255,179,71,.22); border-radius:10px; color:#FFB347; background:rgba(255,149,0,.06); }
+.member-library-icon .material-symbols-rounded { font-size:19px; }
+.member-library-copy { min-width:0; flex:1; }
+.member-library-copy h3 { margin:0 0 4px; font-size:13px; }
+.member-library-copy h3 a { color:#F0F0F2; }
+.member-library-copy p { margin:0 0 4px; color:#9C9CA5; font-size:10px; line-height:1.55; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.member-library-copy small { color:#777781; font-size:9px; }
+.member-library-open { flex:none; color:#E2A24C; font-size:10px; white-space:nowrap; }
+:root[data-theme="light"] .member-content-actions .outline-action { border-color:#D8C4A8; color:#80501C; background:#FBF4E9; }
+:root[data-theme="light"] .member-content-actions .outline-action:hover:not(:disabled),:root[data-theme="light"] .member-content-actions .outline-action.is-bookmarked { border-color:#D77A14; color:#8A4B05; }
+:root[data-theme="light"] .member-content-login,:root[data-theme="light"] .member-content-action-message,:root[data-theme="light"] .member-library-open { color:#8A4B05; }
+:root[data-theme="light"] .member-library-item { border-color:#E1D8CC; background:#FFFCF7; }
+:root[data-theme="light"] .member-library-copy h3 a { color:#302D33; }
+:root[data-theme="light"] .member-library-copy p { color:#716B72; }
+:root[data-theme="light"] .member-library-copy small,:root[data-theme="light"] .member-library-count { color:#858089; }
+@media (max-width: 600px) {
+  .member-library-item { align-items:flex-start; }
+  .member-library-copy p { white-space:normal; }
+}

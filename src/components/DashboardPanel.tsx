@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { MemberProfileEditor } from './MemberProfileEditor'
 import { MemberActivityPanel } from './MemberActivityPanel'
+import { MemberLibraryPanel } from './MemberLibraryPanel'
 import { useEffect, useState } from 'react'
 
 type Profile = {
@@ -88,16 +89,7 @@ export function DashboardPanel() {
         <MemberProfileEditor profile={profile} onSaved={(updated) => setProfile((current) => current ? { ...current, ...updated } : updated)} />
       </section>
 
-      <div className="workspace-columns">
-        <section className="workspace-section">
-          <div className="workspace-section-heading"><div><span className="cyber-label">SAVED LIBRARY</span><h2>我的收藏</h2><p>集中查看保存的知识、指南、案例与资源。</p></div></div>
-          <div className="empty-state"><h2>收藏功能尚未接入</h2><p>后续模块将接入真实账户收藏，不使用浏览器演示数据。</p><Link className="link" href="/academy">先去探索知识内容 ↗</Link></div>
-        </section>
-        <section className="workspace-section">
-          <div className="workspace-section-heading"><div><span className="cyber-label">RECENT ACTIVITY</span><h2>最近浏览</h2><p>查看最近访问的内容和工程实践。</p></div></div>
-          <div className="empty-state"><h2>浏览记录功能尚未接入</h2><p>后续将与会员账户绑定，跨设备同步使用记录。</p><Link className="link" href="/engineering">浏览工程实践 ↗</Link></div>
-        </section>
-      </div>
+      <MemberLibraryPanel />
 
       <MemberActivityPanel />
 

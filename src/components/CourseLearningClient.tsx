@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { LexicalRenderer } from './LexicalRenderer'
+import { MemberContentActions } from './MemberContentActions'
 
 type LessonType = 'video' | 'article' | 'external'
 type Lesson = {
@@ -217,6 +218,7 @@ export function CourseLearningClient({ courseId }: { courseId: number }) {
             <span>{course.durationMinutes ? `约 ${course.durationMinutes} 分钟` : '自主安排学习'}</span>
             <span>{course.instructorName || 'FDEhub 教学团队'}</span>
             <span>免费开放</span>
+            <MemberContentActions targetType="courses" targetId={String(course.id)} returnTo={`/academy/courses/${course.id}`} />
           </div>
           {!detail.enrolled ? (
             <div className="course-learning-join">

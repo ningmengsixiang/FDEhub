@@ -121,3 +121,75 @@ paths:
         '200': { description: Current member submissions including moderation status and own moderation notes }
         '401': { description: Active member authentication required }
         '503': { description: Submission history unavailable }
+  /me/bookmarks:
+    get:
+      summary: List the current member's validated bookmarks
+      security: [{ PayloadJWT: [] }]
+      parameters:
+        - { name: targetType, in: query, schema: { type: string, enum: [content, playbooks, cases, resources, community-posts, courses] } }
+        - { name: targetId, in: query, schema: { type: string, pattern: '^[1-9][0-9]{0,9}$' } }
+      responses:
+        '200': { description: Member bookmarks, revalidated against current publication and access rules }
+        '401': { description: Active member authentication required }
+    post:
+      summary: Bookmark a currently published content item
+      security: [{ PayloadJWT: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [targetType, targetId]
+              properties:
+                targetType: { type: string, enum: [content, playbooks, cases, resources, community-posts, courses] }
+                targetId: { type: string, pattern: '^[1-9][0-9]{0,9}$' }
+      responses:
+        '201': { description: Bookmark created }
+        '200': { description: Bookmark already exists; idempotent response }
+        '401': { description: Active member authentication required }
+        '404': { description: Target is not currently public }
+        '409': { description: Member bookmark limit reached }
+    delete:
+      summary: Remove a bookmark owned by the current member
+      security: [{ PayloadJWT: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [targetType, targetId]
+              properties:
+                targetType: { type: string, enum: [content, playbooks, cases, resources, community-posts, courses] }
+                targetId: { type: string, pattern: '^[1-9][0-9]{0,9}$' }
+      responses:
+        '200': { description: Bookmark removed or did not exist }
+        '401': { description: Active member authentication required }
+  /me/recent-views:
+    get:
+      summary: List the current member's last 30 public content views
+      security: [{ PayloadJWT: [] }]
+      responses:
+        '200': { description: Recent views, revalidated against current publication and access rules }
+        '401': { description: Active member authentication required }
+    post:
+      summary: Record a visit to currently published content
+      security: [{ PayloadJWT: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [targetType, targetId]
+              properties:
+                targetType: { type: string, enum: [content, playbooks, cases, resources, community-posts, courses] }
+                targetId: { type: string, pattern: '^[1-9][0-9]{0,9}$' }
+      responses:
+        '200': { description: View recorded; existing target entry is updated }
+        '401': { description: Active member authentication required }
+        '404': { description: Target is not currently public }

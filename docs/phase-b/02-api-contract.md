@@ -74,10 +74,34 @@ Base URL：`/api/v1`
 
 用于图文与外部链接课时的显式完成操作，需要有效会员 JWT 和课程报名记录。服务端校验课程/课时均已发布、课时属于指定课程且课时类型不是 video；完成时间和 100% 状态由服务端生成。视频课必须使用上方 PUT 进度接口，不允许通过该端点伪造完成。
 
-## 6. 安全与兼容
+## 6. 我的收藏与最近浏览
+
+### GET /me/bookmarks
+
+需要有效会员 JWT 或 PC Web HttpOnly Cookie。默认返回当前会员最近保存的收藏；可使用 `targetType` 与 `targetId` 查询某一项是否已收藏。返回前服务端会重新校验目标内容仍处于公开发布状态。
+
+### POST /me/bookmarks
+
+请求体：`{ "targetType": "content", "targetId": "12" }`。目标类型支持 content、playbooks、cases、resources、community-posts、courses。服务端从会话推导会员身份，只允许收藏当前已公开的内容；重复收藏幂等，每位会员最多保存 200 条。
+
+### DELETE /me/bookmarks
+
+使用相同请求体删除当前会员自己的收藏。服务端强制附加当前会员 ID，不允许删除其他会员记录。
+
+### GET /me/recent-views
+
+需要有效会员 JWT 或 PC Web HttpOnly Cookie。返回当前会员最近 30 条浏览记录，读取时重新校验目标仍处于公开发布状态。
+
+### POST /me/recent-views
+
+使用相同目标格式记录最近浏览。相同会员和目标只保留一条记录，重复访问更新浏览时间；超出 30 条的旧记录自动清理。
+
+收藏和浏览仅保存目标 ID 与展示快照，不复制文章正文、课程视频或资源文件。已下线内容、草稿、未授权真实案例不会通过会员个人列表再次暴露。
+
+## 7. 安全与兼容
 
 - iOS、Android 使用 `Authorization: JWT <token>`；PC Web 使用 HttpOnly Cookie，由服务端解析为相同 Payload JWT 会话。所有客户端使用同一 API 和相同字段语义。
 - 客户端不得传 memberId、progressPercent、completedAt、isFree 作为可信数据。
-- API 从 JWT 推导会员身份；所有会员数据查询都附加 member 条件。
+- API 从 JWT 推导会员身份；所有会员数据查询都附加 member 条件。PC Web 使用 HttpOnly Cookie 建立同一会话，客户端不能伪造 memberId。
 - 统一返回 requestId，服务端日志不得记录 JWT、密码或完整敏感请求体。
 - 当前 Payload 3.94.2 的 JWT 续期限制沿用 Phase A 文档：过期 token 仍需重新登录，本 Phase 不改变认证协议。

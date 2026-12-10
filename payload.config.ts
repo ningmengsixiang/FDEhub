@@ -26,6 +26,8 @@ import { CourseSections } from './src/collections/CourseSections'
 import { Lessons } from './src/collections/Lessons'
 import { CourseEnrollments } from './src/collections/CourseEnrollments'
 import { LessonProgress } from './src/collections/LessonProgress'
+import { MemberBookmarks } from './src/collections/MemberBookmarks'
+import { MemberRecentViews } from './src/collections/MemberRecentViews'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -102,6 +104,8 @@ export default buildConfig({
     Lessons,
     CourseEnrollments,
     LessonProgress,
+    MemberBookmarks,
+    MemberRecentViews,
   ],
   typescript: {
     outputFile: path.resolve(dirname, 'src/payload-types.ts'),
