@@ -75,7 +75,35 @@ export function CourseLearningClient({ courseId }: { courseId: number }) {
         if (current !== null && value.lessons.some((lesson) => String(lesson.id) === String(current) && (value.enrolled || lesson.isPreview))) return current
         return value.lessons.find((lesson) => value.enrolled || lesson.isPreview)?.id ?? null
       })
-      setProgressReady(!value.enrolled)
+
+      if (value.enrolled) {
+        setProgressReady(false)
+        try {
+          const entries = await Promise.all(value.lessons.map(async (lesson) => {
+            const response = await fetch(
+              `/api/v1/courses/${courseId}/lessons/${lesson.id}/progress`,
+              { credentials: 'same-origin', cache: 'no-store' },
+            )
+            if (!response.ok) return [String(lesson.id), null] as const
+            const progressResult = await response.json()
+            return [String(lesson.id), progressResult.data as Progress] as const
+          }))
+          const next: Record<string, Progress> = {}
+          for (const [id, itemProgress] of entries) if (itemProgress) next[id] = itemProgress
+          setProgress(next)
+          savedPositions.current = Object.fromEntries(
+            Object.entries(next).map(([id, itemProgress]) => [id, itemProgress.positionSeconds]),
+          )
+        } catch {
+          setMessage('学习进度暂时无法同步，当前仍可继续学习。')
+        } finally {
+          setProgressReady(true)
+        }
+      } else {
+        setProgress({})
+        savedPositions.current = {}
+        setProgressReady(true)
+      }
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : '加载课程时发生错误。')
     } finally {
@@ -83,41 +111,8 @@ export function CourseLearningClient({ courseId }: { courseId: number }) {
     }
   }, [courseId])
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- State changes occur only after the awaited course API response.
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Course and progress state update only after awaited API responses.
   useEffect(() => { void loadDetail() }, [loadDetail])
-
-  const loadProgress = useCallback(async (course: DetailResponse, signal: AbortSignal) => {
-    try {
-      const entries = await Promise.all(course.lessons.map(async (lesson) => {
-        const response = await fetch(
-          `/api/v1/courses/${courseId}/lessons/${lesson.id}/progress`,
-          { credentials: 'same-origin', cache: 'no-store', signal },
-        )
-        if (!response.ok) return [String(lesson.id), null] as const
-        const result = await response.json()
-        return [String(lesson.id), result.data as Progress] as const
-      }))
-      if (signal.aborted) return
-      const next: Record<string, Progress> = {}
-      for (const [id, value] of entries) if (value) next[id] = value
-      setProgress(next)
-      savedPositions.current = Object.fromEntries(
-        Object.entries(next).map(([id, value]) => [id, value.positionSeconds]),
-      )
-    } catch {
-      if (!signal.aborted) setMessage('学习进度暂时无法同步，当前仍可继续学习。')
-    } finally {
-      if (!signal.aborted) setProgressReady(true)
-    }
-  }, [courseId])
-
-  // eslint-disable-next-line react-hooks/set-state-in-effect -- Progress state is updated only after asynchronous per-lesson API requests settle.
-  useEffect(() => {
-    if (!detail?.enrolled) return
-    const controller = new AbortController()
-    void loadProgress(detail, controller.signal)
-    return () => controller.abort()
-  }, [detail, loadProgress])
 
   const activeLesson = detail?.lessons.find((lesson) => String(lesson.id) === String(activeLessonId)) || null
   const completedCount = detail
