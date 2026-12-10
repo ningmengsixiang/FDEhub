@@ -83,6 +83,7 @@ export function CourseLearningClient({ courseId }: { courseId: number }) {
     }
   }, [courseId])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- State changes occur only after the awaited course API response.
   useEffect(() => { void loadDetail() }, [loadDetail])
 
   const loadProgress = useCallback(async (course: DetailResponse, signal: AbortSignal) => {
@@ -110,6 +111,7 @@ export function CourseLearningClient({ courseId }: { courseId: number }) {
     }
   }, [courseId])
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect -- Progress state is updated only after asynchronous per-lesson API requests settle.
   useEffect(() => {
     if (!detail?.enrolled) return
     const controller = new AbortController()
