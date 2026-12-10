@@ -16,7 +16,7 @@ function relationshipID(value: unknown): string | number | null {
  * The course itself must still be published. Public media and staff access keep
  * their existing behavior.
  */
-export const courseAwareMediaReadAccess: Access = async ({ req }) => {
+export const courseAwareMediaReadAccess: Access = async ({ req }): Promise<boolean | Where> => {
   if (canReviewContent(req.user)) return true
 
   if (req.user?.collection === 'users') {
@@ -67,7 +67,7 @@ export const courseAwareMediaReadAccess: Access = async ({ req }) => {
         .map((lesson) => relationshipID(lesson.course))
         .filter((id): id is string | number => id !== null),
     )]
-    if (!lessonCourseIDs.length) return { isPublic: { equals: true } }
+    const publicCleanMedia: Where = { and: [{ isPublic: { equals: true } }, { scanStatus: { equals: 'clean' } }] }\n    if (!lessonCourseIDs.length) return publicCleanMedia
 
     const publishedCourses = await req.payload.find({
       collection: 'courses',
@@ -100,6 +100,6 @@ export const courseAwareMediaReadAccess: Access = async ({ req }) => {
     return { or: clauses }
   } catch {
     // Fail closed: a temporary database/access error must not grant private files.
-    return { isPublic: { equals: true } }
+    return { and: [{ isPublic: { equals: true } }, { scanStatus: { equals: 'clean' } }] }
   }
 }
