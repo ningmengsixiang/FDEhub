@@ -64,12 +64,12 @@ export function CourseLearningClient({ courseId }: { courseId: number }) {
   const savedPositions = useRef<Record<string, number>>({})
 
   const loadDetail = useCallback(async () => {
-    setError('')
     try {
       const response = await fetch(`/api/v1/courses/${courseId}`, { credentials: 'same-origin', cache: 'no-store' })
       const result = await response.json()
       if (!response.ok) throw new Error(result?.error?.message || '无法加载课程。')
       const value = result.data as DetailResponse
+      setError('')
       setDetail(value)
       setActiveLessonId((current) => {
         if (current !== null && value.lessons.some((lesson) => String(lesson.id) === String(current) && (value.enrolled || lesson.isPreview))) return current
