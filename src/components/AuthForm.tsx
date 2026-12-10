@@ -37,7 +37,7 @@ export function AuthForm({ mode }: Props) {
 
     try {
       const response = await fetch(
-        isRegister ? '/api/v1/members/register' : '/api/members/login',
+        isRegister ? '/api/v1/members/register' : '/api/v1/auth/login',
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
