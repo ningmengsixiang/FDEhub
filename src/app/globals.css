@@ -352,3 +352,21 @@
   .member-library-item { align-items:flex-start; }
   .member-library-copy p { white-space:normal; }
 }
+
+/* Member consultation inquiry history */
+.member-inquiry-list { display:grid; gap:11px; }
+.member-inquiry-card { padding:17px 18px; border:1px solid #303136; border-radius:13px; background:rgba(255,255,255,.018); }
+.member-inquiry-header { display:flex; align-items:flex-start; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.member-inquiry-header h3 { margin:6px 0 0; color:#F0F0F2; font-size:14px; }
+.inquiry-status { flex:none; padding:5px 9px; border:1px solid rgba(255,179,71,.28); border-radius:999px; color:#FFC16C; background:rgba(255,149,0,.07); font-size:10px; }
+.inquiry-status-evaluating { color:#9CCBFF; border-color:rgba(156,203,255,.3); background:rgba(70,140,220,.07); }
+.inquiry-status-contacted { color:#A5D8AC; border-color:rgba(154,215,162,.3); background:rgba(90,170,100,.07); }
+.inquiry-status-closed { color:#AAAAB2; border-color:#45454B; background:rgba(255,255,255,.025); }
+.inquiry-status-need_info { color:#F5B0A4; border-color:rgba(245,176,164,.3); background:rgba(245,110,90,.06); }
+.member-inquiry-card > p { margin:12px 0; color:#A7A7B0; font-size:11px; line-height:1.8; white-space:pre-wrap; overflow-wrap:anywhere; }
+.member-inquiry-meta { display:flex; flex-wrap:wrap; gap:8px 18px; color:#85858F; font-size:10px; }
+:root[data-theme="light"] .member-inquiry-card { border-color:#E1D8CC; background:#FFFCF7; }
+:root[data-theme="light"] .member-inquiry-header h3 { color:#302D33; }
+:root[data-theme="light"] .member-inquiry-card > p { color:#716B72; }
+:root[data-theme="light"] .member-inquiry-meta { color:#858089; }
+:root[data-theme="light"] .inquiry-status-closed { color:#6D6870; border-color:#DDD6CE; background:#F6F1EA; }

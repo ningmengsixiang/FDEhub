@@ -98,7 +98,11 @@ Base URL：`/api/v1`
 
 收藏和浏览仅保存目标 ID 与展示快照，不复制文章正文、课程视频或资源文件。已下线内容、草稿、未授权真实案例不会通过会员个人列表再次暴露。
 
-## 7. 安全与兼容
+### GET /me/inquiries
+
+需要有效会员 JWT 或 PC Web HttpOnly Cookie。只返回通过登录会员会话创建并关联到当前会员 ID 的咨询申请，包含咨询编号、类型、需求描述、会员自己提供的联系方式、状态和提交时间。匿名提交的历史申请不会仅凭邮箱自动关联。接口不返回负责人、内部跟进记录、运营备注或风控字段。
+
+## 8. 安全与兼容
 
 - iOS、Android 使用 `Authorization: JWT <token>`；PC Web 使用 HttpOnly Cookie，由服务端解析为相同 Payload JWT 会话。所有客户端使用同一 API 和相同字段语义。
 - 客户端不得传 memberId、progressPercent、completedAt、isFree 作为可信数据。

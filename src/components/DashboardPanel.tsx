@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { MemberProfileEditor } from './MemberProfileEditor'
 import { MemberActivityPanel } from './MemberActivityPanel'
 import { MemberLibraryPanel } from './MemberLibraryPanel'
+import { MemberInquiryPanel } from './MemberInquiryPanel'
 import { useEffect, useState } from 'react'
 
 type Profile = {
@@ -92,6 +93,7 @@ export function DashboardPanel() {
       <MemberLibraryPanel />
 
       <MemberActivityPanel />
+      <MemberInquiryPanel />
 
       <section className="workspace-section">
         <div className="workspace-section-heading"><div><span className="cyber-label">CONSULTATION REQUESTS</span><h2>我的咨询意向</h2><p>查看企业合作或专业咨询的跟进进度。</p></div><Link className="text-action" href="/consulting">发起新咨询 ↗</Link></div>

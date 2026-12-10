@@ -193,3 +193,14 @@ paths:
         '200': { description: View recorded; existing target entry is updated }
         '401': { description: Active member authentication required }
         '404': { description: Target is not currently public }
+  /me/inquiries:
+    get:
+      summary: List consultation inquiries submitted by the current member
+      description: Only new requests linked to the authenticated member ID are returned. Internal notes, assignees and moderation fields are excluded.
+      security: [{ PayloadJWT: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 30 } }
+      responses:
+        '200': { description: Member-owned consultation inquiry history }
+        '401': { description: Active member authentication required }
+        '503': { description: Inquiry history unavailable }
