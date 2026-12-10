@@ -37,7 +37,7 @@ describe('member bookmark routes', () => {
 
   it('requires an active member session for writes', async () => {
     getActiveMember.mockResolvedValue(null)
-    const response = await POST(makeRequest('POST', { targetType: 'content', targetId: '12' }))
+    const response = (await POST(makeRequest('POST', { targetType: 'content', targetId: '12' })))!
     expect(response.status).toBe(401)
   })
 
@@ -49,7 +49,7 @@ describe('member bookmark routes', () => {
     getActiveMember.mockResolvedValue({ payload: { find, create }, user })
     resolvePublicMemberContent.mockResolvedValue(target)
 
-    const response = await POST(makeRequest('POST', { targetType: 'content', targetId: '12' }))
+    const response = (await POST(makeRequest('POST', { targetType: 'content', targetId: '12' })))!
     const body = await response.json()
 
     expect(response.status).toBe(201)
@@ -73,7 +73,7 @@ describe('member bookmark routes', () => {
     getActiveMember.mockResolvedValue({ payload: { find, create: vi.fn() }, user })
     resolvePublicMemberContent.mockResolvedValue(null)
 
-    const response = await POST(makeRequest('POST', { targetType: 'cases', targetId: '98' }))
+    const response = (await POST(makeRequest('POST', { targetType: 'cases', targetId: '98' })))!
 
     expect(response.status).toBe(404)
     expect(find).not.toHaveBeenCalled()
@@ -85,7 +85,7 @@ describe('member bookmark routes', () => {
     getActiveMember.mockResolvedValue({ payload: { find, create }, user })
     resolvePublicMemberContent.mockResolvedValue(target)
 
-    const response = await POST(makeRequest('POST', { targetType: 'content', targetId: '12' }))
+    const response = (await POST(makeRequest('POST', { targetType: 'content', targetId: '12' })))!
 
     expect(response.status).toBe(200)
     expect(await response.json()).toMatchObject({ data: { id: 55, alreadySaved: true } })
@@ -97,7 +97,7 @@ describe('member bookmark routes', () => {
     getActiveMember.mockResolvedValue({ payload: { find }, user })
     findPublicMemberContent.mockResolvedValue(new Map([['12', target]]))
 
-    const response = await GET(makeRequest('GET'))
+    const response = (await GET(makeRequest('GET')))!
     const body = await response.json()
 
     expect(response.status).toBe(200)
@@ -120,7 +120,7 @@ describe('member bookmark routes', () => {
     const remove = vi.fn().mockResolvedValue({ id: 55 })
     getActiveMember.mockResolvedValue({ payload: { find, delete: remove }, user })
 
-    const response = await DELETE(makeRequest('DELETE', { targetType: 'content', targetId: '12' }))
+    const response = (await DELETE(makeRequest('DELETE', { targetType: 'content', targetId: '12' })))!
 
     expect(response.status).toBe(200)
     expect(find).toHaveBeenCalledWith(expect.objectContaining({

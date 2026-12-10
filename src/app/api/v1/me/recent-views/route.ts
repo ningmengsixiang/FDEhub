@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server'
-import type { Payload } from 'payload'
+import type { Payload, Where } from 'payload'
 import { z } from 'zod'
 import { apiFailure, apiSuccess } from '@/server/api-response'
 import { getActiveMember } from '@/server/member-session'
@@ -91,7 +91,7 @@ export async function POST(request: NextRequest) {
     const target = await resolvePublicMemberContent(session.payload, parsed.data.targetType, parsed.data.targetId)
     if (!target) return apiFailure(request.headers, 404, 'RESOURCE_NOT_FOUND', 'Only currently published content can be added to browsing history.')
 
-    const where = {
+    const where: Where = {
       and: [
         { member: { equals: session.user.id } },
         { targetType: { equals: parsed.data.targetType } },
