@@ -46,7 +46,11 @@ Base URL：`/api/v1`
 
 ### GET /me/courses
 
-需要有效会员 JWT。只返回当前会员自己的加入记录、课程、状态和时间。
+需要有效会员 JWT；PC Web 也可通过登录时设置的 HttpOnly Cookie 建立同一会员会话。仅返回当前会员自己的、仍处于已发布状态的免费课程，并聚合已发布课时总数、已完成课时数、完成百分比和最近学习时间。封面图片仅在媒体公开且安全审核状态为 clean 时返回。
+
+### GET /me/community-posts
+
+需要有效会员 JWT 或 PC Web HttpOnly Cookie。严格按当前会员 ID 查询本人投稿，返回草稿、审核中、需要修改、已发布和未通过记录，以及本人可见的审核意见；接口不会返回其他会员的投稿。
 
 ## 5. 课时进度
 
@@ -72,7 +76,7 @@ Base URL：`/api/v1`
 
 ## 6. 安全与兼容
 
-- iOS、Android、PC Web 使用同一 API 和相同字段语义。
+- iOS、Android 使用 `Authorization: JWT <token>`；PC Web 使用 HttpOnly Cookie，由服务端解析为相同 Payload JWT 会话。所有客户端使用同一 API 和相同字段语义。
 - 客户端不得传 memberId、progressPercent、completedAt、isFree 作为可信数据。
 - API 从 JWT 推导会员身份；所有会员数据查询都附加 member 条件。
 - 统一返回 requestId，服务端日志不得记录 JWT、密码或完整敏感请求体。

@@ -110,3 +110,14 @@ paths:
         '403': { description: Enrollment required }
         '404': { description: Published course or lesson not found }
         '422': { description: Video lesson cannot use explicit completion }
+  /me/community-posts:
+    get:
+      summary: List only the current member's community submissions and moderation feedback
+      description: The server derives the member identity from the authenticated session and filters by that member's author ID. Other members' unpublished posts are never returned.
+      security: [{ PayloadJWT: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 30 } }
+      responses:
+        '200': { description: Current member submissions including moderation status and own moderation notes }
+        '401': { description: Active member authentication required }
+        '503': { description: Submission history unavailable }

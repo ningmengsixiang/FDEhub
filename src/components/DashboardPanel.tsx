@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { MemberProfileEditor } from './MemberProfileEditor'
+import { MemberActivityPanel } from './MemberActivityPanel'
 import { useEffect, useState } from 'react'
 
 type Profile = {
@@ -98,10 +99,7 @@ export function DashboardPanel() {
         </section>
       </div>
 
-      <section className="workspace-section community-mini">
-        <div className="workspace-section-heading"><div><span className="cyber-label">COMMUNITY CONTRIBUTIONS</span><h2>我的社区发布</h2><p>查看社区投稿和审核状态。</p></div><Link className="text-action" href="/community/submit">发布新内容 ↗</Link></div>
-        <div className="empty-state"><h2>投稿记录列表待接入</h2><p>投稿功能已开放，个人投稿列表会在后续模块中接入。</p></div>
-      </section>
+      <MemberActivityPanel />
 
       <section className="workspace-section">
         <div className="workspace-section-heading"><div><span className="cyber-label">CONSULTATION REQUESTS</span><h2>我的咨询意向</h2><p>查看企业合作或专业咨询的跟进进度。</p></div><Link className="text-action" href="/consulting">发起新咨询 ↗</Link></div>
