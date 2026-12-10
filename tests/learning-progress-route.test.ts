@@ -57,7 +57,9 @@ describe('learning progress route access and input validation', () => {
   })
 
   it('returns an empty progress snapshot for an enrolled member', async () => {
-    const findByID = vi.fn().mockResolvedValue({ status: 'published', isFree: true })
+    const findByID = vi.fn()
+      .mockResolvedValueOnce({ status: 'published', isFree: true })
+      .mockResolvedValueOnce({ id: 31, course: 12, status: 'published', durationSeconds: 600 })
     const find = vi.fn()
       .mockResolvedValueOnce({ docs: [{ id: 1 }] })
       .mockResolvedValueOnce({ docs: [] })
