@@ -13,8 +13,7 @@ function relationshipID(value: unknown): string | number | null {
 /**
  * Media linked to published course videos is readable only when the lesson is
  * explicitly previewable or the active member is enrolled in that course.
- * The course itself must still be published. Public media and staff access keep
- * their existing behavior.
+ * The course must be published and the media security review must be clean.
  */
 export const courseAwareMediaReadAccess: Access = async ({ req }): Promise<boolean | Where> => {
   if (canReviewContent(req.user)) return true
@@ -67,7 +66,13 @@ export const courseAwareMediaReadAccess: Access = async ({ req }): Promise<boole
         .map((lesson) => relationshipID(lesson.course))
         .filter((id): id is string | number => id !== null),
     )]
-    const publicCleanMedia: Where = { and: [{ isPublic: { equals: true } }, { scanStatus: { equals: 'clean' } }] }\n    if (!lessonCourseIDs.length) return publicCleanMedia
+    const publicCleanMedia: Where = {
+      and: [
+        { isPublic: { equals: true } },
+        { scanStatus: { equals: 'clean' } },
+      ],
+    }
+    if (!lessonCourseIDs.length) return publicCleanMedia
 
     const publishedCourses = await req.payload.find({
       collection: 'courses',
@@ -95,11 +100,24 @@ export const courseAwareMediaReadAccess: Access = async ({ req }): Promise<boole
         .filter((id): id is string | number => id !== null),
     )]
 
-    const clauses: Where[] = [{ isPublic: { equals: true } }]
-    if (allowedMediaIDs.length) clauses.push({ id: { in: allowedMediaIDs } })
+    if (!allowedMediaIDs.length) return publicCleanMedia
+    const clauses: Where[] = [
+      publicCleanMedia,
+      {
+        and: [
+          { id: { in: allowedMediaIDs } },
+          { scanStatus: { equals: 'clean' } },
+        ],
+      },
+    ]
     return { or: clauses }
   } catch {
     // Fail closed: a temporary database/access error must not grant private files.
-    return { and: [{ isPublic: { equals: true } }, { scanStatus: { equals: 'clean' } }] }
+    return {
+      and: [
+        { isPublic: { equals: true } },
+        { scanStatus: { equals: 'clean' } },
+      ],
+    }
   }
 }
