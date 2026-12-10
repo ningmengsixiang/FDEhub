@@ -1,10 +1,11 @@
 import { NextRequest } from 'next/server'
 import { apiFailure, apiSuccess } from '@/server/api-response'
+import { getMemberAuthorization, setMemberAuthCookie } from '@/server/member-auth-cookie'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: NextRequest) {
-  const authorization = request.headers.get('authorization')
+  const authorization = getMemberAuthorization(request)
   if (!authorization || !/^JWT\s+\S+$/i.test(authorization)) {
     return apiFailure(request.headers, 401, 'AUTH_REQUIRED', 'A valid member access token is required.')
   }
@@ -45,7 +46,7 @@ export async function POST(request: NextRequest) {
       return apiFailure(request.headers, 502, 'INTERNAL_ERROR', 'Authentication provider returned an invalid refresh response.')
     }
 
-    return apiSuccess(request.headers, {
+    const response = apiSuccess(request.headers, {
       accessToken: result.refreshedToken,
       tokenType: 'JWT',
       expiresAt: new Date(result.exp * 1000).toISOString(),
@@ -55,6 +56,8 @@ export async function POST(request: NextRequest) {
         displayName: result.user.displayName,
       },
     })
+    const maxAge = Math.max(0, result.exp - Math.floor(Date.now() / 1000))
+    return setMemberAuthCookie(response, result.refreshedToken, maxAge)
   } catch (error) {
     console.error('Member token refresh failed', {
       name: error instanceof Error ? error.name : 'UnknownError',
