@@ -20,16 +20,16 @@ export async function POST(request: NextRequest) {
     if (!['http:', 'https:'].includes(parsedOrigin.protocol) || (process.env.NODE_ENV === 'production' && parsedOrigin.protocol !== 'https:')) {
       return apiFailure(request.headers, 503, 'SERVICE_UNAVAILABLE', 'Authentication provider URL is invalid.')
     }
-    const response = await fetch(new URL('/api/members/refresh-token', origin), {
+    const upstreamResponse = await fetch(new URL('/api/members/refresh-token', origin), {
       method: 'POST',
       headers: { Authorization: authorization, 'Content-Type': 'application/json' },
       cache: 'no-store',
     })
 
-    if (!response.ok) {
+    if (!upstreamResponse.ok) {
       return apiFailure(
         request.headers,
-        response.status === 401 || response.status === 403 ? 401 : 503,
+        upstreamResponse.status === 401 || upstreamResponse.status === 403 ? 401 : 503,
         response.status === 401 || response.status === 403 ? 'AUTH_SESSION_EXPIRED' : 'SERVICE_UNAVAILABLE',
         response.status === 401 || response.status === 403
           ? 'Session expired. Please sign in again.'
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const result = await response.json() as {
+    const result = await upstreamResponse.json() as {
       refreshedToken?: string
       exp?: number
       user?: { id?: string | number; email?: string; displayName?: string }
@@ -46,7 +46,7 @@ export async function POST(request: NextRequest) {
       return apiFailure(request.headers, 502, 'INTERNAL_ERROR', 'Authentication provider returned an invalid refresh response.')
     }
 
-    const response = apiSuccess(request.headers, {
+    const apiResponse = apiSuccess(request.headers, {
       accessToken: result.refreshedToken,
       tokenType: 'JWT',
       expiresAt: new Date(result.exp * 1000).toISOString(),
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
       },
     })
     const maxAge = Math.max(0, result.exp - Math.floor(Date.now() / 1000))
-    return setMemberAuthCookie(response, result.refreshedToken, maxAge)
+    return setMemberAuthCookie(apiResponse, result.refreshedToken, maxAge)
   } catch (error) {
     console.error('Member token refresh failed', {
       name: error instanceof Error ? error.name : 'UnknownError',
