@@ -1,4 +1,4 @@
-import type { CollectionConfig, Where } from 'payload'
+import type { CollectionConfig } from 'payload'
 import { auditAfterChange } from '../hooks/audit'
 import { canAuthorContent, canReviewContent } from '../access/rbac'
 import { courseAwareMediaReadAccess } from '../access/media-access'
