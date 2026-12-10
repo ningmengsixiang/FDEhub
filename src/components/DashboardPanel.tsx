@@ -41,7 +41,7 @@ export function DashboardPanel() {
   }, [])
 
   async function logout() {
-    await fetch('/api/members/logout', { method: 'POST', credentials: 'same-origin' })
+    await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' })
     router.push('/login')
   }
 
