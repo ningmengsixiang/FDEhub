@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server'
 import { apiFailure, apiSuccess } from '@/server/api-response'
-import { getMemberAuthorization, setMemberAuthCookie } from '@/server/member-auth-cookie'
+import { clearMemberAuthCookie, getMemberAuthorization, setMemberAuthCookie } from '@/server/member-auth-cookie'
 
 export const dynamic = 'force-dynamic'
 
@@ -27,14 +27,16 @@ export async function POST(request: NextRequest) {
     })
 
     if (!upstreamResponse.ok) {
-      return apiFailure(
+      const expired = upstreamResponse.status === 401 || upstreamResponse.status === 403
+      const failure = apiFailure(
         request.headers,
-        upstreamResponse.status === 401 || upstreamResponse.status === 403 ? 401 : 503,
-        response.status === 401 || response.status === 403 ? 'AUTH_SESSION_EXPIRED' : 'SERVICE_UNAVAILABLE',
-        response.status === 401 || response.status === 403
+        expired ? 401 : 503,
+        expired ? 'AUTH_SESSION_EXPIRED' : 'SERVICE_UNAVAILABLE',
+        expired
           ? 'Session expired. Please sign in again.'
           : 'Unable to refresh the session.',
       )
+      return expired ? clearMemberAuthCookie(failure) : failure
     }
 
     const result = await upstreamResponse.json() as {

@@ -224,7 +224,7 @@ export function CourseLearningClient({ courseId }: { courseId: number }) {
                 {busy ? '处理中…' : '免费加入课程'}
               </button>
               <span>加入后可解锁全部课时，并在多设备间同步学习进度。</span>
-              {requiresLogin ? <Link className="site-button" href="/login">登录 / 注册</Link> : null}
+              {requiresLogin ? <Link className="site-button" href={`/login?next=${encodeURIComponent(`/academy/courses/${courseId}`)}`}>登录 / 注册</Link> : null}
             </div>
           ) : (
             <div className="course-learning-overview">
@@ -281,7 +281,7 @@ export function CourseLearningClient({ courseId }: { courseId: number }) {
               <div className="empty-state">
                 <h2>课程内容已准备就绪</h2>
                 <p>{detail.enrolled ? '请从左侧课程目录选择课时。' : '先免费加入课程，即可开始完整学习。'}</p>
-                {!detail.enrolled ? <><button className="site-button site-button-primary" type="button" onClick={enroll} disabled={busy}>免费加入课程</button>{requiresLogin ? <Link className="site-button" href="/login">登录 / 注册</Link> : null}</> : null}
+                {!detail.enrolled ? <><button className="site-button site-button-primary" type="button" onClick={enroll} disabled={busy}>免费加入课程</button>{requiresLogin ? <Link className="site-button" href={`/login?next=${encodeURIComponent(`/academy/courses/${courseId}`)}`}>登录 / 注册</Link> : null}</> : null}
               </div>
             ) : (
               <>

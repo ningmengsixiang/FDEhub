@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import type { Where } from 'payload'
 import { z } from 'zod'
 import { getPayloadClient } from '@/server/get-payload'
+import { getActiveMember } from '@/server/member-session'
 import { checkRateLimit } from '@/server/rate-limit'
 
 export const dynamic = 'force-dynamic'
@@ -28,12 +29,13 @@ const postSchema = z.object({
 
 export async function GET(request: NextRequest) {
   try {
-    const payload = await getPayloadClient()
-    const auth = await payload.auth({ headers: request.headers, canSetHeaders: false })
+    const session = await getActiveMember(request).catch(() => null)
+    const payload = session?.payload || await getPayloadClient()
+    const user = session?.user || null
     const page = Math.max(1, Math.min(10000, Number(request.nextUrl.searchParams.get('page') || 1)))
     const limit = Math.max(1, Math.min(30, Number(request.nextUrl.searchParams.get('pageSize') || 12)))
-    const where: Where = auth.user?.collection === 'members' && auth.user.status === 'active'
-      ? { or: [{ status: { equals: 'published' } }, { author: { equals: auth.user.id } }] }
+    const where: Where = user?.collection === 'members' && user.status === 'active'
+      ? { or: [{ status: { equals: 'published' } }, { author: { equals: user.id } }] }
       : { status: { equals: 'published' } }
 
     const result = await payload.find({
@@ -44,7 +46,7 @@ export async function GET(request: NextRequest) {
       sort: '-publishedAt',
       depth: 1,
       overrideAccess: false,
-      user: auth.user || undefined,
+      user: user || undefined,
     })
 
     return NextResponse.json({
@@ -53,8 +55,8 @@ export async function GET(request: NextRequest) {
           ? post.author as unknown as Record<string, unknown>
           : null
         const authorID = author?.id ?? post.author
-        const isOwnPost = auth.user?.collection === 'members' &&
-          String(authorID) === String(auth.user.id)
+        const isOwnPost = user?.collection === 'members' &&
+          String(authorID) === String(user.id)
         return {
           id: post.id,
           slug: post.slug,
@@ -150,16 +152,16 @@ export async function POST(request: NextRequest) {
   }
 
   try {
-    const payload = await getPayloadClient()
-    const auth = await payload.auth({ headers: request.headers, canSetHeaders: false })
-    if (!auth.user || auth.user.collection !== 'members' || auth.user.status !== 'active') {
+    const session = await getActiveMember(request).catch(() => null)
+    if (!session) {
       return NextResponse.json(
         { error: { code: 'AUTH_REQUIRED', message: 'Please sign in with an active verified member account.' } },
         { status: 401 },
       )
     }
+    const { payload, user } = session
 
-    const rate = checkRateLimit('community-post:' + String(auth.user.id), 5, 60 * 60 * 1000)
+    const rate = checkRateLimit('community-post:' + String(user.id), 5, 60 * 60 * 1000)
     if (!rate.allowed) {
       return NextResponse.json(
         { error: { code: 'RATE_LIMITED', message: 'Please wait before submitting another contribution.' } },
@@ -170,8 +172,8 @@ export async function POST(request: NextRequest) {
     const post = await payload.create({
       collection: 'community-posts',
       draft: false,
-      data: { ...parsed.data, body: parsed.data.body as never, author: auth.user.id },
-      user: auth.user,
+      data: { ...parsed.data, body: parsed.data.body as never, author: user.id },
+      user,
       overrideAccess: false,
     })
 
