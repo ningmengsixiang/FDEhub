@@ -22,8 +22,8 @@ describe('course-aware media access', () => {
 
     expect(result).toEqual({
       or: [
-        { isPublic: { equals: true } },
-        { id: { in: [501] } },
+        { and: [{ isPublic: { equals: true } }, { scanStatus: { equals: 'clean' } }] },
+        { and: [{ id: { in: [501] } }, { scanStatus: { equals: 'clean' } }] },
       ],
     })
     expect(find).toHaveBeenCalledTimes(2)
@@ -56,8 +56,8 @@ describe('course-aware media access', () => {
 
     expect(result).toEqual({
       or: [
-        { isPublic: { equals: true } },
-        { id: { in: [501] } },
+        { and: [{ isPublic: { equals: true } }, { scanStatus: { equals: 'clean' } }] },
+        { and: [{ id: { in: [501] } }, { scanStatus: { equals: 'clean' } }] },
       ],
     })
     expect(find).toHaveBeenNthCalledWith(1, expect.objectContaining({
@@ -82,7 +82,7 @@ describe('course-aware media access', () => {
       { docs: [] },
     ])
 
-    expect(result).toEqual({ isPublic: { equals: true } })
+    expect(result).toEqual({ and: [{ isPublic: { equals: true } }, { scanStatus: { equals: 'clean' } }] })
   })
 
   it('fails closed when enrollment or content lookup fails', async () => {
