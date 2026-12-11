@@ -133,7 +133,7 @@ paths:
     parameters:
       - { name: postId, in: path, required: true, schema: { type: integer, minimum: 1 } }
     get:
-      summary: Read likes for a published community post
+      summary: Read likes for a published community post whose publish time has arrived
       responses:
         '200': { description: Like count and current member liked state when signed in }
         '404': { description: Published post not found }
@@ -164,7 +164,7 @@ paths:
     parameters:
       - { name: postId, in: path, required: true, schema: { type: integer, minimum: 1 } }
     get:
-      summary: List approved comments and the current member own pending comments
+      summary: List comments for a published post whose publish time has arrived
       parameters:
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 30 } }
       responses:
@@ -206,7 +206,7 @@ paths:
         '503': { description: Community service unavailable }
   /community/reports:
     post:
-      summary: Report a currently public post or approved comment
+      summary: Report a post or approved comment whose parent post is currently public
       security: [{ PayloadJWT: [] }]
       requestBody:
         required: true

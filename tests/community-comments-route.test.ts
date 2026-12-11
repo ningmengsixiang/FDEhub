@@ -43,6 +43,14 @@ describe('community comment routes', () => {
     const result = await response.json()
 
     expect(response.status).toBe(200)
+    expect(find).toHaveBeenNthCalledWith(1, expect.objectContaining({
+      collection: 'community-posts',
+      where: { and: [
+        { id: { equals: 12 } },
+        { status: { equals: 'published' } },
+        { publishedAt: { less_than_equal: expect.any(String) } },
+      ] },
+    }))
     expect(find).toHaveBeenNthCalledWith(2, expect.objectContaining({
       collection: 'community-comments',
       where: { and: [

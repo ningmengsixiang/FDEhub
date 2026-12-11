@@ -40,7 +40,11 @@ describe('community report route', () => {
     expect(response.status).toBe(201)
     expect(find).toHaveBeenNthCalledWith(1, expect.objectContaining({
       collection: 'community-posts',
-      where: { and: [{ id: { equals: 12 } }, { status: { equals: 'published' } }] },
+      where: { and: [
+        { id: { equals: 12 } },
+        { status: { equals: 'published' } },
+        { publishedAt: { less_than_equal: expect.any(String) } },
+      ] },
     }))
     expect(create).toHaveBeenCalledWith(expect.objectContaining({
       collection: 'community-reports',
@@ -100,7 +104,11 @@ describe('community report route', () => {
     expect(response.status).toBe(404)
     expect(find).toHaveBeenNthCalledWith(2, expect.objectContaining({
       collection: 'community-posts',
-      where: { and: [{ id: { equals: 12 } }, { status: { equals: 'published' } }] },
+      where: { and: [
+        { id: { equals: 12 } },
+        { status: { equals: 'published' } },
+        { publishedAt: { less_than_equal: expect.any(String) } },
+      ] },
     }))
     expect(create).not.toHaveBeenCalled()
   })

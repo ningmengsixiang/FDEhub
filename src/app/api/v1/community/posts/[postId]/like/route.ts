@@ -18,7 +18,11 @@ async function resolvePostId(context: RouteContext): Promise<number | null> {
 async function isPublishedPost(payload: Payload, postId: number): Promise<boolean> {
   const post = await payload.find({
     collection: 'community-posts',
-    where: { and: [{ id: { equals: postId } }, { status: { equals: 'published' } }] },
+    where: { and: [
+      { id: { equals: postId } },
+      { status: { equals: 'published' } },
+      { publishedAt: { less_than_equal: new Date().toISOString() } },
+    ] },
     limit: 1,
     depth: 0,
     overrideAccess: true,

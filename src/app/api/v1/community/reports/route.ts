@@ -54,7 +54,11 @@ export async function POST(request: NextRequest) {
     if (parsed.data.targetType === 'post') {
       const target = await session.payload.find({
         collection: 'community-posts',
-        where: { and: [{ id: { equals: targetId } }, { status: { equals: 'published' } }] },
+        where: { and: [
+          { id: { equals: targetId } },
+          { status: { equals: 'published' } },
+          { publishedAt: { less_than_equal: new Date().toISOString() } },
+        ] },
         limit: 1,
         depth: 0,
         overrideAccess: true,
@@ -77,7 +81,11 @@ export async function POST(request: NextRequest) {
       const publicPost = Number.isSafeInteger(postId) && postId > 0
         ? await session.payload.find({
             collection: 'community-posts',
-            where: { and: [{ id: { equals: postId } }, { status: { equals: 'published' } }] },
+            where: { and: [
+              { id: { equals: postId } },
+              { status: { equals: 'published' } },
+              { publishedAt: { less_than_equal: new Date().toISOString() } },
+            ] },
             limit: 1,
             depth: 0,
             overrideAccess: true,

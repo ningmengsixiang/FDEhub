@@ -37,7 +37,11 @@ describe('community post like routes', () => {
     expect(result.data).toMatchObject({ postId: 12, liked: true, likeCount: 9 })
     expect(find).toHaveBeenNthCalledWith(1, expect.objectContaining({
       collection: 'community-posts',
-      where: { and: [{ id: { equals: 12 } }, { status: { equals: 'published' } }] },
+      where: { and: [
+        { id: { equals: 12 } },
+        { status: { equals: 'published' } },
+        { publishedAt: { less_than_equal: expect.any(String) } },
+      ] },
     }))
     expect(find).toHaveBeenNthCalledWith(3, expect.objectContaining({
       collection: 'community-post-likes',
