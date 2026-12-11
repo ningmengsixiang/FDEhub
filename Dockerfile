@@ -3,8 +3,8 @@ WORKDIR /app
 RUN apk add --no-cache libc6-compat
 
 FROM base AS deps
-COPY package.json ./
-RUN npm install
+COPY package.json package-lock.json ./
+RUN npm ci --include=dev
 
 FROM base AS builder
 ENV NEXT_TELEMETRY_DISABLED=1

@@ -93,7 +93,7 @@ Payload 自带 REST API 另外提供认证端点，例如 /api/members/login、/
 ~~~bash
 cp .env.example .env
 docker compose up -d postgres mailpit
-npm install
+npm ci
 npm run payload:migrate
 npm run payload:types
 npm run dev
@@ -119,6 +119,7 @@ npm run dev
 docker compose up -d postgres mailpit
 npm install
 npm run payload:migrate
+# 使用 Docker app 容器时，生产模式必须配置 Upstash Redis REST 变量，否则所有受限写接口会按 fail-closed 返回 503。
 docker compose up --build app
 ~~~
 
@@ -139,14 +140,15 @@ Next.js 16 默认使用 Turbopack；当前 Payload config alias 由 `next.config
 | S3_BUCKET / S3_ENDPOINT | 对象存储 | 云存储环境配置 |
 | S3_ACCESS_KEY_ID / S3_SECRET_ACCESS_KEY | 对象存储凭证 | 使用私有 S3 时必需 |
 | S3_PUBLIC_URL | 公开媒体域名 | 使用公开媒体域名时配置 |
+| UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN | 多实例共享原子限流 | 生产环境必需；缺失或 Redis 故障时写接口返回 503 |
 
 ## 8. 安全边界与待补齐
 
-当前已包含服务端 Zod 校验、公开内容状态过滤、会员/后台身份分离、角色权限、咨询限流、跨域 Origin 检查、蜜罐字段、敏感工单限制、审核门禁和脱敏审计日志。
+当前已包含服务端 Zod 校验、公开内容状态过滤、会员/后台身份分离、角色权限、Upstash Redis 原子限流、fail-closed 降级、统一 Same-Origin/Fetch Metadata 写请求校验、蜜罐字段、敏感工单限制、审核门禁和脱敏审计日志。
 
 上线前还必须补齐或验证：
 
-1. 将进程内限流替换为 Redis/托管 KV 原子限流，避免多副本绕过。
+1. 生产限流代码已接入 Upstash Redis REST 原子计数；上线前必须配置 `UPSTASH_REDIS_REST_URL` 和 `UPSTASH_REDIS_REST_TOKEN`，并验证 Redis 故障时接口按预期返回 503。开发/测试环境在未配置 Redis 时才使用进程内 Map。
 2. 上传接入病毒扫描/内容安全服务；目前 scanStatus 是审核状态字段，不是自动杀毒程序。
 3. 增加隐私政策、用户条款、投稿协议、版权许可与数据保留策略。
 4. 对咨询附件实施独立私有存储、格式/MIME 校验和访问审计。
@@ -154,7 +156,7 @@ Next.js 16 默认使用 Turbopack；当前 Payload config alias 由 `next.config
 6. 增加服务端会话退出、密码重置、验证码/反机器人策略的浏览器端体验。
 7. 完成迁移回滚/恢复演练、备份恢复测试、应用监控和安全扫描。
 8. 为内容详情补齐富文本安全渲染、SEO metadata、sitemap 与结构化数据。
-9. 生成并提交 package-lock.json，生产 CI 应使用 npm ci，而不是未锁定的安装。
+9. `package-lock.json` 已提交；CI 与 Docker 构建使用 `npm ci`。更新依赖时必须同步更新锁文件并通过依赖安全审计。
 10. 部署前执行完整 Playwright 测试、移动端视觉回归和第三方依赖审计。
 11. Newsletter 当前采用双重确认：确认令牌 24 小时过期，退订令牌最长有效 5 年且一次性使用；邮件链接仅打开确认页，用户主动点击按钮后才写入状态，避免邮件安全扫描器预取链接时误订阅/误退订。正式运营前仍需补齐隐私政策与订阅数据保留策略。
 
