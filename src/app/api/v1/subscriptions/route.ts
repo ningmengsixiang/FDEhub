@@ -47,7 +47,13 @@ export async function POST(request: NextRequest) {
   const ip = request.headers.get('x-real-ip') ||
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     'unknown-client'
-  const rate = checkRateLimit('subscription:' + ip, 5, 60_000)
+  const rate = await checkRateLimit('subscription:' + ip, 5, 60_000)
+  if (rate.unavailable) {
+    return NextResponse.json(
+      { error: { code: 'RATE_LIMIT_UNAVAILABLE', message: 'Subscription is temporarily unavailable.' } },
+      { status: 503 },
+    )
+  }
   if (!rate.allowed) {
     return NextResponse.json(
       { error: { code: 'RATE_LIMITED', message: 'Please try again later.' } },
