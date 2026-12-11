@@ -26,9 +26,6 @@ export function MemberLibraryPanel() {
   const [data, setData] = useState<LibraryState>({ bookmarks: [], recentViews: [] })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
-  const [busyBookmark, setBusyBookmark] = useState<string | null>(null)
-  const [clearingHistory, setClearingHistory] = useState(false)
-  const [actionMessage, setActionMessage] = useState('')
 
   useEffect(() => {
     let active = true
@@ -56,49 +53,7 @@ export function MemberLibraryPanel() {
     return () => { active = false }
   }, [])
 
-  async function removeBookmark(item: MemberLibraryItem) {
-    const key = `${item.targetType}:${item.targetId}`
-    setBusyBookmark(key)
-    setActionMessage('')
-    try {
-      const response = await fetch('/api/v1/me/bookmarks', {
-        method: 'DELETE',
-        credentials: 'same-origin',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ targetType: item.targetType, targetId: item.targetId }),
-      })
-      const result = await response.json()
-      if (!response.ok) throw new Error(result?.error?.message || '取消收藏失败。')
-      setData((current) => ({
-        ...current,
-        bookmarks: current.bookmarks.filter((entry) => entry.targetType !== item.targetType || entry.targetId !== item.targetId),
-      }))
-    } catch (reason) {
-      setActionMessage(reason instanceof Error ? reason.message : '取消收藏失败，请稍后重试。')
-    } finally {
-      setBusyBookmark(null)
-    }
-  }
-
-  async function clearRecentViews() {
-    setClearingHistory(true)
-    setActionMessage('')
-    try {
-      const response = await fetch('/api/v1/me/recent-views', {
-        method: 'DELETE',
-        credentials: 'same-origin',
-      })
-      const result = await response.json()
-      if (!response.ok) throw new Error(result?.error?.message || '清空浏览记录失败。')
-      setData((current) => ({ ...current, recentViews: [] }))
-    } catch (reason) {
-      setActionMessage(reason instanceof Error ? reason.message : '清空浏览记录失败，请稍后重试。')
-    } finally {
-      setClearingHistory(false)
-    }
-  }
-
-  function renderItems(items: MemberLibraryItem[], emptyTitle: string, emptyDescription: string, icon: string, mode: 'bookmark' | 'recent') {
+  function renderItems(items: MemberLibraryItem[], emptyTitle: string, emptyDescription: string, icon: string) {
     if (loading) return <div className="member-activity-empty">正在同步记录…</div>
     if (error) return <div className="member-activity-empty member-activity-error">{error}</div>
     if (!items.length) {
@@ -120,20 +75,7 @@ export function MemberLibraryPanel() {
               <p>{item.summary || '查看内容详情。'}</p>
               <small>{formatDate(item.savedAt || item.viewedAt)}</small>
             </div>
-            <div className="member-library-actions">
-              <Link className="member-library-open" href={item.href}>打开 ↗</Link>
-              {mode === 'bookmark' ? (
-                <button
-                  className="member-library-remove"
-                  type="button"
-                  disabled={busyBookmark === `${item.targetType}:${item.targetId}`}
-                  onClick={() => void removeBookmark(item)}
-                  aria-label={`取消收藏：${item.title}`}
-                >
-                  {busyBookmark === `${item.targetType}:${item.targetId}` ? '处理中…' : '取消收藏'}
-                </button>
-              ) : null}
-            </div>
+            <Link className="member-library-open" href={item.href}>打开 ↗</Link>
           </article>
         ))}
       </div>
@@ -147,21 +89,15 @@ export function MemberLibraryPanel() {
           <div><span className="cyber-label">SAVED LIBRARY</span><h2>我的收藏</h2><p>保存的文章、指南、案例、资源、帖子与课程。</p></div>
           <span className="member-library-count">{data.bookmarks.length} 条</span>
         </div>
-        {renderItems(data.bookmarks, '还没有收藏内容', '在内容详情页点击收藏，便可在这里快速找到它们。', 'bookmark_border', 'bookmark')}
+        {renderItems(data.bookmarks, '还没有收藏内容', '在内容详情页点击收藏，便可在这里快速找到它们。', 'bookmark_border')}
       </section>
       <section className="workspace-section">
         <div className="workspace-section-heading">
           <div><span className="cyber-label">RECENT ACTIVITY</span><h2>最近浏览</h2><p>最近打开的知识内容与课程，最多保留 30 条。</p></div>
-          <div className="member-library-heading-actions">
-            <span className="member-library-count">{data.recentViews.length} 条</span>
-            <button className="member-library-clear" type="button" disabled={!data.recentViews.length || clearingHistory} onClick={() => void clearRecentViews()}>
-              {clearingHistory ? '清空中…' : '清空记录'}
-            </button>
-          </div>
+          <span className="member-library-count">{data.recentViews.length} 条</span>
         </div>
-        {renderItems(data.recentViews, '暂无最近浏览记录', '登录后打开内容详情，系统会自动记录最近浏览。', 'history', 'recent')}
+        {renderItems(data.recentViews, '暂无最近浏览记录', '登录后打开内容详情，系统会自动记录最近浏览。', 'history')}
       </section>
-      {actionMessage ? <p className="member-library-message" role="status">{actionMessage}</p> : null}
     </div>
   )
 }

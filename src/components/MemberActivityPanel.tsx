@@ -191,9 +191,7 @@ export function MemberActivityPanel() {
                   ) : null}
                 </div>
                 {post.status === 'published' ? <Link className="text-action" href={`/community/${encodeURIComponent(post.slug || String(post.id))}`}>查看内容 ↗</Link> : null}
-                {post.status === 'revision_requested' || post.status === 'draft'
-                  ? <Link className="text-action" href={`/community/submit?edit=${encodeURIComponent(String(post.id))}`}>{post.status === 'draft' ? '继续编辑' : '修改并重新提交'} ↗</Link>
-                  : null}
+                {post.status === 'revision_requested' ? <Link className="text-action" href="/community/submit">修改投稿 ↗</Link> : null}
               </article>
             ))}
           </div>

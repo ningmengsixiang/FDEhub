@@ -8,7 +8,7 @@ export const Inquiries: CollectionConfig = {
   admin: {
     useAsTitle: 'inquiryNo',
     group: '运营管理',
-    defaultColumns: ['inquiryNo', 'serviceType', 'status', 'member', 'contactEmail', 'createdAt'],
+    defaultColumns: ['inquiryNo', 'serviceType', 'status', 'contactEmail', 'createdAt'],
     description: '仅限运营管理人员查看的企业咨询线索，由公开咨询接口校验后创建。',
   },
   access: {
@@ -19,7 +19,6 @@ export const Inquiries: CollectionConfig = {
   },
   fields: [
     { name: 'inquiryNo', label: '咨询编号', type: 'text', required: true, unique: true, index: true },
-    { name: 'member', label: '提交会员', type: 'relationship', relationTo: 'members', index: true, access: { create: () => false, update: () => false }, admin: { position: 'sidebar', readOnly: true } },
     {
       name: 'serviceType',
       label: '咨询类型',

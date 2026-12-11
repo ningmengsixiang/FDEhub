@@ -383,3 +383,72 @@
   .member-library-actions { align-items:flex-end; flex-direction:column; }
   .member-library-heading-actions { width:100%; }
 }
+
+/* Community interaction panel */
+.community-engagement { margin-top:34px; padding-top:25px; border-top:1px solid #34343A; }
+.community-engagement-toolbar,.community-engagement-actions,.community-comment-form-bottom,.community-report-actions { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px; }
+.community-engagement-actions { justify-content:flex-start; gap:20px; }
+.community-like-button { display:inline-flex; align-items:center; gap:8px; min-height:40px; padding:0 14px; border:1px solid #5A4937; border-radius:999px; color:#D8C1A2; background:rgba(255,149,0,.045); font:inherit; font-size:11px; cursor:pointer; }
+.community-like-button .material-symbols-rounded { font-size:19px; }
+.community-like-button strong { color:#F2E1CB; font-size:12px; }
+.community-like-button.is-liked { border-color:#D88937; color:#FFB347; background:rgba(255,149,0,.1); }
+.community-like-button.is-liked .material-symbols-rounded { color:#FF9F43; }
+.community-like-button:disabled { opacity:.5; cursor:wait; }
+.community-comment-count { display:inline-flex; align-items:center; gap:7px; color:#9999A3; font-size:11px; }
+.community-comment-count .material-symbols-rounded { font-size:17px; }
+.community-report-toggle { border:0; color:#99939A; background:transparent; font:inherit; font-size:10px; cursor:pointer; }
+.community-report-toggle:hover { color:#F2A39A; }
+.community-report-form { display:grid; gap:11px; margin:16px 0; padding:16px; border:1px solid #5D443A; border-radius:12px; background:rgba(130,55,35,.07); }
+.community-report-form > strong { color:#F0B2A7; font-size:12px; }
+.community-report-form label { display:grid; gap:6px; color:#C3B5AB; font-size:10px; }
+.community-report-form select,.community-report-form textarea { width:100%; padding:10px 11px; border:1px solid #464047; border-radius:8px; color:#EAE7E4; background:#17171B; font:inherit; font-size:11px; }
+.community-report-actions { justify-content:flex-end; }
+.community-comments { margin-top:28px; }
+.community-comments-heading { display:flex; align-items:flex-end; justify-content:space-between; gap:12px; margin-bottom:17px; }
+.community-comments-heading h2 { margin:5px 0 0; font-size:19px; }
+.community-comments-heading > span { color:#898993; font-size:10px; }
+.community-comment-form { display:grid; gap:10px; padding:14px; border:1px solid #35343B; border-radius:12px; background:rgba(255,255,255,.018); }
+.community-comment-form textarea { width:100%; min-height:76px; resize:vertical; padding:10px 12px; border:1px solid #45414A; border-radius:9px; color:#EEEAE5; background:#151519; font:inherit; font-size:11px; line-height:1.7; }
+.community-comment-form-bottom small { color:#85858F; font-size:9px; }
+.community-comment-list { display:grid; gap:0; margin-top:13px; }
+.community-comment { display:flex; align-items:flex-start; gap:11px; padding:15px 3px; border-bottom:1px solid #303037; }
+.community-comment-avatar { flex:none; width:32px; height:32px; display:grid; place-items:center; border:1px solid rgba(255,179,71,.23); border-radius:50%; color:#FFB347; background:rgba(255,149,0,.07); font-size:12px; }
+.community-comment-main { flex:1; min-width:0; }
+.community-comment-meta { display:flex; align-items:center; flex-wrap:wrap; gap:9px; }
+.community-comment-meta strong { color:#E8E3DD; font-size:11px; }
+.community-comment-meta time { color:#777781; font-size:9px; }
+.community-comment-main > p { margin:7px 0 0; color:#B5B1B7; font-size:11px; line-height:1.8; white-space:pre-wrap; overflow-wrap:anywhere; }
+.comment-status-pending { padding:3px 6px; border:1px solid rgba(255,179,71,.25); border-radius:999px; color:#EAB36D; background:rgba(255,149,0,.06); font-size:9px; }
+.comment-remove { margin-top:7px; padding:0; border:0; color:#B68E81; background:transparent; font:inherit; font-size:9px; cursor:pointer; }
+.comment-remove:hover { color:#F09B87; }
+.community-comments-empty { padding:22px; border:1px dashed #3F3D43; border-radius:10px; color:#898993; text-align:center; font-size:10px; }
+.community-login-hint { margin-top:13px; color:#AAA1A1; font-size:10px; }
+.community-login-hint a { color:#F0B36A; }
+:root[data-theme="light"] .community-engagement { border-color:#E4DCD1; }
+:root[data-theme="light"] .community-like-button { border-color:#DDCDB9; color:#79572E; background:#FBF5EC; }
+:root[data-theme="light"] .community-like-button strong { color:#493B2C; }
+:root[data-theme="light"] .community-like-button.is-liked { border-color:#DA8B35; color:#95540F; background:#FBEDD9; }
+:root[data-theme="light"] .community-comment-count,:root[data-theme="light"] .community-report-toggle,:root[data-theme="light"] .community-comments-heading > span { color:#817A7F; }
+:root[data-theme="light"] .community-report-toggle:hover { color:#A34D3F; }
+:root[data-theme="light"] .community-report-form { border-color:#E3CFC7; background:#FCF4F0; }
+:root[data-theme="light"] .community-report-form > strong { color:#984E40; }
+:root[data-theme="light"] .community-report-form label { color:#625752; }
+:root[data-theme="light"] .community-report-form select,:root[data-theme="light"] .community-report-form textarea,:root[data-theme="light"] .community-comment-form textarea { border-color:#DDD4CA; color:#3F3A3D; background:#FFFCF8; }
+:root[data-theme="light"] .community-comment-form { border-color:#E1D8CD; background:#FFFCF7; }
+:root[data-theme="light"] .community-comment-form-bottom small,:root[data-theme="light"] .community-comment-meta time { color:#858089; }
+:root[data-theme="light"] .community-comment { border-color:#E8E0D7; }
+:root[data-theme="light"] .community-comment-avatar { border-color:#E8D1B5; color:#925B1D; background:#FBF0E1; }
+:root[data-theme="light"] .community-comment-meta strong { color:#39343A; }
+:root[data-theme="light"] .community-comment-main > p { color:#655F65; }
+:root[data-theme="light"] .comment-status-pending { color:#87531C; border-color:#E7D0AE; background:#FBF2E6; }
+:root[data-theme="light"] .comment-remove { color:#966053; }
+:root[data-theme="light"] .community-comments-empty { border-color:#DDD4CA; color:#817A7F; }
+:root[data-theme="light"] .community-login-hint { color:#756D73; }
+:root[data-theme="light"] .community-login-hint a { color:#8A4B05; }
+@media (max-width: 600px) {
+  .community-engagement-toolbar { align-items:flex-start; }
+  .community-engagement-actions { gap:10px; }
+  .community-comment-form-bottom { align-items:flex-start; }
+  .community-comment-form-bottom small { flex:1 1 100%; }
+  .community-report-actions { justify-content:flex-start; }
+}

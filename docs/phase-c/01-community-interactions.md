@@ -1,0 +1,34 @@
+# 社区互动与内容治理契约
+
+## 帖子点赞
+GET /api/v1/community/posts/{postId}/like：公开读取已发布帖子点赞数；登录会员额外返回自己的 liked 状态。
+POST 同路径：需要有效会员会话；相同会员重复点赞幂等。
+DELETE 同路径：仅删除当前会员自己的点赞关系；重复取消幂等。
+
+## 评论
+GET /api/v1/community/posts/{postId}/comments：公开读取已审核通过的评论；登录会员额外看到自己待审核评论的状态。默认 30 条，最大 50 条。
+POST 同路径：需要有效会员会话、同源 JSON 请求。正文 2–2000 字符。服务端确认帖子已发布后创建，状态固定为 pending；创建成功不代表公开。
+DELETE /api/v1/community/comments/{commentId}：只允许评论作者撤回自己仍处于 pending 状态的评论。
+
+评论状态：
+| 状态 | 含义 | 公开列表 |
+|---|---|---|
+| pending | 待审核 | 不公开，作者本人可见 |
+| approved | 已通过 | 公开 |
+| rejected | 未通过 | 不公开 |
+| hidden | 已隐藏 | 不公开 |
+
+## 举报
+POST /api/v1/community/reports：需要有效会员会话、同源 JSON 请求。目标类型为 post 或 comment，目标必须是公开帖子或已审核评论。每位会员对同一目标只能提交一条举报。举报内容仅审核人员可见。
+
+举报原因：spam、harassment、privacy、copyright、misinformation、other。
+处理状态：new、reviewing、resolved、dismissed。
+
+## 限流与数据边界
+- 点赞：每位会员每小时最多 120 次写操作。
+- 评论：每位会员每小时最多 20 次提交。
+- 举报：每位会员每小时最多 5 次提交。
+- 评论正文最大 2000 字符；举报补充说明最大 1000 字符。
+- 会员身份始终从会话推导。
+- Collection 后台字段权限与业务 API 权限分离，客户端不能绕过审核直接写入点赞/评论/举报记录。
+- 当前限流使用进程内 Map，多实例生产部署前必须换成共享 Redis 或托管 KV。

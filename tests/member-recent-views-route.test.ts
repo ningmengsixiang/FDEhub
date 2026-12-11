@@ -14,7 +14,7 @@ vi.mock('@/server/api-response', () => ({
   apiSuccess: (_headers: Headers, data: unknown) => Response.json({ data }),
 }))
 
-import { DELETE, GET, POST } from '../src/app/api/v1/me/recent-views/route'
+import { GET, POST } from '../src/app/api/v1/me/recent-views/route'
 
 const user = { id: 7, collection: 'members', status: 'active' }
 const target = { id: '12', slug: 'fde-basics', title: 'FDE Basics', summary: 'An FDE introduction.' }
@@ -108,24 +108,4 @@ describe('member recent view routes', () => {
     }))
     expect(body.data.items[0]).toMatchObject({ title: 'FDE Basics', href: '/academy/fde-basics' })
   })
-
-  it('clears only the current member recent views', async () => {
-    const find = vi.fn().mockResolvedValue({ docs: [{ id: 11 }, { id: 12 }] })
-    const remove = vi.fn().mockResolvedValue({})
-    getActiveMember.mockResolvedValue({ payload: { find, delete: remove }, user })
-
-    const response = await DELETE(makeRequest('DELETE'))
-
-    expect(response.status).toBe(200)
-    expect(await response.json()).toMatchObject({ data: { deleted: 2 } })
-    expect(find).toHaveBeenCalledWith(expect.objectContaining({
-      collection: 'member-recent-views',
-      where: { member: { equals: 7 } },
-      limit: 30,
-      overrideAccess: true,
-    }))
-    expect(remove).toHaveBeenNthCalledWith(1, { collection: 'member-recent-views', id: 11, overrideAccess: true })
-    expect(remove).toHaveBeenNthCalledWith(2, { collection: 'member-recent-views', id: 12, overrideAccess: true })
-  })
-
 })

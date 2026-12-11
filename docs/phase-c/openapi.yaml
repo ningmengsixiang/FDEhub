@@ -1,0 +1,104 @@
+openapi: 3.1.0
+info:
+  title: FDEhub Phase C Community Interaction API
+  version: 1.0.0
+  description: Likes, moderated comments and community reports. Writes derive the member identity from the authenticated session.
+servers:
+  - url: /api/v1
+security: []
+components:
+  securitySchemes:
+    PayloadJWT:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: Payload format JWT token; PC Web may use the configured HttpOnly session cookie.
+  schemas:
+    CommentInput:
+      type: object
+      additionalProperties: false
+      required: [body]
+      properties:
+        body: { type: string, minLength: 2, maxLength: 2000 }
+    ReportInput:
+      type: object
+      additionalProperties: false
+      required: [targetType, targetId, reason]
+      properties:
+        targetType: { type: string, enum: [post, comment] }
+        targetId: { type: string, pattern: '^[1-9][0-9]{0,9}$' }
+        reason: { type: string, enum: [spam, harassment, privacy, copyright, misinformation, other] }
+        description: { type: string, maxLength: 1000 }
+paths:
+  /community/posts/{postId}/like:
+    parameters:
+      - { name: postId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      summary: Read likes for a published community post
+      responses:
+        '200': { description: Like count and current member liked state when signed in }
+        '404': { description: Published post not found }
+    post:
+      summary: Like a published post
+      security: [{ PayloadJWT: [] }]
+      responses:
+        '200': { description: Like created or existing like returned idempotently }
+        '401': { description: Active member authentication required }
+        '404': { description: Published post not found }
+        '429': { description: Member rate limit exceeded }
+    delete:
+      summary: Remove the current member like
+      security: [{ PayloadJWT: [] }]
+      responses:
+        '200': { description: Like removed or did not exist }
+        '401': { description: Active member authentication required }
+  /community/posts/{postId}/comments:
+    parameters:
+      - { name: postId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      summary: List approved comments and the current member own pending comments
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 30 } }
+      responses:
+        '200': { description: Comments visible to visitor; pending comments only visible to their author }
+        '404': { description: Published post not found }
+    post:
+      summary: Submit a comment for moderation
+      security: [{ PayloadJWT: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CommentInput' }
+      responses:
+        '201': { description: Comment created with pending status; not yet public }
+        '401': { description: Active member authentication required }
+        '404': { description: Published post not found }
+        '422': { description: Invalid comment content }
+        '429': { description: Member rate limit exceeded }
+  /community/comments/{commentId}:
+    delete:
+      summary: Withdraw the current member own pending comment
+      security: [{ PayloadJWT: [] }]
+      parameters:
+        - { name: commentId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: Pending comment removed }
+        '401': { description: Active member authentication required }
+        '404': { description: Comment not owned or no longer pending }
+  /community/reports:
+    post:
+      summary: Report a currently public post or approved comment
+      security: [{ PayloadJWT: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ReportInput' }
+      responses:
+        '201': { description: Report created and queued for moderation }
+        '200': { description: Duplicate report returned idempotently }
+        '401': { description: Active member authentication required }
+        '404': { description: Report target is not publicly visible }
+        '422': { description: Invalid report details }
+        '429': { description: Member rate limit exceeded }

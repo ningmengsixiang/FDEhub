@@ -28,6 +28,9 @@ import { CourseEnrollments } from './src/collections/CourseEnrollments'
 import { LessonProgress } from './src/collections/LessonProgress'
 import { MemberBookmarks } from './src/collections/MemberBookmarks'
 import { MemberRecentViews } from './src/collections/MemberRecentViews'
+import { CommunityPostLikes } from './src/collections/CommunityPostLikes'
+import { CommunityComments } from './src/collections/CommunityComments'
+import { CommunityReports } from './src/collections/CommunityReports'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -106,6 +109,9 @@ export default buildConfig({
     LessonProgress,
     MemberBookmarks,
     MemberRecentViews,
+    CommunityPostLikes,
+    CommunityComments,
+    CommunityReports,
   ],
   typescript: {
     outputFile: path.resolve(dirname, 'src/payload-types.ts'),
