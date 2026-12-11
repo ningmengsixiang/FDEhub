@@ -452,3 +452,47 @@
   .community-comment-form-bottom small { flex:1 1 100%; }
   .community-report-actions { justify-content:flex-start; }
 }
+
+/* Community author follow relationship */
+.community-author-follow { display:flex; align-items:center; gap:11px; width:max-content; max-width:100%; margin-top:18px; padding:9px 12px 9px 9px; border:1px solid #37343A; border-radius:13px; background:rgba(255,255,255,.02); }
+.community-author-avatar,.member-follow-avatar { flex:none; width:38px; height:38px; display:grid; place-items:center; border:1px solid rgba(255,179,71,.28); border-radius:12px; color:#FFB347; background:rgba(255,149,0,.08); font-size:14px; font-weight:800; }
+.community-author-copy,.member-follow-copy { display:grid; gap:3px; min-width:0; }
+.community-author-copy strong,.member-follow-copy strong { color:#EEE9E1; font-size:11px; }
+.community-author-copy > span,.member-follow-copy > span { color:#A6A0A0; font-size:9px; }
+.community-author-copy small { color:#85838C; font-size:9px; }
+.community-follow-button { flex:none; min-height:31px; padding:0 12px; border:1px solid #E89A3D; border-radius:999px; color:#1A120A; background:#FFB347; font:inherit; font-size:10px; font-weight:700; cursor:pointer; white-space:nowrap; }
+.community-follow-button:hover:not(:disabled) { border-color:#FFC46F; background:#FFC46F; }
+.community-follow-button.is-following { color:#E8D8C3; border-color:#594C3C; background:transparent; }
+.community-follow-button:disabled { opacity:.55; cursor:wait; }
+.community-author-self { color:#9A969B; font-size:9px; white-space:nowrap; }
+.community-author-login,.community-author-message { color:#E2AC68; font-size:9px; white-space:nowrap; }
+.member-follow-panel { margin-top:24px; }
+.member-follow-tabs { display:flex; gap:7px; padding:4px; border:1px solid #34343A; border-radius:999px; background:rgba(255,255,255,.018); }
+.member-follow-tabs button { padding:7px 12px; border:0; border-radius:999px; color:#A5A0A5; background:transparent; font:inherit; font-size:10px; cursor:pointer; }
+.member-follow-tabs button.is-active { color:#20150B; background:#FFB347; font-weight:700; }
+.member-follow-list { display:grid; gap:9px; }
+.member-follow-card { display:flex; align-items:center; gap:12px; padding:12px 14px; border:1px solid #34343A; border-radius:12px; background:rgba(255,255,255,.018); }
+.member-follow-copy { flex:1; }
+.member-follow-copy p { max-width:640px; margin:2px 0 0; color:#898790; font-size:9px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.member-follow-state { padding:4px 8px; border:1px solid rgba(255,179,71,.23); border-radius:999px; color:#D9B27F; font-size:9px; white-space:nowrap; }
+.member-follow-note { margin:12px 0 0; color:#777781; font-size:9px; }
+:root[data-theme="light"] .community-author-follow { border-color:#E4D9CC; background:#FFFCF7; }
+:root[data-theme="light"] .community-author-avatar,:root[data-theme="light"] .member-follow-avatar { border-color:#E8D1B5; color:#925B1D; background:#FBF0E1; }
+:root[data-theme="light"] .community-author-copy strong,:root[data-theme="light"] .member-follow-copy strong { color:#39343A; }
+:root[data-theme="light"] .community-author-copy > span,:root[data-theme="light"] .member-follow-copy > span { color:#716B72; }
+:root[data-theme="light"] .community-author-copy small,:root[data-theme="light"] .member-follow-note { color:#858089; }
+:root[data-theme="light"] .community-follow-button { color:#21170D; border-color:#D77E23; background:#F5A847; }
+:root[data-theme="light"] .community-follow-button.is-following { color:#705F4A; border-color:#DCD0C1; background:#F7F1E9; }
+:root[data-theme="light"] .community-author-self { color:#807881; }
+:root[data-theme="light"] .community-author-login,:root[data-theme="light"] .community-author-message { color:#8A4B05; }
+:root[data-theme="light"] .member-follow-tabs { border-color:#E3D8CC; background:#F8F3EB; }
+:root[data-theme="light"] .member-follow-tabs button { color:#776F76; }
+:root[data-theme="light"] .member-follow-tabs button.is-active { color:#24180C; background:#F5AD4F; }
+:root[data-theme="light"] .member-follow-card { border-color:#E1D8CC; background:#FFFCF7; }
+:root[data-theme="light"] .member-follow-state { color:#80501C; border-color:#E7D0AE; }
+@media (max-width: 600px) {
+  .community-author-follow { flex-wrap:wrap; width:100%; }
+  .community-author-copy { flex:1; }
+  .community-follow-button { margin-left:auto; }
+  .member-follow-tabs { flex-wrap:wrap; }
+}

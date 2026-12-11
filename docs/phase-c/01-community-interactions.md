@@ -32,3 +32,23 @@ POST /api/v1/community/reports：需要有效会员会话、同源 JSON 请求�
 - 会员身份始终从会话推导。
 - Collection 后台字段权限与业务 API 权限分离，客户端不能绕过审核直接写入点赞/评论/举报记录。
 - 当前限流使用进程内 Map，多实例生产部署前必须换成共享 Redis 或托管 KV。
+
+## 作者关注关系
+
+### GET /api/v1/community/members/{memberId}/follow
+
+公开读取活跃会员的公开资料（显示名称、岗位、简介）、粉丝数和关注人数。登录会员额外获得是否已关注目标会员及是否为本人。
+
+### POST /api/v1/community/members/{memberId}/follow
+
+需要有效会员会话和同源请求。只能关注活跃会员，不能关注自己。对已有关系重复关注幂等。会员身份由会话推导。
+
+### DELETE /api/v1/community/members/{memberId}/follow
+
+需要有效会员会话和同源请求。只删除当前会员建立的关注关系。已被关注人停用时仍允许取消关注。
+
+### GET /api/v1/me/follows?type=following|followers
+
+需要有效会员会话。仅返回当前会员关注或粉丝中的活跃会员公开资料，默认 50 条，最大 100 条；不返回邮箱等私密字段。
+
+关系由 `member-follows` 唯一约束，数据库同时通过 CHECK 约束禁止自我关注。普通会员不能直接通过 Payload Collection API 创建或修改关注记录。

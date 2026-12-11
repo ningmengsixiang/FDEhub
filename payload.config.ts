@@ -31,6 +31,7 @@ import { MemberRecentViews } from './src/collections/MemberRecentViews'
 import { CommunityPostLikes } from './src/collections/CommunityPostLikes'
 import { CommunityComments } from './src/collections/CommunityComments'
 import { CommunityReports } from './src/collections/CommunityReports'
+import { MemberFollows } from './src/collections/MemberFollows'
 
 const filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(filename)
@@ -112,6 +113,7 @@ export default buildConfig({
     CommunityPostLikes,
     CommunityComments,
     CommunityReports,
+    MemberFollows,
   ],
   typescript: {
     outputFile: path.resolve(dirname, 'src/payload-types.ts'),
