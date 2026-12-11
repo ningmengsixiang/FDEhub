@@ -75,8 +75,14 @@ export async function POST(request: NextRequest) {
     'unknown-client'
   const max = Number(process.env.INQUIRY_RATE_LIMIT_MAX || 5)
   const windowMs = Number(process.env.INQUIRY_RATE_LIMIT_WINDOW_MS || 60_000)
-  const rate = checkRateLimit('inquiry:' + clientIP, max, windowMs)
+  const rate = await checkRateLimit('inquiry:' + clientIP, max, windowMs)
 
+  if (rate.unavailable) {
+    return NextResponse.json(
+      { error: { code: 'RATE_LIMIT_UNAVAILABLE', message: 'Unable to accept requests right now.' } },
+      { status: 503 },
+    )
+  }
   if (!rate.allowed) {
     return NextResponse.json(
       { error: { code: 'RATE_LIMITED', message: 'Too many requests. Please try again later.' } },
