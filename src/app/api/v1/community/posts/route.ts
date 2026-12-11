@@ -57,14 +57,8 @@ export async function GET(request: NextRequest) {
         user: session.user,
       })
       const followedIDs = [...new Set(follows.docs
-        .map((record) => {
-          const value = record.followed
-          if (typeof value === 'string' || typeof value === 'number') return value
-          if (value && typeof value === 'object' && 'id' in value &&
-            (typeof value.id === 'string' || typeof value.id === 'number')) return value.id
-          return null
-        })
-        .filter((id): id is string | number => id !== null))]
+        .map((record) => record.followed)
+        .filter((id): id is number => typeof id === 'number'))]
 
       if (!followedIDs.length) {
         return NextResponse.json({
