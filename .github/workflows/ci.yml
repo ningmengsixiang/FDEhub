@@ -67,5 +67,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser smoke tests
         run: npm run test:e2e
+      - name: Validate Docker Compose config
+        run: docker compose config --quiet
       - name: Docker image build
         run: docker build --secret id=payload_secret,env=PAYLOAD_SECRET --tag fdehub:ci .
