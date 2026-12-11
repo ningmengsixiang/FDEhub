@@ -9,6 +9,8 @@
 | 层级 | 技术 | 首版用途 | 决策状态 |
 |---|---|---|---|
 | Web 框架 | Next.js App Router | SSR/SSG、路由、Metadata、SEO | 已实施 |
+| iOS 客户端 | 原生 iOS 应用 | V1.0 客户端；通过统一 REST API 使用会员、课程、社区与资料能力 | 产品范围已确认；技术实现与设备验收待完成 |
+| Android 客户端 | 原生 Android 应用 | V1.0 客户端；通过统一 REST API 使用会员、课程、社区与资料能力 | 产品范围已确认；技术实现与设备验收待完成 |
 | UI 框架 | React | 页面与交互组织 | 已实施 |
 | 语言 | TypeScript | 前后端统一类型 | 已实施 |
 | 设计系统 | Google Material Design 3 | 颜色、排版、形状、动效、组件与布局规范；以品牌 Token 实现黑金城主题 | 已确定，唯一标准 |
@@ -67,7 +69,7 @@ Web Components 定义与事件处理放在合适的客户端边界。公开文�
 ## 4. 系统架构
 
 \`\`\`text
-Browser / Search Crawlers
+Browser / Search Crawlers / Native iOS / Native Android
         |
 CDN + WAF + HTTPS
         |
@@ -75,6 +77,7 @@ Next.js App Router
   | Public pages: SSR / SSG
   | Material Web Components: @material/web
   | Payload Admin
+Native iOS App + Native Android App -> Shared Versioned API
         |
 Application Services / Validation / Rate Limit
         |
