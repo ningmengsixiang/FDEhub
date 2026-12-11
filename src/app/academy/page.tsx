@@ -1,8 +1,10 @@
 import Link from 'next/link'
 import { ContentCard } from '@/components/ContentCard'
+import { CourseCard } from '@/components/CourseCard'
 import { SectionHero } from '@/components/SectionHero'
 import { SiteShell } from '@/components/SiteShell'
 import { listPublicItems } from '@/server/public-listing'
+import { listPublishedCourses } from '@/server/public-courses'
 
 type PageArgs = { searchParams: Promise<{ q?: string }> }
 
@@ -23,11 +25,22 @@ export const dynamic = 'force-dynamic'
 
 export default async function AcademyPage({ searchParams }: PageArgs) {
   const { q = '' } = await searchParams
-  const items = await listPublicItems('content', q.trim().slice(0, 100))
+  const [items, courses] = await Promise.all([
+    listPublicItems('content', q.trim().slice(0, 100)),
+    listPublishedCourses(9, q.trim()),
+  ])
   const fallbackTopics = topics.filter((topic) => topic.join(' ').toLowerCase().includes(q.trim().toLowerCase()))
   return (
     <SiteShell>
       <SectionHero eyebrow="FDE KNOWLEDGE" title="知识中心" description="围绕 FDE 的核心能力建立结构化知识体系，让学习路径清晰，让工程问题有据可查。" />
+      {courses.length ? (
+        <section className="section academy-courses-section">
+          <div className="wrap">
+            <div className="section-title"><div><span className="cyber-label">FREE LEARNING PATHS</span><h2>免费课程</h2><p>加入课程后可同步学习进度，视频、图文与外部课程统一学习。</p></div><span className="course-section-note">ALL COURSES ARE FREE</span></div>
+            <div className="grid three">{courses.map((course) => <CourseCard key={course.id} course={course} />)}</div>
+          </div>
+        </section>
+      ) : null}
       <section className="section">
         <div className="wrap">
           <form className="search listing-search" action="/academy" method="get">

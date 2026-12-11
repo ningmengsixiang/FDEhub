@@ -48,6 +48,10 @@
 | [16 生产工程基础](docs/16-production-foundation.md) | 工程架构、CMS/权限、API、部署与安全边界 |
 | [17 设计规范与生产还原标准](docs/17-design-system-production-parity.md) | 原型唯一视觉源、页面映射、还原要求和验收门槛 |
 
+## Phase B：课程与学习系统
+
+课程领域模型、免费学习、学习进度同步、统一 API、数据库迁移与运营后台规范见 [`docs/phase-b/`](docs/phase-b/README.md)。Phase B 代码分支在 Phase A 后端基础分支之上开发，客户端课程页面待服务端接口稳定后实施。
+
 ## 生产应用页面
 
 - `/` — FDEhub 首页与 FDE Delivery Loop

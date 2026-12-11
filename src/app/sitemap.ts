@@ -56,6 +56,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const payload = await getPayloadClient()
+    const publishedCourses = await payload.find({
+      collection: 'courses',
+      where: { status: { equals: 'published' } },
+      pagination: false,
+      sort: '-publishedAt',
+      depth: 0,
+      overrideAccess: true,
+    })
+    for (const course of publishedCourses.docs) {
+      entries.push({
+        url: `${base}/academy/courses/${course.id}`,
+        lastModified: course.publishedAt ? new Date(course.publishedAt) : now,
+        changeFrequency: 'monthly',
+        priority: 0.7,
+      })
+    }
     for (const section of sections) {
       let page = 1
       let hasNextPage = true

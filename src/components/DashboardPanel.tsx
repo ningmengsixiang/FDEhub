@@ -3,6 +3,9 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { MemberProfileEditor } from './MemberProfileEditor'
+import { MemberActivityPanel } from './MemberActivityPanel'
+import { MemberLibraryPanel } from './MemberLibraryPanel'
+import { MemberInquiryPanel } from './MemberInquiryPanel'
 import { useEffect, useState } from 'react'
 
 type Profile = {
@@ -41,7 +44,7 @@ export function DashboardPanel() {
   }, [])
 
   async function logout() {
-    await fetch('/api/members/logout', { method: 'POST', credentials: 'same-origin' })
+    await fetch('/api/v1/auth/logout', { method: 'POST', credentials: 'same-origin' })
     router.push('/login')
   }
 
@@ -87,26 +90,10 @@ export function DashboardPanel() {
         <MemberProfileEditor profile={profile} onSaved={(updated) => setProfile((current) => current ? { ...current, ...updated } : updated)} />
       </section>
 
-      <div className="workspace-columns">
-        <section className="workspace-section">
-          <div className="workspace-section-heading"><div><span className="cyber-label">SAVED LIBRARY</span><h2>我的收藏</h2><p>集中查看保存的知识、指南、案例与资源。</p></div></div>
-          <div className="empty-state"><h2>收藏功能尚未接入</h2><p>后续模块将接入真实账户收藏，不使用浏览器演示数据。</p><Link className="link" href="/academy">先去探索知识内容 ↗</Link></div>
-        </section>
-        <section className="workspace-section">
-          <div className="workspace-section-heading"><div><span className="cyber-label">RECENT ACTIVITY</span><h2>最近浏览</h2><p>查看最近访问的内容和工程实践。</p></div></div>
-          <div className="empty-state"><h2>浏览记录功能尚未接入</h2><p>后续将与会员账户绑定，跨设备同步使用记录。</p><Link className="link" href="/engineering">浏览工程实践 ↗</Link></div>
-        </section>
-      </div>
+      <MemberLibraryPanel />
 
-      <section className="workspace-section community-mini">
-        <div className="workspace-section-heading"><div><span className="cyber-label">COMMUNITY CONTRIBUTIONS</span><h2>我的社区发布</h2><p>查看社区投稿和审核状态。</p></div><Link className="text-action" href="/community/submit">发布新内容 ↗</Link></div>
-        <div className="empty-state"><h2>投稿记录列表待接入</h2><p>投稿功能已开放，个人投稿列表会在后续模块中接入。</p></div>
-      </section>
-
-      <section className="workspace-section">
-        <div className="workspace-section-heading"><div><span className="cyber-label">CONSULTATION REQUESTS</span><h2>我的咨询意向</h2><p>查看企业合作或专业咨询的跟进进度。</p></div><Link className="text-action" href="/consulting">发起新咨询 ↗</Link></div>
-        <div className="empty-state"><h2>咨询记录列表待接入</h2><p>当前咨询申请已进入运营后台，会员侧记录列表将在后续阶段开发。</p></div>
-      </section>
+      <MemberActivityPanel />
+      <MemberInquiryPanel />
 
       <div className="dashboard-actions">
         <Link className="site-button site-button-primary" href="/community">进入社区</Link>

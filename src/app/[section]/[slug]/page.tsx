@@ -3,6 +3,8 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { LexicalRenderer } from '@/components/LexicalRenderer'
 import { PrototypeResourceActions } from '@/components/PrototypeResourceActions'
+import { MemberContentActions } from '@/components/MemberContentActions'
+import type { MemberContentType } from '@/server/member-content-types'
 import { SiteShell } from '@/components/SiteShell'
 import { getPublicDetail, type PublicSection } from '@/server/public-detail'
 
@@ -62,6 +64,10 @@ export default async function PublicDetailPage({ params }: PageArgs) {
   const item = page.item
   const section = page.section
   const backHref = sectionRoutes[section]
+  const contentTypeBySection: Record<PublicSection, MemberContentType> = {
+    academy: 'content', engineering: 'playbooks', delivery: 'cases', resources: 'resources', community: 'community-posts',
+  }
+  const canSaveMemberContent = /^[1-9]\d{0,9}$/.test(String(item.id))
   const publishedDate = item.publishedAt
     ? new Date(item.publishedAt).toLocaleDateString('zh-CN')
     : undefined
@@ -80,7 +86,7 @@ export default async function PublicDetailPage({ params }: PageArgs) {
           {!item.prototypeMeta ? <span>FDEhub 内容库</span> : null}
         </div>
         <div className="action-row">
-          <button className="outline-action" type="button" disabled title="收藏功能将在后续阶段接入">{section === 'delivery' ? '收藏案例' : section === 'engineering' ? '收藏指南' : section === 'resources' ? '收藏资源' : '收藏内容'}</button>
+          {canSaveMemberContent ? <MemberContentActions targetType={contentTypeBySection[section]} targetId={String(item.id)} returnTo={`/${section}/${page.slug}`} /> : null}
           {section === 'delivery' ? <span className="pill orange">{item.caseKind === 'simulated' ? '模拟案例' : '参考分析'}</span> : null}
           {section === 'resources' && item.prototypeSections?.length ? <PrototypeResourceActions title={item.title} summary={item.summary || ''} sections={item.prototypeSections} /> : null}
           {section === 'resources' && safeExternalUrl(item.sourceUrl) ? <a className="site-button" href={safeExternalUrl(item.sourceUrl)} target="_blank" rel="noopener noreferrer nofollow">官方来源 ↗</a> : null}
@@ -182,7 +188,6 @@ export default async function PublicDetailPage({ params }: PageArgs) {
             <div className="article-body"><LexicalRenderer data={item.body} /></div>
           )}
           <div className="action-row detail-footer">
-            {section === 'engineering' ? <button className="outline-action" type="button" disabled>收藏指南</button> : null}
             <Link className="site-button" href={backHref}>← 返回{sectionLabels[section]}</Link>
             {section === 'engineering' ? <Link className="site-button site-button-primary" href="/community/submit">分享你的实践</Link> : null}
             {section === 'resources' ? <Link className="site-button site-button-primary" href="/community/submit">分享你的资源</Link> : null}

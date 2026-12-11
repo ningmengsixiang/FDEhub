@@ -1,10 +1,11 @@
 import { NextRequest } from 'next/server'
 import { apiFailure, apiSuccess } from '@/server/api-response'
+import { clearMemberAuthCookie, getMemberAuthorization } from '@/server/member-auth-cookie'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: NextRequest) {
-  const authorization = request.headers.get('authorization')
+  const authorization = getMemberAuthorization(request)
   if (!authorization || !/^JWT\s+\S+$/i.test(authorization)) {
     return apiFailure(request.headers, 401, 'AUTH_REQUIRED', 'A valid member access token is required.')
   }
@@ -26,7 +27,7 @@ export async function POST(request: NextRequest) {
     })
 
     if (!response.ok) {
-      return apiFailure(
+      const failure = apiFailure(
         request.headers,
         response.status === 401 || response.status === 403 ? 401 : 503,
         response.status === 401 || response.status === 403 ? 'AUTH_SESSION_EXPIRED' : 'SERVICE_UNAVAILABLE',
@@ -34,9 +35,10 @@ export async function POST(request: NextRequest) {
           ? 'Session is already expired or revoked.'
           : 'Unable to end the session.',
       )
+      return response.status === 401 || response.status === 403 ? clearMemberAuthCookie(failure) : failure
     }
 
-    return apiSuccess(request.headers, { loggedOut: true })
+    return clearMemberAuthCookie(apiSuccess(request.headers, { loggedOut: true }))
   } catch (error) {
     console.error('Member logout failed', {
       name: error instanceof Error ? error.name : 'UnknownError',

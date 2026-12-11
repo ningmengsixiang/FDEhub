@@ -1,5 +1,7 @@
 import Link from 'next/link'
 import { SiteShell } from '@/components/SiteShell'
+import { CourseCard } from '@/components/CourseCard'
+import { listPublishedCourses } from '@/server/public-courses'
 
 const featureCards = [
   {
@@ -64,7 +66,10 @@ const deliverySteps = [
   { href: '/resources', number: '04 / OPERATE', icon: 'monitor_heart', title: '运营与持续改进', description: '通过观测、反馈、复盘和标准资产沉淀，持续改善系统质量与业务价值。', link: '工具与资源' },
 ]
 
-export default function HomePage() {
+export const dynamic = 'force-dynamic'
+
+export default async function HomePage() {
+  const courses = await listPublishedCourses(3)
   return (
     <SiteShell>
       <section className="cyber-hero">
@@ -104,6 +109,16 @@ export default function HomePage() {
           </Link>
         ))}
       </section>
+
+      {courses.length ? (
+        <section className="cyber-wrap course-home-showcase">
+          <div className="cyber-section-heading">
+            <div><span className="cyber-label">LEARN WITH FDEHUB</span><h2>精选免费课程</h2><p>从 FDE 基础到生产级 AI 工程，用真实课程积累交付能力。</p></div>
+            <Link href="/academy" className="cyber-more">全部课程 <span className="material-symbols-rounded" aria-hidden="true">arrow_forward</span></Link>
+          </div>
+          <div className="grid three">{courses.map((course) => <CourseCard key={course.id} course={course} />)}</div>
+        </section>
+      ) : null}
 
       <section className="cyber-wrap content-layout-home">
         <div className="featured-main">

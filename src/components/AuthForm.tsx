@@ -4,9 +4,9 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, type FormEvent } from 'react'
 
-type Props = { mode: 'login' | 'register' }
+type Props = { mode: 'login' | 'register'; redirectTo?: string }
 
-export function AuthForm({ mode }: Props) {
+export function AuthForm({ mode, redirectTo = '/dashboard' }: Props) {
   const router = useRouter()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -37,7 +37,7 @@ export function AuthForm({ mode }: Props) {
 
     try {
       const response = await fetch(
-        isRegister ? '/api/v1/members/register' : '/api/members/login',
+        isRegister ? '/api/v1/members/register' : '/api/v1/auth/login',
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -55,7 +55,7 @@ export function AuthForm({ mode }: Props) {
         setMessage(result?.data?.message || '注册请求已提交，请查收验证邮件。')
         formElement.reset()
       } else {
-        router.push('/dashboard')
+        router.push(redirectTo)
       }
     } catch {
       setError(true)

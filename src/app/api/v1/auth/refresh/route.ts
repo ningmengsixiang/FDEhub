@@ -1,10 +1,11 @@
 import { NextRequest } from 'next/server'
 import { apiFailure, apiSuccess } from '@/server/api-response'
+import { clearMemberAuthCookie, getMemberAuthorization, setMemberAuthCookie } from '@/server/member-auth-cookie'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: NextRequest) {
-  const authorization = request.headers.get('authorization')
+  const authorization = getMemberAuthorization(request)
   if (!authorization || !/^JWT\s+\S+$/i.test(authorization)) {
     return apiFailure(request.headers, 401, 'AUTH_REQUIRED', 'A valid member access token is required.')
   }
@@ -19,24 +20,26 @@ export async function POST(request: NextRequest) {
     if (!['http:', 'https:'].includes(parsedOrigin.protocol) || (process.env.NODE_ENV === 'production' && parsedOrigin.protocol !== 'https:')) {
       return apiFailure(request.headers, 503, 'SERVICE_UNAVAILABLE', 'Authentication provider URL is invalid.')
     }
-    const response = await fetch(new URL('/api/members/refresh-token', origin), {
+    const upstreamResponse = await fetch(new URL('/api/members/refresh-token', origin), {
       method: 'POST',
       headers: { Authorization: authorization, 'Content-Type': 'application/json' },
       cache: 'no-store',
     })
 
-    if (!response.ok) {
-      return apiFailure(
+    if (!upstreamResponse.ok) {
+      const expired = upstreamResponse.status === 401 || upstreamResponse.status === 403
+      const failure = apiFailure(
         request.headers,
-        response.status === 401 || response.status === 403 ? 401 : 503,
-        response.status === 401 || response.status === 403 ? 'AUTH_SESSION_EXPIRED' : 'SERVICE_UNAVAILABLE',
-        response.status === 401 || response.status === 403
+        expired ? 401 : 503,
+        expired ? 'AUTH_SESSION_EXPIRED' : 'SERVICE_UNAVAILABLE',
+        expired
           ? 'Session expired. Please sign in again.'
           : 'Unable to refresh the session.',
       )
+      return expired ? clearMemberAuthCookie(failure) : failure
     }
 
-    const result = await response.json() as {
+    const result = await upstreamResponse.json() as {
       refreshedToken?: string
       exp?: number
       user?: { id?: string | number; email?: string; displayName?: string }
@@ -45,7 +48,7 @@ export async function POST(request: NextRequest) {
       return apiFailure(request.headers, 502, 'INTERNAL_ERROR', 'Authentication provider returned an invalid refresh response.')
     }
 
-    return apiSuccess(request.headers, {
+    const apiResponse = apiSuccess(request.headers, {
       accessToken: result.refreshedToken,
       tokenType: 'JWT',
       expiresAt: new Date(result.exp * 1000).toISOString(),
@@ -55,6 +58,8 @@ export async function POST(request: NextRequest) {
         displayName: result.user.displayName,
       },
     })
+    const maxAge = Math.max(0, result.exp - Math.floor(Date.now() / 1000))
+    return setMemberAuthCookie(apiResponse, result.refreshedToken, maxAge)
   } catch (error) {
     console.error('Member token refresh failed', {
       name: error instanceof Error ? error.name : 'UnknownError',

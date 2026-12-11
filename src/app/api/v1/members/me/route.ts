@@ -1,7 +1,7 @@
 import { NextRequest } from 'next/server'
 import { z } from 'zod'
 import { apiFailure, apiSuccess } from '@/server/api-response'
-import { getPayloadClient } from '@/server/get-payload'
+import { getActiveMember } from '@/server/member-session'
 
 export const dynamic = 'force-dynamic'
 
@@ -13,10 +13,7 @@ const profileSchema = z.object({
 }).strict()
 
 async function getMember(request: NextRequest) {
-  const payload = await getPayloadClient()
-  const auth = await payload.auth({ headers: request.headers, canSetHeaders: false })
-  if (!auth.user || auth.user.collection !== 'members' || auth.user.status !== 'active') return null
-  return { payload, user: auth.user }
+  return getActiveMember(request)
 }
 
 export async function GET(request: NextRequest) {

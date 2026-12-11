@@ -1,6 +1,7 @@
-import type { CollectionConfig, Where } from 'payload'
+import type { CollectionConfig } from 'payload'
 import { auditAfterChange } from '../hooks/audit'
 import { canAuthorContent, canReviewContent } from '../access/rbac'
+import { courseAwareMediaReadAccess } from '../access/media-access'
 
 export const Media: CollectionConfig = {
   slug: 'media',
@@ -12,6 +13,9 @@ export const Media: CollectionConfig = {
       'image/png',
       'image/webp',
       'image/avif',
+      'video/mp4',
+      'video/webm',
+      'video/quicktime',
       'application/pdf',
       'text/plain',
       'text/markdown',
@@ -27,20 +31,7 @@ export const Media: CollectionConfig = {
     defaultColumns: ['filename', 'mimeType', 'isPublic', 'uploadedBy', 'updatedAt'],
   },
   access: {
-    read: ({ req }) => {
-      if (canReviewContent(req.user)) return true
-      if (req.user?.collection === 'users') {
-        const ownOrPublic: Where = {
-          or: [
-            { isPublic: { equals: true } },
-            { uploadedBy: { equals: req.user.id } },
-          ],
-        }
-        return ownOrPublic
-      }
-      const publicWhere: Where = { isPublic: { equals: true } }
-      return publicWhere
-    },
+    read: courseAwareMediaReadAccess,
     create: ({ req }) => canAuthorContent(req.user),
     update: ({ req }) => canReviewContent(req.user),
     delete: ({ req }) => canReviewContent(req.user),
