@@ -52,6 +52,14 @@ Base URL：`/api/v1`
 
 需要有效会员 JWT 或 PC Web HttpOnly Cookie。严格按当前会员 ID 查询本人投稿，返回草稿、审核中、需要修改、已发布和未通过记录，以及本人可见的审核意见；接口不会返回其他会员的投稿。
 
+### GET /me/community-posts/{postId}
+
+需要有效会员 JWT 或 PC Web HttpOnly Cookie。仅可读取当前会员自己的草稿或“需要修改”的投稿，返回原始正文文本和本人可见的审核意见。已发布、审核中或其他会员的投稿均返回 RESOURCE_NOT_FOUND。
+
+### PATCH /me/community-posts/{postId}
+
+仅允许当前会员修改本人草稿或“需要修改”的投稿。请求字段为 `postType`、`title`、`topic`、`summary` 和 Lexical `body`。服务端原子性地限定会员 ID 与可编辑状态，保存后将状态改为 `in_review` 并清除旧审核意见；会员不能自行更改作者、审核状态或审核意见。
+
 ## 5. 课时进度
 
 ### GET /courses/{courseId}/lessons/{lessonId}/progress
@@ -96,9 +104,17 @@ Base URL：`/api/v1`
 
 使用相同目标格式记录最近浏览。相同会员和目标只保留一条记录，重复访问更新浏览时间；超出 30 条的旧记录自动清理。
 
+### DELETE /me/recent-views
+
+清空当前会员自己的最近浏览记录，不影响其他会员的记录或收藏。
+
 收藏和浏览仅保存目标 ID 与展示快照，不复制文章正文、课程视频或资源文件。已下线内容、草稿、未授权真实案例不会通过会员个人列表再次暴露。
 
-## 7. 安全与兼容
+### GET /me/inquiries
+
+需要有效会员 JWT 或 PC Web HttpOnly Cookie。只返回通过登录会员会话创建并关联到当前会员 ID 的咨询申请，包含咨询编号、类型、需求描述、会员自己提供的联系方式、状态和提交时间。匿名提交的历史申请不会仅凭邮箱自动关联。接口不返回负责人、内部跟进记录、运营备注或风控字段。
+
+## 8. 安全与兼容
 
 - iOS、Android 使用 `Authorization: JWT <token>`；PC Web 使用 HttpOnly Cookie，由服务端解析为相同 Payload JWT 会话。所有客户端使用同一 API 和相同字段语义。
 - 客户端不得传 memberId、progressPercent、completedAt、isFree 作为可信数据。

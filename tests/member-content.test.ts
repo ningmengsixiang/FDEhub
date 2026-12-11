@@ -88,11 +88,21 @@ describe('member content visibility and routing', () => {
   })
 
   it('does not resolve prototype IDs, external types, or unavailable targets', async () => {
-    const find = vi.fn()
+    const find = vi.fn().mockResolvedValue({ docs: [] })
     const payload = { find } as never
     expect(await resolvePublicMemberContent(payload, 'content', 'prototype-case')).toBeNull()
     expect(await resolvePublicMemberContent(payload, 'users', '12')).toBeNull()
     expect(await resolvePublicMemberContent(payload, 'content', '12')).toBeNull()
-    expect(find).not.toHaveBeenCalled()
+    expect(find).toHaveBeenCalledTimes(1)
+    expect(find).toHaveBeenCalledWith(expect.objectContaining({
+      collection: 'content',
+      where: { and: [
+        { id: { in: [12] } },
+        { _status: { equals: 'published' } },
+        { editorialStatus: { equals: 'published' } },
+        { publishedAt: { less_than_equal: expect.any(String) } },
+      ] },
+      overrideAccess: true,
+    }))
   })
 })

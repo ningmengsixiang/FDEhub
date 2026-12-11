@@ -121,6 +121,42 @@ paths:
         '200': { description: Current member submissions including moderation status and own moderation notes }
         '401': { description: Active member authentication required }
         '503': { description: Submission history unavailable }
+  /me/community-posts/{postId}:
+    get:
+      summary: Read an editable draft or revision-requested post owned by the current member
+      security: [{ PayloadJWT: [] }]
+      parameters:
+        - { name: postId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        '200': { description: Editable post content and the member-visible moderation note }
+        '401': { description: Active member authentication required }
+        '404': { description: Post is not owned by the member or is not editable }
+    patch:
+      summary: Update the current member's draft or revision-requested post and resubmit it for review
+      description: The server enforces author ownership and editable status, sets status to in_review, and clears the previous moderation note.
+      security: [{ PayloadJWT: [] }]
+      parameters:
+        - { name: postId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [postType, title, topic, summary, body]
+              properties:
+                postType: { type: string, enum: [practice, discussion, case, resource] }
+                title: { type: string, minLength: 8, maxLength: 120 }
+                topic: { type: string, minLength: 2, maxLength: 80 }
+                summary: { type: string, minLength: 20, maxLength: 500 }
+                body: { type: object, description: Lexical rich-text document }
+      responses:
+        '200': { description: Post resubmitted with status in_review }
+        '400': { description: Invalid post ID }
+        '401': { description: Active member authentication required }
+        '404': { description: Post is no longer editable or does not belong to the member }
+        '422': { description: Invalid post content }
   /me/bookmarks:
     get:
       summary: List the current member's validated bookmarks
@@ -193,3 +229,20 @@ paths:
         '200': { description: View recorded; existing target entry is updated }
         '401': { description: Active member authentication required }
         '404': { description: Target is not currently public }
+    delete:
+      summary: Clear the current member's recent browsing history
+      security: [{ PayloadJWT: [] }]
+      responses:
+        '200': { description: The current member's recent views have been cleared }
+        '401': { description: Active member authentication required }
+  /me/inquiries:
+    get:
+      summary: List consultation inquiries submitted by the current member
+      description: Only new requests linked to the authenticated member ID are returned. Internal notes, assignees and moderation fields are excluded.
+      security: [{ PayloadJWT: [] }]
+      parameters:
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 30 } }
+      responses:
+        '200': { description: Member-owned consultation inquiry history }
+        '401': { description: Active member authentication required }
+        '503': { description: Inquiry history unavailable }

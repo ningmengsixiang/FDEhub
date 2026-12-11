@@ -4,14 +4,23 @@ import { SiteShell } from '@/components/SiteShell'
 
 export const metadata = { title: '社区投稿｜FDEhub' }
 
-export default function CommunitySubmitPage() {
+type PageProps = { searchParams?: Promise<{ edit?: string }> }
+
+export default async function CommunitySubmitPage({ searchParams }: PageProps) {
+  const query = await searchParams
+  const editId = typeof query?.edit === 'string' && /^[1-9]\d{0,9}$/.test(query.edit)
+    ? query.edit
+    : undefined
+
   return (
     <SiteShell>
       <section className="page-hero"><div className="wrap">
-        <div className="breadcrumbs"><Link href="/">首页</Link><span>/</span><Link href="/community">社区</Link><span>/</span><span>发布内容</span></div>
+        <div className="breadcrumbs"><Link href="/">首页</Link><span>/</span><Link href="/community">社区</Link><span>/</span><span>{editId ? '修改投稿' : '发布内容'}</span></div>
         <p className="eyebrow">COMMUNITY CONTRIBUTION</p>
-        <h1>把你的经验，<br />变成别人可以复用的解决方案。</h1>
-        <p className="lead">分享工程经验、现场问题、案例复盘或工具资源。提交后会进入审核流程，通过审核后才会在社区公开展示。</p>
+        <h1>{editId ? <>根据审核意见，<br />完善你的实践分享。</> : <>把你的经验，<br />变成别人可以复用的解决方案。</>}</h1>
+        <p className="lead">{editId
+          ? '请根据审核意见修改内容。重新提交后会再次进入审核流程，审核通过后才会在社区公开展示。'
+          : '分享工程经验、现场问题、案例复盘或工具资源。提交后会进入审核流程，通过审核后才会在社区公开展示。'}</p>
       </div></section>
       <section className="section"><div className="wrap form-layout community-submit-layout">
         <div>
@@ -24,9 +33,9 @@ export default function CommunitySubmitPage() {
           <Link className="link" href="/community">← 返回社区</Link>
         </div>
         <div className="content-card form-card">
-          <p className="eyebrow">NEW CONTRIBUTION</p>
-          <h2>发布内容</h2>
-          <CommunityPostForm />
+          <p className="eyebrow">{editId ? 'REVISE CONTRIBUTION' : 'NEW CONTRIBUTION'}</p>
+          <h2>{editId ? '修改投稿' : '发布内容'}</h2>
+          <CommunityPostForm editId={editId} />
         </div>
       </div></section>
     </SiteShell>

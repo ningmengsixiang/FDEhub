@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getPayloadClient } from '@/server/get-payload'
+import { getActiveMember } from '@/server/member-session'
 import { checkRateLimit } from '@/server/rate-limit'
 
 export const dynamic = 'force-dynamic'
@@ -127,12 +128,14 @@ export async function POST(request: NextRequest) {
 
   try {
     const payload = await getPayloadClient()
+    const memberSession = await getActiveMember(request).catch(() => null)
     const inquiry = await payload.create({
       collection: 'inquiries',
       draft: false,
       overrideAccess: true, // Trusted server endpoint; input is schema-validated above.
       data: {
         inquiryNo: `FDE-${new Date().getUTCFullYear()}-${randomUUID().slice(0, 8).toUpperCase()}`,
+        ...(memberSession ? { member: memberSession.user.id } : {}),
         serviceType: parsed.data.serviceType,
         description: parsed.data.description,
         contactEmail: parsed.data.contactEmail || undefined,

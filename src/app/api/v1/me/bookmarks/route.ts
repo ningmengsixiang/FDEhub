@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
     const target = await resolvePublicMemberContent(session.payload, parsed.data.targetType, parsed.data.targetId)
     if (!target) return apiFailure(request.headers, 404, 'RESOURCE_NOT_FOUND', 'Only currently published content can be bookmarked.')
 
-    const where = {
+    const where: Where = {
       and: [
         { member: { equals: session.user.id } },
         { targetType: { equals: parsed.data.targetType } },
