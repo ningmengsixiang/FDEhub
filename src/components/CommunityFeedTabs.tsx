@@ -47,7 +47,12 @@ export function CommunityFeedTabs({ initialItems }: Props) {
         const author = post.author && typeof post.author === 'object'
           ? post.author as Record<string, unknown>
           : null
-        const authorId = author?.id ?? (typeof post.author === 'number' || typeof post.author === 'string' ? post.author : undefined)
+        const authorIdValue = author?.id
+        const authorId = typeof authorIdValue === 'number' || typeof authorIdValue === 'string'
+          ? authorIdValue
+          : typeof post.author === 'number' || typeof post.author === 'string'
+            ? post.author
+            : undefined
         return {
           id: post.id as string | number,
           slug: typeof post.slug === 'string' ? post.slug : undefined,
