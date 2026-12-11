@@ -78,11 +78,11 @@ describe('community routes use the shared cookie-aware member session', () => {
     expect(getActiveMember).toHaveBeenCalledWith(request)
     expect(find).toHaveBeenCalledWith(expect.objectContaining({
       collection: 'community-posts',
-      where: { or: [{ status: { equals: 'published' } }, { author: { equals: 7 } }] },
+      where: { and: [{ or: [{ status: { equals: 'published' } }, { author: { equals: 7 } }] }] },
       user: activeUser,
       overrideAccess: false,
     }))
-    expect(result.data[0]).toMatchObject({
+    expect(result.data.items[0]).toMatchObject({
       id: 44,
       status: 'pending',
       moderationNote: 'Please add more detail.',
