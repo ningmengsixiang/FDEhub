@@ -2,51 +2,54 @@
 
 ## 1. 一级导航
 
-1. 首页 Home
-2. 知识中心 Knowledge
-3. 工程实践 Playbooks
-4. 实战案例 Cases
-5. 工具资料 Resources
-6. 专家咨询 Consulting
-7. 社区 Community
+FDEhub 的一级导航固定为四个入口：
 
-右侧全站搜索、登录入口（注册功能未启用时显示“加入订阅”或隐藏登录）。
+1. 首页 Home：平台定位、精选内容、学习入口、社区入口和咨询 CTA。
+2. 社区 Community：社区动态、会员主页、投稿、互动和内容治理。
+3. 工具 Tools：知识内容、免费课程、工程实践、交付案例、工具与资源。
+4. 我的 Me：登录/注册入口、个人资料、我的课程、学习记录、收藏、关注和我的投稿。
+
+全局搜索在所有主页面可用。未登录访客在“我的”入口看到登录与邮箱注册；已登录会员进入个人工作台。咨询合作、关于、隐私政策和使用条款作为内容入口或页脚链接，不占用一级导航。
 
 ## 2. Sitemap
 
-\`\`\`text
+```text
 /
-├── /knowledge
-│   ├── /knowledge/categories/[category]
-│   ├── /knowledge/tags/[tag]
-│   └── /knowledge/[slug]
-├── /playbooks
-│   ├── /playbooks/stages/[stage]
-│   └── /playbooks/[slug]
-├── /cases
-│   ├── /cases/industries/[industry]
-│   └── /cases/[slug]
-├── /resources
-│   ├── /resources/types/[type]
-│   └── /resources/[slug]
-├── /consulting
-│   ├── /consulting/services/[service]
-│   └── /consulting/request
 ├── /community
-│   ├── /community/contribute
-│   └── /community/events (P1)
+│   ├── /community/posts/[postId]
+│   ├── /community/submit
+│   └── /community/members/[memberId]
+├── /academy
+│   ├── /academy/[courseSlug]
+│   └── /academy/[courseSlug]/lessons/[lessonSlug]
+├── /engineering
+│   └── /engineering/[slug]
+├── /delivery
+│   └── /delivery/[slug]
+├── /resources
+│   └── /resources/[slug]
+├── /dashboard
+│   ├── 个人资料
+│   ├── 我的课程与学习记录
+│   ├── 我的收藏与关注
+│   └── 我的社区投稿
+├── /consulting
 ├── /about
+├── /login
+├── /register
+├── /forgot-password
+├── /reset-password
 ├── /privacy
 ├── /terms
-└── /admin (受保护)
-    ├── /admin/content
-    ├── /admin/categories
-    ├── /admin/resources
-    ├── /admin/cases
-    ├── /admin/inquiries
-    ├── /admin/subscribers
-    └── /admin/settings
-\`\`\`
+└── /admin (中文后台，受保护)
+    ├── 内容与资源管理
+    ├── 课程管理
+    ├── 社区投稿与评论审核
+    ├── 社区举报处理
+    ├── 会员管理
+    ├── 咨询工单与跟进记录
+    └── 订阅与系统管理
+```
 
 ## 3. 知识分类体系
 
@@ -66,12 +69,12 @@
 
 | 内容类型 | 主要入口 | 详情页重点 |
 |---|---|---|
-| Article | Knowledge | 观点、解释、教程、来源 |
-| Playbook | Playbooks | 任务步骤、前置条件、验证、风险 |
-| Case Study | Cases | 背景、方案、实施、结果、复盘、授权 |
-| Resource | Resources | 用途、版本、许可证、下载/外链 |
-| Expert Profile | Consulting | 擅长领域、经历、服务范围、声明 |
-| Event | Community（P1） | 时间、形式、报名、回放 |
+| Article | 工具 > 知识内容 | 观点、解释、教程、来源 |
+| Playbook | 工具 > 工程实践 | 任务步骤、前置条件、验证、风险 |
+| Case Study | 工具 > 交付案例 | 背景、方案、实施、结果、复盘、授权 |
+| Resource | 工具 > 工具与资源 | 用途、版本、许可证、下载/外链 |
+| Expert Profile | 社区 / 咨询合作 | 擅长领域、经历、服务范围、声明 |
+| Event | 社区（后续扩展） | 时间、形式、报名、回放 |
 
 ## 5. URL 与 slug 规则
 
