@@ -1,10 +1,14 @@
 import { NextRequest } from 'next/server'
+import { isSameOriginMutation } from '@/server/request-security'
 import { apiFailure, apiSuccess } from '@/server/api-response'
 import { clearMemberAuthCookie, getMemberAuthorization } from '@/server/member-auth-cookie'
 
 export const dynamic = 'force-dynamic'
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginMutation(request)) {
+    return apiFailure(request.headers, 403, 'ORIGIN_NOT_ALLOWED', 'Request origin is not allowed.')
+  }
   const authorization = getMemberAuthorization(request)
   if (!authorization || !/^JWT\s+\S+$/i.test(authorization)) {
     return apiFailure(request.headers, 401, 'AUTH_REQUIRED', 'A valid member access token is required.')

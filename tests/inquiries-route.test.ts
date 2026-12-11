@@ -24,9 +24,13 @@ const body = {
   consent: true,
   website: '',
 }
-const request = (data: unknown) => new NextRequest('http://localhost/api/v1/inquiries', {
+const request = (data: unknown, fetchSite?: string) => new NextRequest('http://localhost/api/v1/inquiries', {
   method: 'POST',
-  headers: { 'content-type': 'application/json', origin: 'http://localhost' },
+  headers: {
+    'content-type': 'application/json',
+    origin: 'http://localhost',
+    ...(fetchSite ? { 'sec-fetch-site': fetchSite } : {}),
+  },
   body: JSON.stringify(data),
 })
 
@@ -36,6 +40,15 @@ describe('POST inquiry membership linking', () => {
     getActiveMember.mockReset()
     checkRateLimit.mockReset()
     checkRateLimit.mockReturnValue({ allowed: true, remaining: 4, resetAt: Date.now() + 60_000 })
+  })
+
+  it('rejects cross-site browser submissions before applying business logic', async () => {
+    const response = await POST(request(body, 'cross-site'))
+
+    expect(response.status).toBe(403)
+    expect(checkRateLimit).not.toHaveBeenCalled()
+    expect(getPayloadClient).not.toHaveBeenCalled()
+    expect(getActiveMember).not.toHaveBeenCalled()
   })
 
   it('links a consultation submitted during an active member session', async () => {

@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server'
+import { isSameOriginMutation } from '@/server/request-security'
 import { z } from 'zod'
 import { apiFailure, apiSuccess } from '@/server/api-response'
 import { getPayloadClient } from '@/server/get-payload'
@@ -21,6 +22,9 @@ function getClientIP(request: NextRequest): string {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginMutation(request)) {
+    return apiFailure(request.headers, 403, 'ORIGIN_NOT_ALLOWED', 'Request origin is not allowed.')
+  }
   if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) {
     return apiFailure(request.headers, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json.')
   }

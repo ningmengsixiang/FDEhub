@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { getPayloadClient } from '@/server/get-payload'
 import { getActiveMember } from '@/server/member-session'
 import { checkRateLimit } from '@/server/rate-limit'
+import { isSameOriginMutation } from '@/server/request-security'
 
 export const dynamic = 'force-dynamic'
 
@@ -30,22 +31,8 @@ const inquirySchema = z
     { message: 'At least one contact method is required.', path: ['contactEmail'] },
   )
 
-function sameOrigin(request: NextRequest): boolean {
-  const origin = request.headers.get('origin')
-  if (!origin) return true
-  try {
-    const originHost = new URL(origin).host
-    const configuredHost = new URL(
-      process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin,
-    ).host
-    return originHost === request.nextUrl.host || originHost === configuredHost
-  } catch {
-    return false
-  }
-}
-
 export async function POST(request: NextRequest) {
-  if (!sameOrigin(request)) {
+  if (!isSameOriginMutation(request)) {
     return NextResponse.json(
       { error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } },
       { status: 403 },
