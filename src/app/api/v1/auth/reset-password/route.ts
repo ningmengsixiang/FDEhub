@@ -86,6 +86,7 @@ export async function POST(request: NextRequest) {
     const payload = await getPayloadClient()
     const result = await payload.resetPassword({
       collection: 'members',
+      overrideAccess: true,
       data: {
         token: parsed.data.token,
         password: parsed.data.password,
