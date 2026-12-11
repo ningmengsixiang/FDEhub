@@ -45,7 +45,10 @@ export async function POST(request: NextRequest) {
   const ip = request.headers.get('x-real-ip') ||
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     'unknown-client'
-  const rate = checkRateLimit('member-register:' + ip, 3, 60_000)
+  const rate = await checkRateLimit('member-register:' + ip, 3, 60_000)
+  if (rate.unavailable) {
+    return apiFailure(request.headers, 503, 'RATE_LIMIT_UNAVAILABLE', 'Registration is temporarily unavailable.')
+  }
   if (!rate.allowed) {
     return apiFailure(
       request.headers,
