@@ -84,6 +84,7 @@ export async function GET(request: NextRequest) {
 
       const clauses: Where[] = [
         { status: { equals: 'published' } },
+        { publishedAt: { less_than_equal: new Date().toISOString() } },
         { author: { in: activeIDs } },
       ]
       if (query) {
@@ -93,10 +94,22 @@ export async function GET(request: NextRequest) {
       }
       where = { and: clauses }
     } else {
+      const publiclyVisiblePost: Where = {
+        and: [
+          { status: { equals: 'published' } },
+          { publishedAt: { less_than_equal: new Date().toISOString() } },
+        ],
+      }
+      const ownUnpublishedPost: Where | null = session
+        ? {
+            and: [
+              { author: { equals: session.user.id } },
+              { status: { in: ['draft', 'in_review', 'revision_requested', 'rejected'] } },
+            ],
+          }
+        : null
       const clauses: Where[] = [
-        session
-          ? { or: [{ status: { equals: 'published' } }, { author: { equals: session.user.id } }] }
-          : { status: { equals: 'published' } },
+        { or: ownUnpublishedPost ? [publiclyVisiblePost, ownUnpublishedPost] : [publiclyVisiblePost] },
       ]
       if (query) {
         clauses.push({

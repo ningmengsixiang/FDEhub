@@ -38,7 +38,10 @@ describe('public community listing author fields', () => {
     expect(items[0]).not.toHaveProperty('authorEmail')
     expect(find).toHaveBeenCalledWith(expect.objectContaining({
       collection: 'community-posts',
-      where: { and: [{ status: { equals: 'published' } }] },
+      where: { and: [
+        { status: { equals: 'published' } },
+        { publishedAt: { less_than_equal: expect.any(String) } },
+      ] },
       depth: 1,
       overrideAccess: false,
     }))

@@ -119,6 +119,16 @@ paths:
         '422': { description: Community contribution validation failed }
         '429': { description: Member rate limit exceeded }
         '503': { description: Community service unavailable, including shared rate limiter failures }
+  /community/posts/{postId}:
+    parameters:
+      - { name: postId, in: path, required: true, schema: { type: string, minLength: 1, maxLength: 160 } }
+    get:
+      summary: Read a published community post by ID or slug, or the current member own unpublished post
+      responses:
+        '200': { description: Post body and safe author fields; own unpublished posts are visible only to their author and include moderation notes }
+        '400': { description: Invalid post reference }
+        '404': { description: Post is not publicly visible or owned by the current member }
+        '503': { description: Community service unavailable }
   /community/posts/{postId}/like:
     parameters:
       - { name: postId, in: path, required: true, schema: { type: integer, minimum: 1 } }

@@ -10,9 +10,11 @@
 - 作者关注：支持关注/取消关注、关注数、粉丝数以及个人关注/粉丝名单。
 - 公开会员主页：展示公开职业资料和已发布投稿，并提供关注入口。
 - 关注动态流：登录会员可按关注作者查看最新公开投稿，并支持分页与关键词筛选。
+- 帖子详情 API：按帖子 ID 或 slug 返回正文与安全作者资料；公开内容需达到发布时间，本人可查看自己的未发布投稿与审核意见。
 - 详情页互动区：点赞、评论、举报，适配日夜主题与移动端。
 
 ## 接口
+- GET /api/v1/community/posts/{postId}（详情，支持 ID 或 slug）
 - GET/POST/DELETE /api/v1/community/posts/{postId}/like
 - GET/POST /api/v1/community/posts/{postId}/comments
 - DELETE /api/v1/community/comments/{commentId}

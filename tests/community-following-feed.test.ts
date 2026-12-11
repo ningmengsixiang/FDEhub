@@ -70,6 +70,7 @@ describe('community following feed', () => {
       collection: 'community-posts',
       where: { and: [
         { status: { equals: 'published' } },
+        { publishedAt: { less_than_equal: expect.any(String) } },
         { author: { in: [12, 13] } },
         { or: [
           { title: { like: 'agent' } },

@@ -35,7 +35,10 @@ export async function listPublicItems(
 ): Promise<PublicListingItem[]> {
   const payload = await getPayloadClient()
   const clauses: Where[] = collection === 'community-posts'
-    ? [{ status: { equals: 'published' } }]
+    ? [
+        { status: { equals: 'published' } },
+        { publishedAt: { less_than_equal: new Date().toISOString() } },
+      ]
     : [
         { _status: { equals: 'published' } },
         { editorialStatus: { equals: 'published' } },
