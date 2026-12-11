@@ -155,7 +155,13 @@ export async function PATCH(request: NextRequest, context: RouteContext) {
     }, { status: 422 })
   }
 
-  const rate = checkRateLimit('community-post-edit:' + String(session.user.id), 10, 60 * 60 * 1000)
+  const rate = await checkRateLimit('community-post-edit:' + String(session.user.id), 10, 60 * 60 * 1000)
+  if (rate.unavailable) {
+    return NextResponse.json(
+      { error: { code: 'RATE_LIMIT_UNAVAILABLE', message: 'Post submission is temporarily unavailable.' } },
+      { status: 503 },
+    )
+  }
   if (!rate.allowed) {
     return NextResponse.json(
       { error: { code: 'RATE_LIMITED', message: 'Please wait before resubmitting this contribution.' } },
