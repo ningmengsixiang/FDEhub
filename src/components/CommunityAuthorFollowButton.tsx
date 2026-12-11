@@ -82,7 +82,7 @@ export function CommunityAuthorFollowButton({
     <div className="community-author-follow">
       <div className="community-author-avatar">{displayName.slice(0, 1).toUpperCase()}</div>
       <div className="community-author-copy">
-        <strong>{displayName}</strong>
+        <strong><Link href={`/community/members/${encodeURIComponent(memberId)}`}>{displayName}</Link></strong>
         {jobTitle ? <span>{jobTitle}</span> : null}
         <small>{followerCount} 位粉丝 · 关注 {followingCount} 人</small>
       </div>

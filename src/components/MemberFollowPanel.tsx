@@ -75,7 +75,7 @@ export function MemberFollowPanel() {
             <article className="member-follow-card" key={member.id}>
               <div className="member-follow-avatar">{(member.displayName || 'F').slice(0, 1).toUpperCase()}</div>
               <div className="member-follow-copy">
-                <strong>{member.displayName}</strong>
+                <strong><Link href={`/community/members/${encodeURIComponent(String(member.id))}`}>{member.displayName}</Link></strong>
                 {member.jobTitle ? <span>{member.jobTitle}</span> : null}
                 {member.bio ? <p>{member.bio}</p> : null}
               </div>

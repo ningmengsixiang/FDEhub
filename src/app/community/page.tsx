@@ -51,6 +51,11 @@ export default async function CommunityPage() {
               <div className="community-post-meta"><span className="pill orange">{item.topic || 'COMMUNITY'}</span><time>{item.publishedAt ? new Date(item.publishedAt).toLocaleDateString('zh-CN') : ''}</time></div>
               <h3><Link href={`/community/${encodeURIComponent(item.slug || String(item.id))}`}>{item.title}</Link></h3>
               <p>{item.summary || ''}</p>
+              {item.authorId && /^[1-9]\d{0,9}$/.test(String(item.authorId)) ? (
+                <Link className="community-post-author-link" href={`/community/members/${encodeURIComponent(String(item.authorId))}`}>
+                  作者：{item.authorName || '查看会员主页'} ↗
+                </Link>
+              ) : null}
               <Link className="detail-link link" href={`/community/${encodeURIComponent(item.slug || String(item.id))}`}>阅读内容 ↗</Link>
             </article>
           )) : <div className="empty-state">社区正在积累第一批公开内容。欢迎注册会员并分享你的工程经验。</div>}
