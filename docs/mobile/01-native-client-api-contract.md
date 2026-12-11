@@ -70,7 +70,7 @@ Authorization: JWT <accessToken>
 | 课程 | `GET /api/v1/courses`、`GET /api/v1/courses/{courseId}` | 课程目录与详情 |
 | 课程 | `POST /api/v1/courses/{courseId}/enroll` | 免费报名 |
 | 课程 | `GET /api/v1/me/courses` | 我的课程 |
-| 学习 | `POST /api/v1/courses/{courseId}/lessons/{lessonId}/progress` | 学习进度 |
+| 学习 | `GET/PUT /api/v1/courses/{courseId}/lessons/{lessonId}/progress` | 查询与更新视频学习进度（PUT） |
 | 学习 | `POST /api/v1/courses/{courseId}/lessons/{lessonId}/complete` | 标记课时完成 |
 | 社区 | `GET/POST /api/v1/community/posts` | 动态列表、投稿 |
 | 社区 | `GET/POST/DELETE /api/v1/community/posts/{postId}/like` | 点赞状态 |
@@ -89,7 +89,7 @@ Authorization: JWT <accessToken>
 - 支持视频、图文和外部课程链接三种课时类型。
 - 会员报名后可跨设备同步课时进度和完成状态。
 - 网络重试时，报名、进度与完成操作必须幂等，避免重复数据。
-- 视频播放进度应节流上传；在退出页面、切换课时和应用进入后台时提交最后有效进度。
+- 视频播放进度通过 `PUT /api/v1/courses/{courseId}/lessons/{lessonId}/progress` 节流上传；通过 GET 读取上次进度，在退出页面、切换课时和应用进入后台时提交最后有效进度。
 - 外部课程链接须清晰提示即将离开 FDEhub，不得伪装为站内播放器。
 
 ## 5. 社区与内容安全规则
