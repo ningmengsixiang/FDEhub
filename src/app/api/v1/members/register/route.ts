@@ -1,5 +1,6 @@
-import { NextRequest, NextResponse } from 'next/server'
+import { NextRequest } from 'next/server'
 import { z } from 'zod'
+import { apiFailure, apiSuccess } from '@/server/api-response'
 import { getPayloadClient } from '@/server/get-payload'
 import { checkRateLimit } from '@/server/rate-limit'
 
@@ -17,7 +18,7 @@ const registrationSchema = z.object({
     .optional(),
   acceptedTerms: z.literal(true),
   website: z.string().max(2000).optional(),
-})
+}).strict()
 
 export async function POST(request: NextRequest) {
   const origin = request.headers.get('origin')
@@ -26,31 +27,19 @@ export async function POST(request: NextRequest) {
       const originHost = new URL(origin).host
       const allowedHost = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin).host
       if (originHost !== request.nextUrl.host && originHost !== allowedHost) {
-        return NextResponse.json(
-          { error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } },
-          { status: 403 },
-        )
+        return apiFailure(request.headers, 403, 'ORIGIN_NOT_ALLOWED', 'Request origin is not allowed.')
       }
     } catch {
-      return NextResponse.json(
-        { error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } },
-        { status: 403 },
-      )
+      return apiFailure(request.headers, 403, 'ORIGIN_NOT_ALLOWED', 'Request origin is not allowed.')
     }
   }
 
-  if (!request.headers.get('content-type')?.includes('application/json')) {
-    return NextResponse.json(
-      { error: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Content-Type must be application/json.' } },
-      { status: 415 },
-    )
+  if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) {
+    return apiFailure(request.headers, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json.')
   }
 
   if (!process.env.SMTP_HOST) {
-    return NextResponse.json(
-      { error: { code: 'EMAIL_NOT_CONFIGURED', message: 'Email verification is not configured yet.' } },
-      { status: 503 },
-    )
+    return apiFailure(request.headers, 503, 'SERVICE_UNAVAILABLE', 'Email verification is not configured.')
   }
 
   const ip = request.headers.get('x-real-ip') ||
@@ -58,48 +47,43 @@ export async function POST(request: NextRequest) {
     'unknown-client'
   const rate = checkRateLimit('member-register:' + ip, 3, 60_000)
   if (!rate.allowed) {
-    return NextResponse.json(
-      { error: { code: 'RATE_LIMITED', message: 'Please try again later.' } },
-      { status: 429, headers: { 'Retry-After': String(Math.ceil((rate.resetAt - Date.now()) / 1000)) } },
+    return apiFailure(
+      request.headers,
+      429,
+      'AUTH_RATE_LIMITED',
+      'Please try again later.',
+      undefined,
+      { 'Retry-After': String(Math.ceil((rate.resetAt - Date.now()) / 1000)) },
     )
   }
 
-  const contentLength = Number(request.headers.get('content-length') || 0)
-  if (Number.isFinite(contentLength) && contentLength > 12_000) {
-    return NextResponse.json(
-      { error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large.' } },
-      { status: 413 },
-    )
-  }
   let body: unknown
   try {
     const rawBody = await request.text()
     if (rawBody.length > 12_000) {
-      return NextResponse.json(
-        { error: { code: 'PAYLOAD_TOO_LARGE', message: 'Request body is too large.' } },
-        { status: 413 },
-      )
+      return apiFailure(request.headers, 413, 'PAYLOAD_TOO_LARGE', 'Request body is too large.')
     }
     body = JSON.parse(rawBody)
   } catch {
-    return NextResponse.json(
-      { error: { code: 'INVALID_JSON', message: 'Request body must be valid JSON.' } },
-      { status: 400 },
-    )
+    return apiFailure(request.headers, 400, 'INVALID_JSON', 'Request body must be valid JSON.')
   }
 
   const parsed = registrationSchema.safeParse(body)
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: { code: 'VALIDATION_ERROR', message: 'Please review the required fields.', fields: parsed.error.flatten().fieldErrors } },
-      { status: 422 },
+    return apiFailure(
+      request.headers,
+      422,
+      'VALIDATION_ERROR',
+      'Please review the required fields.',
+      parsed.error.flatten().fieldErrors,
     )
   }
 
   if (parsed.data.website) {
-    return NextResponse.json(
-      { data: { accepted: true, message: 'If this address can be registered, a verification email will be sent.' } },
-      { status: 202 },
+    return apiSuccess(
+      request.headers,
+      { accepted: true, message: 'If this address can be registered, a verification email will be sent.' },
+      202,
     )
   }
 
@@ -108,7 +92,7 @@ export async function POST(request: NextRequest) {
     try {
       await payload.create({
         collection: 'members',
-        overrideAccess: true, // Only after server-side schema validation and consent check.
+        overrideAccess: true,
         data: {
           email: parsed.data.email,
           password: parsed.data.password,
@@ -119,32 +103,30 @@ export async function POST(request: NextRequest) {
         },
       })
     } catch (error) {
-      // Avoid exposing whether the email already exists.
       if (
         error &&
         typeof error === 'object' &&
         'status' in error &&
         (error.status === 409 || error.status === 400)
       ) {
-        return NextResponse.json(
-          { data: { accepted: true, message: 'If this address can be registered, a verification email will be sent.' } },
-          { status: 202 },
+        return apiSuccess(
+          request.headers,
+          { accepted: true, message: 'If this address can be registered, a verification email will be sent.' },
+          202,
         )
       }
       throw error
     }
 
-    return NextResponse.json(
-      { data: { accepted: true, message: 'A verification email has been sent if the address is eligible.' } },
-      { status: 202 },
+    return apiSuccess(
+      request.headers,
+      { accepted: true, message: 'A verification email has been sent if the address is eligible.' },
+      202,
     )
   } catch (error) {
     console.error('Member registration failed', {
       name: error instanceof Error ? error.name : 'UnknownError',
     })
-    return NextResponse.json(
-      { error: { code: 'REGISTRATION_UNAVAILABLE', message: 'Registration is temporarily unavailable.' } },
-      { status: 503 },
-    )
+    return apiFailure(request.headers, 503, 'SERVICE_UNAVAILABLE', 'Registration is temporarily unavailable.')
   }
 }
