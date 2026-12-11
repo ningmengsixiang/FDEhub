@@ -167,3 +167,29 @@ export async function POST(request: NextRequest) {
     return apiFailure(request.headers, 503, 'SERVICE_UNAVAILABLE', 'Unable to record this visit.')
   }
 }
+
+
+export async function DELETE(request: NextRequest) {
+  const session = await getActiveMember(request).catch(() => null)
+  if (!session) return apiFailure(request.headers, 401, 'AUTH_REQUIRED', 'Sign in with an active member account.')
+
+  try {
+    const existing = await session.payload.find({
+      collection: 'member-recent-views',
+      where: { member: { equals: session.user.id } },
+      page: 1,
+      limit: 30,
+      depth: 0,
+      overrideAccess: true,
+    })
+    await Promise.all(existing.docs.map((item) => session.payload.delete({
+      collection: 'member-recent-views',
+      id: item.id,
+      overrideAccess: true,
+    })))
+    return apiSuccess(request.headers, { deleted: existing.docs.length })
+  } catch (error) {
+    console.error('Member recent views clear failed', { name: error instanceof Error ? error.name : 'UnknownError' })
+    return apiFailure(request.headers, 503, 'SERVICE_UNAVAILABLE', 'Unable to clear recent browsing history.')
+  }
+}

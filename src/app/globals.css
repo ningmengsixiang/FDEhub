@@ -370,3 +370,16 @@
 :root[data-theme="light"] .member-inquiry-card > p { color:#716B72; }
 :root[data-theme="light"] .member-inquiry-meta { color:#858089; }
 :root[data-theme="light"] .inquiry-status-closed { color:#6D6870; border-color:#DDD6CE; background:#F6F1EA; }
+
+.member-library-heading-actions,.member-library-actions { display:flex; align-items:center; gap:10px; }
+.member-library-heading-actions { justify-content:flex-end; flex-wrap:wrap; }
+.member-library-remove,.member-library-clear { padding:5px 8px; border:1px solid #4A4036; border-radius:7px; color:#D0AF86; background:transparent; font:inherit; font-size:9px; cursor:pointer; white-space:nowrap; }
+.member-library-remove:hover:not(:disabled),.member-library-clear:hover:not(:disabled) { border-color:#D98D35; color:#FFC16C; }
+.member-library-remove:disabled,.member-library-clear:disabled { opacity:.45; cursor:not-allowed; }
+.member-library-message { margin:0; color:#E9B36D; font-size:10px; }
+:root[data-theme="light"] .member-library-remove,:root[data-theme="light"] .member-library-clear { border-color:#DDCDB9; color:#80501C; }
+:root[data-theme="light"] .member-library-remove:hover:not(:disabled),:root[data-theme="light"] .member-library-clear:hover:not(:disabled) { border-color:#D77A14; color:#8A4B05; }
+@media (max-width: 600px) {
+  .member-library-actions { align-items:flex-end; flex-direction:column; }
+  .member-library-heading-actions { width:100%; }
+}
