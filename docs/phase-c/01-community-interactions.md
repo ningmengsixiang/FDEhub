@@ -75,3 +75,4 @@ POST /api/v1/community/reports：需要有效会员会话、同源 JSON 请求�
 - 缺少 `Origin` 的非浏览器 API 客户端仍可使用现有认证机制；浏览器端写请求必须正常发送来源头。带 JSON 请求体的接口必须使用 `Content-Type: application/json`。
 - 上述检查已用于社区投稿、评论、评论撤回、点赞、关注、举报、本人投稿编辑、会员资料、免费课程报名、课程完成/进度、收藏和最近浏览等写接口；也已用于登录、退出、令牌刷新、邮箱验证、会员注册、企业咨询、邮件订阅申请/确认/取消等公开或认证写接口。
 - 管理后台线索状态修改和内部备注新增同样执行来源校验，并强制 JSON Content-Type。管理接口仍需通过 Payload 管理员身份与角色校验；来源校验不替代权限校验。
+- Payload 自带的 `/api/*` REST/认证 API 也启用 `csrf` 与 `cors` 白名单；默认只允许 `NEXT_PUBLIC_SITE_URL`，需要独立前端域名时，必须通过 `PAYLOAD_CSRF_ORIGINS` 逐个列出绝对 HTTP(S) Origin。跨站浏览器请求只有在 Origin 被显式列入可信列表时才允许，不配置通配符。

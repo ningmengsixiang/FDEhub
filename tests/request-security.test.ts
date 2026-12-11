@@ -3,10 +3,13 @@ import { NextRequest } from 'next/server'
 import { isSameOriginMutation } from '@/server/request-security'
 
 const originalSiteUrl = process.env.NEXT_PUBLIC_SITE_URL
+const originalTrustedOrigins = process.env.PAYLOAD_CSRF_ORIGINS
 
 afterEach(() => {
   if (originalSiteUrl === undefined) delete process.env.NEXT_PUBLIC_SITE_URL
   else process.env.NEXT_PUBLIC_SITE_URL = originalSiteUrl
+  if (originalTrustedOrigins === undefined) delete process.env.PAYLOAD_CSRF_ORIGINS
+  else process.env.PAYLOAD_CSRF_ORIGINS = originalTrustedOrigins
 })
 
 describe('isSameOriginMutation', () => {
@@ -17,7 +20,7 @@ describe('isSameOriginMutation', () => {
     expect(isSameOriginMutation(request)).toBe(true)
   })
 
-  it('rejects a cross-site Fetch Metadata request', () => {
+  it('rejects an untrusted cross-site Fetch Metadata request', () => {
     const request = new NextRequest('https://fdehub.example/api/v1/community/posts', {
       headers: {
         origin: 'https://fdehub.example',
@@ -25,6 +28,17 @@ describe('isSameOriginMutation', () => {
       },
     })
     expect(isSameOriginMutation(request)).toBe(false)
+  })
+
+  it('allows an explicitly trusted cross-site origin', () => {
+    process.env.PAYLOAD_CSRF_ORIGINS = 'https://trusted-frontend.example'
+    const request = new NextRequest('https://fdehub.example/api/v1/community/posts', {
+      headers: {
+        origin: 'https://trusted-frontend.example',
+        'sec-fetch-site': 'cross-site',
+      },
+    })
+    expect(isSameOriginMutation(request)).toBe(true)
   })
 
   it('rejects an origin with a different scheme or port', () => {
@@ -52,5 +66,12 @@ describe('isSameOriginMutation', () => {
   it('keeps supporting non-browser API clients without Origin', () => {
     const request = new NextRequest('https://fdehub.example/api/v1/community/posts')
     expect(isSameOriginMutation(request)).toBe(true)
+  })
+
+  it('rejects cross-site requests when Origin is missing', () => {
+    const request = new NextRequest('https://fdehub.example/api/v1/community/posts', {
+      headers: { 'sec-fetch-site': 'cross-site' },
+    })
+    expect(isSameOriginMutation(request)).toBe(false)
   })
 })

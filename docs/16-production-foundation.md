@@ -135,6 +135,7 @@ Next.js 16 默认使用 Turbopack；当前 Payload config alias 由 `next.config
 | PAYLOAD_SECRET | CMS 会话与认证加密 | 所有部署必需，至少 32 字符 |
 | DATABASE_URL | PostgreSQL 连接 | 所有部署必需 |
 | NEXT_PUBLIC_SITE_URL | 站点基准 URL | 所有部署必需 |
+| PAYLOAD_CSRF_ORIGINS | Payload/CORS/CSRF 额外可信 Origin，逗号分隔 | 默认留空，仅在确有跨域前端时配置；不允许通配符 |
 | SMTP_HOST / SMTP_PORT | 事务邮件 | 启用会员验证/邮件通知时必需 |
 | EMAIL_FROM_ADDRESS | 发件地址 | 配置 SMTP 时必需 |
 | INQUIRY_NOTIFICATION_EMAIL | 咨询通知接收人 | 需要邮件告警时配置 |
@@ -145,7 +146,7 @@ Next.js 16 默认使用 Turbopack；当前 Payload config alias 由 `next.config
 
 ## 8. 安全边界与待补齐
 
-当前已包含服务端 Zod 校验、公开内容状态过滤、会员/后台身份分离、角色权限、Upstash Redis 原子限流、fail-closed 降级、统一 Same-Origin/Fetch Metadata 写请求校验、蜜罐字段、敏感工单限制、审核门禁和脱敏审计日志。
+当前已包含服务端 Zod 校验、公开内容状态过滤、会员/后台身份分离、角色权限、Upstash Redis 原子限流、fail-closed 降级、统一 Same-Origin/Fetch Metadata 写请求校验，以及 Payload 自带 REST/API 的 CSRF 与 CORS Origin 白名单（默认仅站点自身；额外域名必须通过 `PAYLOAD_CSRF_ORIGINS` 显式配置，不使用通配符）、蜜罐字段、敏感工单限制、审核门禁和脱敏审计日志。
 
 上线前还必须补齐或验证：
 

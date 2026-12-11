@@ -103,7 +103,7 @@ python3 -m http.server 4173 --directory prototype
 3. 根目录应用已提交 `package-lock.json`；CI 和 Docker 构建均使用 `npm ci`，依赖变更必须同步更新锁文件并通过审计。Next 16 项目当前通过 `--webpack` 使用 Payload 配置 alias，相关脚本已统一。
 4. 生产 CMS 认证与会员认证采用不同 collection，角色和资源访问范围由服务端控制。
 5. 不得将模拟案例伪装为真实客户案例。任何正式案例须标记授权、脱敏与来源。
-6. 生产限流已接入 Upstash Redis REST，缺少配置或 Redis 不可用时写接口失败关闭；上线前仍须配置 Upstash 凭证、生产 SMTP/S3、自动化文件扫描、隐私/投稿协议、备份恢复和安全审计。
+6. 生产限流已接入 Upstash Redis REST，缺少配置或 Redis 不可用时写接口失败关闭；Payload 内置 API 同样启用明确的 CSRF/CORS 来源白名单。上线前仍须配置 Upstash 凭证、生产 SMTP/S3、自动化文件扫描、隐私/投稿协议、备份恢复和安全审计。
 7. 初始 PostgreSQL schema migration 位于 `src/migrations/`；CI 在构建前执行 `npm run payload:migrate`。后续 Collection 字段变化需通过 `npm run payload:migrate:create` 生成新迁移并提交。
 
 ## 官方参考

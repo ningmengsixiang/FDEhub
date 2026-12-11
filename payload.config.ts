@@ -6,6 +6,7 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import { s3Storage } from '@payloadcms/storage-s3'
 import { buildConfig } from 'payload'
 import { zh } from '@payloadcms/translations/languages/zh'
+import { getPayloadTrustedOrigins } from './src/server/payload-origins'
 
 import { Users } from './src/collections/Users'
 import { Members } from './src/collections/Members'
@@ -42,13 +43,18 @@ if (isProduction && (!payloadSecret || payloadSecret.length < 32)) {
   throw new Error('PAYLOAD_SECRET must be set to at least 32 characters in production.')
 }
 
+const serverURL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+const trustedOrigins = getPayloadTrustedOrigins(serverURL, process.env.PAYLOAD_CSRF_ORIGINS)
+
 const smtpHost = process.env.SMTP_HOST
 const s3Bucket = process.env.S3_BUCKET
 const s3Endpoint = process.env.S3_ENDPOINT
 
 export default buildConfig({
   secret: payloadSecret || 'local-development-only-secret-change-before-deploy-00000000',
-  serverURL: process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000',
+  serverURL,
+  cors: trustedOrigins,
+  csrf: trustedOrigins,
   i18n: {
     fallbackLanguage: 'zh',
     supportedLanguages: { zh },
