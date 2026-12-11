@@ -117,7 +117,7 @@ npm run dev
 
 ~~~bash
 docker compose up -d postgres mailpit
-npm install
+npm ci
 npm run payload:migrate
 # Docker BuildKit 会通过 secret mount 在构建阶段临时提供 PAYLOAD_SECRET；Compose 同时将密钥注入运行容器。请先在 .env 中设置至少 32 字符的随机值。
 # 生产模式还必须配置 Upstash Redis REST 变量，否则受限写接口会按 fail-closed 返回 503。
@@ -151,7 +151,7 @@ Next.js 16 默认使用 Turbopack；当前 Payload config alias 由 `next.config
 上线前还必须补齐或验证：
 
 1. 生产限流代码已接入 Upstash Redis REST 原子计数；上线前必须配置 `UPSTASH_REDIS_REST_URL` 和 `UPSTASH_REDIS_REST_TOKEN`，并验证 Redis 故障时接口按预期返回 503。开发/测试环境在未配置 Redis 时才使用进程内 Map。
-2. 上传接入病毒扫描/内容安全服务；目前 scanStatus 是审核状态字段，不是自动杀毒程序。
+2. 上传接入病毒扫描/内容安全服务；目前 scanStatus 是人工审核状态字段，不是自动杀毒程序。非审核角色只能读取 scanStatus=clean 的媒体，且公开媒体必须同时具备 clean 状态和安全审核时间；待扫描文件仅审核人员可读取。
 3. 增加隐私政策、用户条款、投稿协议、版权许可与数据保留策略。
 4. 对咨询附件实施独立私有存储、格式/MIME 校验和访问审计。
 5. 完成邮件发送域名 SPF/DKIM/DMARC、退订令牌流程与投递告警。
@@ -170,5 +170,5 @@ Next.js 16 默认使用 Turbopack；当前 Payload config alias 由 `next.config
 - 作者只能操作自己的草稿；不可自行发布或篡改审核字段。
 - 公开内容必须通过发布状态过滤；草稿请求不能泄露存在性。
 - 真实客户案例授权与脱敏未通过时不可被公开 API 查询。
-- 资源文件必须满足许可、安全扫描与公开策略。
+- 资源文件必须满足许可、安全扫描与公开策略；未扫描媒体不得对普通作者、会员或匿名访客开放，公开媒体必须通过 clean 状态与安全审核时间门禁。
 - 生产配置不得使用仓库中的本地密钥、数据库密码或 Mailpit。

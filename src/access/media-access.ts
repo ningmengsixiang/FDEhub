@@ -19,10 +19,21 @@ export const courseAwareMediaReadAccess: Access = async ({ req }): Promise<boole
   if (canReviewContent(req.user)) return true
 
   if (req.user?.collection === 'users') {
+    const cleanMedia: Where = { scanStatus: { equals: 'clean' } }
     return {
       or: [
-        { isPublic: { equals: true } },
-        { uploadedBy: { equals: req.user.id } },
+        {
+          and: [
+            { isPublic: { equals: true } },
+            cleanMedia,
+          ],
+        },
+        {
+          and: [
+            { uploadedBy: { equals: req.user.id } },
+            cleanMedia,
+          ],
+        },
       ],
     }
   }
