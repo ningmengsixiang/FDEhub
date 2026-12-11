@@ -12,7 +12,7 @@ components:
       type: apiKey
       in: header
       name: Authorization
-      description: Payload format JWT token; PC Web may use the configured HttpOnly session cookie.
+      description: Payload JWT bearer token or the configured HttpOnly session cookie.
   schemas:
     ApiError:
       type: object
@@ -118,8 +118,7 @@ paths:
         '415': { description: Content-Type must be application/json }
         '422': { description: Community contribution validation failed }
         '429': { description: Member rate limit exceeded }
-        '503': { description: Community service or shared rate limiter unavailable }
-        '503': { description: Community service unavailable }
+        '503': { description: Community service unavailable, including shared rate limiter failures }
   /community/posts/{postId}/like:
     parameters:
       - { name: postId, in: path, required: true, schema: { type: integer, minimum: 1 } }
@@ -135,8 +134,11 @@ paths:
       security: [{ PayloadJWT: [] }]
       responses:
         '200': { description: Like created or existing like returned idempotently }
+        '400': { description: Invalid post ID }
         '401': { description: Active member authentication required }
+        '403': { description: Cross-origin write rejected }
         '404': { description: Published post not found }
+        '415': { description: Content-Type must be application/json }
         '429': { description: Member rate limit exceeded }
         '503': { description: Community service or shared rate limiter unavailable }
     delete:
@@ -144,7 +146,10 @@ paths:
       security: [{ PayloadJWT: [] }]
       responses:
         '200': { description: Like removed or did not exist }
+        '400': { description: Invalid post ID }
         '401': { description: Active member authentication required }
+        '403': { description: Cross-origin write rejected }
+        '503': { description: Community service unavailable }
   /community/posts/{postId}/comments:
     parameters:
       - { name: postId, in: path, required: true, schema: { type: integer, minimum: 1 } }
@@ -154,7 +159,9 @@ paths:
         - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 50, default: 30 } }
       responses:
         '200': { description: Comments visible to visitor; pending comments only visible to their author }
+        '400': { description: Invalid post ID }
         '404': { description: Published post not found }
+        '503': { description: Community service unavailable }
     post:
       summary: Submit a comment for moderation
       security: [{ PayloadJWT: [] }]
@@ -165,8 +172,12 @@ paths:
             schema: { $ref: '#/components/schemas/CommentInput' }
       responses:
         '201': { description: Comment created with pending status; not yet public }
+        '400': { description: Invalid post ID or JSON body }
         '401': { description: Active member authentication required }
+        '403': { description: Cross-origin write rejected }
         '404': { description: Published post not found }
+        '413': { description: Request body exceeds the 4000-character limit }
+        '415': { description: Content-Type must be application/json }
         '422': { description: Invalid comment content }
         '429': { description: Member rate limit exceeded }
         '503': { description: Community service or shared rate limiter unavailable }
@@ -178,8 +189,11 @@ paths:
         - { name: commentId, in: path, required: true, schema: { type: integer, minimum: 1 } }
       responses:
         '200': { description: Pending comment removed }
+        '400': { description: Invalid comment ID }
         '401': { description: Active member authentication required }
+        '403': { description: Cross-origin write rejected }
         '404': { description: Comment not owned or no longer pending }
+        '503': { description: Community service unavailable }
   /community/reports:
     post:
       summary: Report a currently public post or approved comment
@@ -192,8 +206,12 @@ paths:
       responses:
         '201': { description: Report created and queued for moderation }
         '200': { description: Duplicate report returned idempotently }
+        '400': { description: Invalid JSON }
         '401': { description: Active member authentication required }
+        '403': { description: Cross-origin write rejected }
         '404': { description: Report target is not publicly visible }
+        '413': { description: Request body exceeds the 3000-character limit }
+        '415': { description: Content-Type must be application/json }
         '422': { description: Invalid report details }
         '429': { description: Member rate limit exceeded }
         '503': { description: Community service or shared rate limiter unavailable }
@@ -204,12 +222,15 @@ paths:
       summary: Read an active member public profile and follow counts
       responses:
         '200': { description: Public profile, follower/following counts and current member follow state when signed in }
+        '400': { description: Invalid member ID }
         '404': { description: Active member not found }
+        '503': { description: Community service unavailable }
     post:
       summary: Follow an active member
       security: [{ PayloadJWT: [] }]
       responses:
         '200': { description: Follow created or existing relationship returned idempotently }
+        '400': { description: Invalid member ID }
         '401': { description: Active member authentication required }
         '403': { description: Cross-origin write rejected }
         '404': { description: Active member not found }
@@ -221,8 +242,10 @@ paths:
       security: [{ PayloadJWT: [] }]
       responses:
         '200': { description: Current member follow relationship removed or did not exist }
+        '400': { description: Invalid member ID }
         '401': { description: Active member authentication required }
         '403': { description: Cross-origin write rejected }
+        '503': { description: Community service unavailable }
   /me/follows:
     get:
       summary: List the current member following or follower relationships
