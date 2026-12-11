@@ -57,7 +57,8 @@
 
 | Endpoint | Method | 说明 |
 |---|---|---|
-| /health | GET | 进程存活检查，不代表数据库就绪 |\n| /ready | GET | PostgreSQL 连接与核心 Schema 就绪检查，失败返回 503 |
+| /health | GET | 进程存活检查，不代表数据库就绪 |
+| /ready | GET | PostgreSQL 连接与核心 Schema 就绪检查，失败返回 503 |
 | /content | GET | 知识内容列表、关键词与分页 |
 | /playbooks | GET | 工程实践列表 |
 | /cases | GET | 公开案例列表，含授权/脱敏过滤 |
@@ -107,11 +108,14 @@ npm run dev
 - CMS：http://localhost:3000/admin
 - HTML 原型：http://localhost:3000/prototype/index.html
 - Mailpit：http://localhost:8025
-- Liveness：http://localhost:3000/api/v1/health\n- Readiness：http://localhost:3000/api/v1/ready
+- Liveness：http://localhost:3000/api/v1/health
+- Readiness：http://localhost:3000/api/v1/ready
 
 首次访问 /admin 创建首个内部账号。该账号自动成为 super-admin。生产环境必须配置随机 PAYLOAD_SECRET，不能复用示例值。
 
-## 6. Docker 启动与数据库迁移\n\n应用容器的 Docker Compose healthcheck 调用 `/api/v1/ready`，只有数据库查询成功后才标记为 healthy；`/api/v1/health` 仅用于判断进程是否存活。就绪检查执行 Payload 对 `users` 集合的轻量查询，确认 PostgreSQL 可连接且应用 Schema 已就绪。
+## 6. Docker 启动与数据库迁移
+
+应用容器的 Docker Compose healthcheck 调用 `/api/v1/ready`，只有数据库查询成功后才标记为 healthy；`/api/v1/health` 仅用于判断进程是否存活。就绪检查执行 Payload 对 `users` 集合的轻量查询，确认 PostgreSQL 可连接且应用 Schema 已就绪。
 
 当前 Compose 提供 PostgreSQL、Mailpit 和应用服务。首次部署前必须执行数据库迁移；生产迁移应作为单独、可审查的 release job 执行，不能在多个应用副本启动时并发执行。
 
@@ -167,7 +171,8 @@ Next.js 16 默认使用 Turbopack；当前 Payload config alias 由 `next.config
 ## 9. 验收门禁
 
 - npm run lint、npm run typecheck、npm run test 和 npm run build 必须通过。
-- npm run test:e2e 的首页、存活探针与就绪探针冒烟测试通过。\n- 部署后 `/api/v1/health` 返回 200；PostgreSQL 可用且迁移完成时 `/api/v1/ready` 返回 200，否则就绪探针返回 503，不能把不可用实例加入流量池。
+- npm run test:e2e 的首页、存活探针与就绪探针冒烟测试通过。
+- 部署后 `/api/v1/health` 返回 200；PostgreSQL 可用且迁移完成时 `/api/v1/ready` 返回 200，否则就绪探针返回 503，不能把不可用实例加入流量池。
 - 普通会员不能访问任何后台、咨询工单或内部备注。
 - 作者只能操作自己的草稿；不可自行发布或篡改审核字段。
 - 公开内容必须通过发布状态过滤；草稿请求不能泄露存在性。
