@@ -14,7 +14,7 @@ import { DELETE, GET, POST } from '../src/app/api/v1/community/posts/[postId]/li
 
 const user = { id: 7, collection: 'members', status: 'active' }
 const context = (postId = '12') => ({ params: Promise.resolve({ postId }) })
-const request = () => new NextRequest('http://localhost/api/v1/community/posts/12/like')
+const request = (headers: HeadersInit = {}) => new NextRequest('http://localhost/api/v1/community/posts/12/like', { headers: { 'content-type': 'application/json', ...Object.fromEntries(new Headers(headers).entries()) } })
 
 describe('community post like routes', () => {
   beforeEach(() => {
@@ -61,6 +61,12 @@ describe('community post like routes', () => {
     getActiveMember.mockResolvedValue(null)
     const response = (await POST(request(), context()))!
     expect(response.status).toBe(401)
+  })
+
+  it('rejects cross-site like mutations before touching the session', async () => {
+    const response = (await POST(request({ origin: 'https://attacker.example', 'sec-fetch-site': 'cross-site' }), context()))!
+    expect(response.status).toBe(403)
+    expect(getActiveMember).not.toHaveBeenCalled()
   })
 
   it('creates a single like for a published post', async () => {
