@@ -44,7 +44,13 @@ export async function POST(request: NextRequest) {
   if (!parsed.success) return NextResponse.json({ error: { code: 'VALIDATION_ERROR', message: 'Report details are invalid.' } }, { status: 422 })
 
   const targetId = Number(parsed.data.targetId)
-  const rate = checkRateLimit('community-report:' + String(session.user.id), 5, 60 * 60 * 1000)
+  const rate = await checkRateLimit('community-report:' + String(session.user.id), 5, 60 * 60 * 1000)
+  if (rate.unavailable) {
+    return NextResponse.json(
+      { error: { code: 'RATE_LIMIT_UNAVAILABLE', message: 'Rate limiting is temporarily unavailable.' } },
+      { status: 503 },
+    )
+  }
   if (!rate.allowed) {
     return NextResponse.json(
       { error: { code: 'RATE_LIMITED', message: 'You have submitted too many reports.' } },
