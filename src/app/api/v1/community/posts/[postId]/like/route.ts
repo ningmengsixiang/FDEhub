@@ -37,7 +37,7 @@ async function likeCount(payload: Payload, postId: number): Promise<number> {
   return result.totalDocs
 }
 
-export async function GET(_request: NextRequest, context: RouteContext) {
+export async function GET(request: NextRequest, context: RouteContext) {
   const postId = await resolvePostId(context)
   if (postId === null) return NextResponse.json({ error: { code: 'INVALID_POST_ID', message: 'Post ID is invalid.' } }, { status: 400 })
 
