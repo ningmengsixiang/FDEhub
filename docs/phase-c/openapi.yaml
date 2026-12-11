@@ -14,6 +14,65 @@ components:
       name: Authorization
       description: Payload format JWT token; PC Web may use the configured HttpOnly session cookie.
   schemas:
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            fields: { type: object, additionalProperties: true }
+    CommunityPostInput:
+      type: object
+      additionalProperties: false
+      required: [postType, title, topic, summary, body]
+      properties:
+        postType: { type: string, enum: [practice, discussion, case, resource] }
+        title: { type: string, minLength: 8, maxLength: 120 }
+        topic: { type: string, minLength: 2, maxLength: 80 }
+        summary: { type: string, minLength: 20, maxLength: 500 }
+        body:
+          type: object
+          description: Payload Lexical editor JSON; serialized size must not exceed 30000 characters.
+          additionalProperties: true
+    CommunityPostSummary:
+      type: object
+      required: [id, slug, postType, title, topic, summary, author, status, publishedAt]
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        postType: { type: string, enum: [practice, discussion, case, resource] }
+        title: { type: string }
+        topic: { type: string }
+        summary: { type: string }
+        author:
+          type: object
+          properties:
+            id: { type: integer }
+            displayName: { type: string }
+            jobTitle: { type: string, nullable: true }
+        status: { type: string }
+        publishedAt: { type: string, format: date-time, nullable: true }
+    FeedResponse:
+      type: object
+      required: [feed, items, pagination]
+      properties:
+        feed: { type: string, enum: [recommended, following] }
+        items:
+          type: array
+          items: { $ref: '#/components/schemas/CommunityPostSummary' }
+        pagination:
+          type: object
+          required: [page, pageSize, total, totalPages]
+          properties:
+            page: { type: integer }
+            pageSize: { type: integer }
+            total: { type: integer }
+            totalPages: { type: integer }
+    CommentInput:
     CommentInput:
       type: object
       additionalProperties: false
@@ -42,6 +101,25 @@ paths:
         '200': { description: Published posts from the selected feed; following feed includes active followed authors only }
         '401': { description: Active member authentication required for following feed }
         '422': { description: Invalid feed type }
+        '503': { description: Community service unavailable }
+    post:
+      summary: Submit a community contribution for moderation
+      security: [{ PayloadJWT: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CommunityPostInput' }
+      responses:
+        '201': { description: Contribution created and submitted for review; response includes id, slug and status }
+        '400': { description: Invalid JSON }
+        '401': { description: Active verified member authentication required }
+        '403': { description: Cross-origin write rejected }
+        '413': { description: Request body exceeds the 36000-character limit }
+        '415': { description: Content-Type must be application/json }
+        '422': { description: Community contribution validation failed }
+        '429': { description: Member rate limit exceeded }
+        '503': { description: Community service unavailable }
   /community/posts/{postId}/like:
     parameters:
       - { name: postId, in: path, required: true, schema: { type: integer, minimum: 1 } }
@@ -50,6 +128,8 @@ paths:
       responses:
         '200': { description: Like count and current member liked state when signed in }
         '404': { description: Published post not found }
+        '400': { description: Invalid post ID }
+        '503': { description: Community service unavailable }
     post:
       summary: Like a published post
       security: [{ PayloadJWT: [] }]
@@ -150,3 +230,4 @@ paths:
         '200': { description: Current member follow list with active members public profile fields only }
         '401': { description: Active member authentication required }
         '422': { description: Invalid follow list type }
+        '503': { description: Community service unavailable }
