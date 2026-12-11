@@ -146,7 +146,7 @@
 
 ## 6. 页面清单
 
-\`/\` 首页；\`/knowledge\` 知识中心；\`/knowledge/[slug]\` 文章详情；\`/playbooks\` 工程实践；\`/playbooks/[slug]\` 指南详情；\`/cases\` 案例列表；\`/cases/[slug]\` 案例详情；\`/resources\` 资源库；\`/resources/[slug]\` 资源详情；\`/consulting\` 咨询中心；\`/consulting/request\` 咨询申请；\`/community\` 社区入口；\`/about\` 关于；\`/privacy\` 隐私政策；\`/terms\` 使用条款；\`/admin/*\` 管理端。
+`/` 首页；`/community` 社区动态；`/community/[slug]` 社区帖子详情；`/community/members/[memberId]` 会员公开主页；`/community/submit` 社区投稿；`/academy` 免费课程与学习中心；`/academy/courses/[courseId]` 课程学习页；`/engineering` 工程实践；`/engineering/[slug]` 指南详情；`/delivery` 交付案例；`/delivery/[slug]` 案例详情；`/resources` 工具与资源；`/resources/[slug]` 资源详情；`/consulting` 咨询合作；`/dashboard` 我的工作台；`/login` 登录；`/register` 邮箱注册；`/forgot-password` 忘记密码；`/reset-password` 密码重置；`/about` 关于；`/privacy` 隐私政策；`/terms` 使用条款；`/admin/*` 中文管理后台。
 
 ## 7. 关键验收条件
 
