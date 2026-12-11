@@ -73,7 +73,6 @@ components:
             total: { type: integer }
             totalPages: { type: integer }
     CommentInput:
-    CommentInput:
       type: object
       additionalProperties: false
       required: [body]
