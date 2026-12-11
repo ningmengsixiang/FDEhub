@@ -16,12 +16,13 @@ FDEhub 的一级导航固定为四个入口：
 ```text
 /
 ├── /community
-│   ├── /community/posts/[postId]
+│   ├── /community/[slug]
+│   ├── /community/members/[memberId]
 │   ├── /community/submit
 │   └── /community/members/[memberId]
 ├── /academy
-│   ├── /academy/[courseSlug]
-│   └── /academy/[courseSlug]/lessons/[lessonSlug]
+│   ├── /academy/[slug]
+│   └── /academy/courses/[courseId]
 ├── /engineering
 │   └── /engineering/[slug]
 ├── /delivery
