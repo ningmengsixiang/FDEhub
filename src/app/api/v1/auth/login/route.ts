@@ -53,8 +53,13 @@ export async function POST(request: NextRequest) {
   }
 
   const ip = getClientIP(request)
-  const ipLimit = checkRateLimit('member-login:ip:' + ip, 10, 60_000)
-  const emailLimit = checkRateLimit('member-login:email:' + parsed.data.email, 5, 15 * 60_000)
+  const [ipLimit, emailLimit] = await Promise.all([
+    checkRateLimit('member-login:ip:' + ip, 10, 60_000),
+    checkRateLimit('member-login:email:' + parsed.data.email, 5, 15 * 60_000),
+  ])
+  if (ipLimit.unavailable || emailLimit.unavailable) {
+    return apiFailure(request.headers, 503, 'RATE_LIMIT_UNAVAILABLE', 'Login is temporarily unavailable.')
+  }
   if (!ipLimit.allowed || !emailLimit.allowed) {
     const resetAt = Math.max(ipLimit.resetAt, emailLimit.resetAt)
     return apiFailure(
