@@ -60,6 +60,7 @@ describe('POST member reset password', () => {
     expect(response.status).toBe(200)
     expect(resetPassword).toHaveBeenCalledWith({
       collection: 'members',
+      overrideAccess: true,
       data: validBody,
     })
     expect(cookie).toContain('fdehub-member-token=new-member-session-jwt')
