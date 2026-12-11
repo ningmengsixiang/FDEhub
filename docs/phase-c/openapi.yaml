@@ -30,6 +30,18 @@ components:
         reason: { type: string, enum: [spam, harassment, privacy, copyright, misinformation, other] }
         description: { type: string, maxLength: 1000 }
 paths:
+  /community/posts:
+    get:
+      summary: List the recommended feed or posts from followed active members
+      parameters:
+        - { name: feed, in: query, schema: { type: string, enum: [recommended, following], default: recommended } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+        - { name: pageSize, in: query, schema: { type: integer, minimum: 1, maximum: 30, default: 12 } }
+        - { name: q, in: query, schema: { type: string, maxLength: 100 } }
+      responses:
+        '200': { description: Published posts from the selected feed; following feed includes active followed authors only }
+        '401': { description: Active member authentication required for following feed }
+        '422': { description: Invalid feed type }
   /community/posts/{postId}/like:
     parameters:
       - { name: postId, in: path, required: true, schema: { type: integer, minimum: 1 } }

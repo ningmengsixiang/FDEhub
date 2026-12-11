@@ -526,3 +526,18 @@
   .member-public-avatar { width:60px; height:60px; border-radius:17px; font-size:23px; }
   .member-public-content-heading { align-items:flex-start; flex-direction:column; }
 }
+
+/* Community recommended / following feed switcher */
+.community-feed-switcher { display:grid; gap:16px; }
+.community-feed-tabs { display:flex; align-items:center; gap:7px; width:max-content; padding:4px; border:1px solid #36343A; border-radius:999px; background:rgba(255,255,255,.02); }
+.community-feed-tabs button { min-width:64px; padding:8px 17px; border:0; border-radius:999px; color:#A6A0A5; background:transparent; font:inherit; font-size:11px; cursor:pointer; }
+.community-feed-tabs button.is-active { color:#20150B; background:#FFB347; font-weight:800; }
+.community-feed-empty { padding:34px 20px; border:1px dashed #46414A; border-radius:13px; text-align:center; }
+.community-feed-empty h3 { margin:0 0 7px; color:#E8E3DD; font-size:16px; }
+.community-feed-empty p { max-width:520px; margin:0 auto 14px; color:#9B969E; font-size:11px; line-height:1.7; }
+:root[data-theme="light"] .community-feed-tabs { border-color:#E2D8CC; background:#F9F3EB; }
+:root[data-theme="light"] .community-feed-tabs button { color:#776F76; }
+:root[data-theme="light"] .community-feed-tabs button.is-active { color:#24180C; background:#F5AD4F; }
+:root[data-theme="light"] .community-feed-empty { border-color:#DDD4CA; }
+:root[data-theme="light"] .community-feed-empty h3 { color:#39343A; }
+:root[data-theme="light"] .community-feed-empty p { color:#716B72; }

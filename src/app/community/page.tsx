@@ -1,6 +1,7 @@
 import Link from 'next/link'
 import { SiteShell } from '@/components/SiteShell'
 import { listPublicItems } from '@/server/public-listing'
+import { CommunityFeedTabs } from '@/components/CommunityFeedTabs'
 
 export const dynamic = 'force-dynamic'
 export const metadata = { title: 'FDE 社区｜FDEhub' }
@@ -45,21 +46,18 @@ export default async function CommunityPage() {
       </div></section>
       <section className="section"><div className="wrap">
         <div className="section-title"><h2>社区动态</h2><p>公开内容由社区会员投稿，经审核后展示。</p></div>
-        <div className="community-feed">
-          {items.length ? items.map((item) => (
-            <article className="community-post-card" key={item.id}>
-              <div className="community-post-meta"><span className="pill orange">{item.topic || 'COMMUNITY'}</span><time>{item.publishedAt ? new Date(item.publishedAt).toLocaleDateString('zh-CN') : ''}</time></div>
-              <h3><Link href={`/community/${encodeURIComponent(item.slug || String(item.id))}`}>{item.title}</Link></h3>
-              <p>{item.summary || ''}</p>
-              {item.authorId && /^[1-9]\d{0,9}$/.test(String(item.authorId)) ? (
-                <Link className="community-post-author-link" href={`/community/members/${encodeURIComponent(String(item.authorId))}`}>
-                  作者：{item.authorName || '查看会员主页'} ↗
-                </Link>
-              ) : null}
-              <Link className="detail-link link" href={`/community/${encodeURIComponent(item.slug || String(item.id))}`}>阅读内容 ↗</Link>
-            </article>
-          )) : <div className="empty-state">社区正在积累第一批公开内容。欢迎注册会员并分享你的工程经验。</div>}
-        </div>
+        <CommunityFeedTabs
+          initialItems={items.map((item) => ({
+            id: item.id,
+            slug: item.slug,
+            title: item.title,
+            summary: item.summary || '',
+            topic: item.topic || '',
+            publishedAt: item.publishedAt,
+            authorId: item.authorId,
+            authorName: item.authorName,
+          }))}
+        />
         <div className="action-row"><Link className="site-button site-button-primary" href="/community/submit">分享第一条经验 ↗</Link></div>
       </div></section>
       <section className="section"><div className="wrap join-banner">
