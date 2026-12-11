@@ -10,7 +10,7 @@ type RouteContext = { params: Promise<{ postId: string }> }
 const noStoreHeaders = { 'Cache-Control': 'private, no-store, max-age=0' }
 
 function isValidPostReference(value: string): boolean {
-  return value.length > 0 && value.length <= 160 && !/[\\/\\\\\\u0000-\\u001F]/.test(value)
+  return value.length > 0 && value.length <= 160 && !/[\/\\\x00-\x1F]/.test(value)
 }
 
 function relationshipID(value: unknown): string | number | null {

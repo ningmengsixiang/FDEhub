@@ -72,7 +72,8 @@ Authorization: JWT <accessToken>
 | 课程 | `GET /api/v1/me/courses` | 我的课程 |
 | 学习 | `GET/PUT /api/v1/courses/{courseId}/lessons/{lessonId}/progress` | 查询与更新视频学习进度（PUT） |
 | 学习 | `POST /api/v1/courses/{courseId}/lessons/{lessonId}/complete` | 标记课时完成 |
-| 社区 | `GET/POST /api/v1/community/posts` | 动态列表、投稿 |\n| 社区 | `GET /api/v1/community/posts/{postId}` | 按 ID 或 slug 读取帖子正文；仅公开已到发布时间的帖子，作者本人可读取自己的未发布投稿 |
+| 社区 | `GET/POST /api/v1/community/posts` | 动态列表、投稿 |
+| 社区 | `GET /api/v1/community/posts/{postId}` | 按 ID 或 slug 读取帖子正文；仅公开已到发布时间的帖子，作者本人可读取自己的未发布投稿 |
 | 社区 | `GET/POST/DELETE /api/v1/community/posts/{postId}/like` | 点赞状态 |
 | 社区 | `GET/POST /api/v1/community/posts/{postId}/comments` | 评论与评论列表 |
 | 社区 | `DELETE /api/v1/community/comments/{commentId}` | 撤回自己的待审核评论 |
