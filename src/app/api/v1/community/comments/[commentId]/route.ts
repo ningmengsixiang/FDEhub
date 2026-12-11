@@ -1,11 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import type { Where } from 'payload'
 import { getActiveMember } from '@/server/member-session'
+import { isSameOriginMutation } from '@/server/request-security'
 
 export const dynamic = 'force-dynamic'
 type RouteContext = { params: Promise<{ commentId: string }> }
 
 export async function DELETE(request: NextRequest, context: RouteContext) {
+  if (!isSameOriginMutation(request)) {
+    return NextResponse.json({ error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } }, { status: 403 })
+  }
   const session = await getActiveMember(request).catch(() => null)
   if (!session) return NextResponse.json({ error: { code: 'AUTH_REQUIRED', message: 'Sign in to remove your comment.' } }, { status: 401 })
 

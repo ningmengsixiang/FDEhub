@@ -3,6 +3,7 @@ import type { Where } from 'payload'
 import { z } from 'zod'
 import { getPayloadClient } from '@/server/get-payload'
 import { getActiveMember } from '@/server/member-session'
+import { isSameOriginMutation } from '@/server/request-security'
 import { checkRateLimit } from '@/server/rate-limit'
 
 export const dynamic = 'force-dynamic'
@@ -166,23 +167,11 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const origin = request.headers.get('origin')
-  if (origin) {
-    try {
-      const originHost = new URL(origin).host
-      const allowedHost = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin).host
-      if (originHost !== request.nextUrl.host && originHost !== allowedHost) {
-        return NextResponse.json(
-          { error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } },
-          { status: 403 },
-        )
-      }
-    } catch {
-      return NextResponse.json(
-        { error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } },
-        { status: 403 },
-      )
-    }
+  if (!isSameOriginMutation(request)) {
+    return NextResponse.json(
+      { error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } },
+      { status: 403 },
+    )
   }
 
   const contentLength = Number(request.headers.get('content-length') || 0)

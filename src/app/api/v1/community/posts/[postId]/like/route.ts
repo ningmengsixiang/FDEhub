@@ -3,22 +3,10 @@ import type { Payload, Where } from 'payload'
 import { getPayloadClient } from '@/server/get-payload'
 import { getActiveMember } from '@/server/member-session'
 import { checkRateLimit } from '@/server/rate-limit'
+import { isSameOriginMutation } from '@/server/request-security'
 
 export const dynamic = 'force-dynamic'
 type RouteContext = { params: Promise<{ postId: string }> }
-
-function isSameOriginMutation(request: NextRequest): boolean {
-  if (request.headers.get('sec-fetch-site') === 'cross-site') return false
-  const origin = request.headers.get('origin')
-  if (!origin) return true
-  try {
-    const originHost = new URL(origin).host
-    const allowedHost = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin).host
-    return originHost === request.nextUrl.host || originHost === allowedHost
-  } catch {
-    return false
-  }
-}
 
 async function resolvePostId(context: RouteContext): Promise<number | null> {
   const { postId } = await context.params

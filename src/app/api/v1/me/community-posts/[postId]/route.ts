@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import type { Where } from 'payload'
 import { z } from 'zod'
 import { getActiveMember } from '@/server/member-session'
+import { isSameOriginMutation } from '@/server/request-security'
 import { checkRateLimit } from '@/server/rate-limit'
 
 export const dynamic = 'force-dynamic'
@@ -28,18 +29,6 @@ const postSchema = z.object({
     'Post body is too large.',
   ),
 }).strict()
-
-function sameOrigin(request: NextRequest): boolean {
-  const origin = request.headers.get('origin')
-  if (!origin) return true
-  try {
-    const originHost = new URL(origin).host
-    const allowedHost = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin).host
-    return originHost === request.nextUrl.host || originHost === allowedHost
-  } catch {
-    return false
-  }
-}
 
 function lexicalToPlainText(value: unknown): string {
   if (!value || typeof value !== 'object') return ''
@@ -120,7 +109,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
 }
 
 export async function PATCH(request: NextRequest, context: RouteContext) {
-  if (!sameOrigin(request)) {
+  if (!isSameOriginMutation(request)) {
     return NextResponse.json({ error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } }, { status: 403 })
   }
   if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) {

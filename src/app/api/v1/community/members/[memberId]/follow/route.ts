@@ -3,6 +3,7 @@ import type { Payload, Where } from 'payload'
 import { getPayloadClient } from '@/server/get-payload'
 import { getActiveMember } from '@/server/member-session'
 import { checkRateLimit } from '@/server/rate-limit'
+import { isSameOriginMutation } from '@/server/request-security'
 
 export const dynamic = 'force-dynamic'
 type RouteContext = { params: Promise<{ memberId: string }> }
@@ -12,18 +13,6 @@ async function resolveMemberId(context: RouteContext): Promise<number | null> {
   if (!/^[1-9]\d{0,9}$/.test(memberId)) return null
   const id = Number(memberId)
   return Number.isSafeInteger(id) ? id : null
-}
-
-function sameOrigin(request: NextRequest): boolean {
-  const origin = request.headers.get('origin')
-  if (!origin) return true
-  try {
-    const originHost = new URL(origin).host
-    const allowedHost = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin).host
-    return originHost === request.nextUrl.host || originHost === allowedHost
-  } catch {
-    return false
-  }
 }
 
 async function findActiveMember(payload: Payload, memberId: number) {
@@ -108,7 +97,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
 }
 
 export async function POST(request: NextRequest, context: RouteContext) {
-  if (!sameOrigin(request)) {
+  if (!isSameOriginMutation(request)) {
     return NextResponse.json({ error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } }, { status: 403 })
   }
   const session = await getActiveMember(request).catch(() => null)
@@ -179,7 +168,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
 }
 
 export async function DELETE(request: NextRequest, context: RouteContext) {
-  if (!sameOrigin(request)) {
+  if (!isSameOriginMutation(request)) {
     return NextResponse.json({ error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } }, { status: 403 })
   }
   const session = await getActiveMember(request).catch(() => null)
