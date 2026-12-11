@@ -110,12 +110,6 @@ paths:
         '403': { description: Enrollment required }
         '404': { description: Published course or lesson not found }
         '422': { description: Video lesson cannot use explicit completion }
-    delete:
-      summary: Clear the current member's recent browsing history
-      security: [{ PayloadJWT: [] }]
-      responses:
-        '200': { description: The current member's recent views have been cleared }
-        '401': { description: Active member authentication required }
   /me/community-posts:
     get:
       summary: List only the current member's community submissions and moderation feedback
@@ -199,6 +193,12 @@ paths:
         '200': { description: View recorded; existing target entry is updated }
         '401': { description: Active member authentication required }
         '404': { description: Target is not currently public }
+    delete:
+      summary: Clear the current member's recent browsing history
+      security: [{ PayloadJWT: [] }]
+      responses:
+        '200': { description: The current member's recent views have been cleared }
+        '401': { description: Active member authentication required }
   /me/inquiries:
     get:
       summary: List consultation inquiries submitted by the current member
