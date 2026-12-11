@@ -34,6 +34,7 @@ describe('public community listing author fields', () => {
       authorId: 12,
       authorName: 'FDE Engineer',
     })
+    expect(items[0]).not.toHaveProperty('author')
     expect(items[0]).not.toHaveProperty('authorEmail')
     expect(find).toHaveBeenCalledWith(expect.objectContaining({
       collection: 'community-posts',

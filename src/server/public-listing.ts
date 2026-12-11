@@ -20,7 +20,6 @@ export type PublicListingItem = {
   caseKind?: string
   versionLabel?: string
   publishedAt?: string
-  author?: unknown
   authorId?: string | number
   authorName?: string
   tags?: unknown[]
@@ -98,7 +97,6 @@ export async function listPublicItems(
       caseKind: text(value.caseKind),
       versionLabel: text(value.versionLabel),
       publishedAt: text(value.publishedAt),
-      author: value.author,
       ...(typeof authorID === 'string' || typeof authorID === 'number' ? { authorId: authorID } : {}),
       ...(author && typeof author.displayName === 'string' ? { authorName: author.displayName } : {}),
       tags: Array.isArray(value.tags) ? value.tags : [],
