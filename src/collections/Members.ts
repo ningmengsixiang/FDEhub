@@ -15,12 +15,14 @@ export const Members: CollectionConfig = {
       expiration: 60 * 60 * 1000,
       minRequestInterval: 60 * 1000,
       generateEmailSubject: () => 'FDEhub 会员密码重置',
-      generateEmailHTML: ({ token, user }) => {
+      generateEmailHTML: (args) => {
+        const token = args?.token || ''
+        const user = args?.user
         const baseURL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
         const resetURL = new URL('/reset-password', baseURL)
         resetURL.searchParams.set('token', token)
 
-        const escapedEmail = String(user.email || '').replace(/[&<>"']/g, (character) => ({
+        const escapedEmail = String(user?.email || '').replace(/[&<>"']/g, (character) => ({
           '&': '&amp;',
           '<': '&lt;',
           '>': '&gt;',
