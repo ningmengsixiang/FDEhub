@@ -1,8 +1,9 @@
 import type { MetadataRoute } from 'next'
+import { unstable_cache } from 'next/cache'
 import type { Where } from 'payload'
 import { getPayloadClient } from '@/server/get-payload'
 
-export const revalidate = 3600
+export const dynamic = 'force-dynamic'
 
 const baseURL = () => (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '')
 
@@ -44,21 +45,26 @@ const sections = [
   { segment: 'community', collection: 'community-posts' as const },
 ]
 
-export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const base = baseURL()
-  const now = new Date()
-  const entries: MetadataRoute.Sitemap = [...staticPaths, ...prototypeDetailPaths].map((path) => ({
-    url: `${base}${path}`,
-    lastModified: now,
-    changeFrequency: path === '/' ? 'daily' : 'weekly',
-    priority: path === '/' ? 1 : prototypeDetailPaths.includes(path) ? 0.55 : 0.75,
-  }))
+type CachedSitemapEntry = {
+  path: string
+  lastModified: string | null
+  priority: number
+}
 
-  try {
+const getCachedSitemapEntries = unstable_cache(
+  async (): Promise<CachedSitemapEntry[]> => {
     const payload = await getPayloadClient()
+    const now = new Date().toISOString()
+    const entries: CachedSitemapEntry[] = []
+
     const publishedCourses = await payload.find({
       collection: 'courses',
-      where: { status: { equals: 'published' } },
+      where: {
+        and: [
+          { status: { equals: 'published' } },
+          { publishedAt: { less_than_equal: now } },
+        ],
+      },
       pagination: false,
       sort: '-publishedAt',
       depth: 0,
@@ -66,22 +72,25 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     })
     for (const course of publishedCourses.docs) {
       entries.push({
-        url: `${base}/academy/courses/${course.id}`,
-        lastModified: course.publishedAt ? new Date(course.publishedAt) : now,
-        changeFrequency: 'monthly',
+        path: `/academy/courses/${course.id}`,
+        lastModified: course.publishedAt || course.updatedAt || null,
         priority: 0.7,
       })
     }
+
     for (const section of sections) {
       let page = 1
       let hasNextPage = true
       while (hasNextPage) {
         const clauses: Where[] = section.collection === 'community-posts'
-          ? [{ status: { equals: 'published' } }]
+          ? [
+              { status: { equals: 'published' } },
+              { publishedAt: { less_than_equal: now } },
+            ]
           : [
               { _status: { equals: 'published' } },
               { editorialStatus: { equals: 'published' } },
-              { publishedAt: { less_than_equal: new Date().toISOString() } },
+              { publishedAt: { less_than_equal: now } },
             ]
 
         if (section.collection === 'cases') {
@@ -112,14 +121,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
           const item = document as unknown as Record<string, unknown>
           if (typeof item.slug !== 'string' || !item.slug) continue
           entries.push({
-            url: `${base}/${section.segment}/${encodeURIComponent(item.slug)}`,
+            path: `/${section.segment}/${encodeURIComponent(item.slug)}`,
             lastModified:
               typeof item.updatedAt === 'string'
-                ? new Date(item.updatedAt)
+                ? item.updatedAt
                 : typeof item.publishedAt === 'string'
-                  ? new Date(item.publishedAt)
-                  : now,
-            changeFrequency: 'monthly',
+                  ? item.publishedAt
+                  : null,
             priority: 0.6,
           })
         }
@@ -127,6 +135,33 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         hasNextPage = Boolean(result.hasNextPage)
         page += 1
       }
+    }
+
+    return entries
+  },
+  ['fdehub-sitemap-cms-entries-v1'],
+  { revalidate: 3600, tags: ['sitemap-cms-entries'] },
+)
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const base = baseURL()
+  const now = new Date()
+  const entries: MetadataRoute.Sitemap = [...staticPaths, ...prototypeDetailPaths].map((path) => ({
+    url: `${base}${path}`,
+    lastModified: now,
+    changeFrequency: path === '/' ? 'daily' : 'weekly',
+    priority: path === '/' ? 1 : prototypeDetailPaths.includes(path) ? 0.55 : 0.75,
+  }))
+
+  try {
+    const cachedEntries = await getCachedSitemapEntries()
+    for (const item of cachedEntries) {
+      entries.push({
+        url: `${base}${item.path}`,
+        lastModified: item.lastModified ? new Date(item.lastModified) : now,
+        changeFrequency: 'monthly',
+        priority: item.priority,
+      })
     }
   } catch (error) {
     console.error('Sitemap content query failed', {

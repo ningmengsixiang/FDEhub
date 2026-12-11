@@ -61,7 +61,7 @@
 - `/consulting` — 企业合作咨询表单
 - `/login`、`/register`、`/dashboard` — 会员登录、注册和个人资料工作台
 - `/subscription/confirm`、`/subscription/unsubscribe` — 邮件双重确认和退订操作页
-- 全站统一黑金日/夜主题、正式 FDEhub 日/夜 Logo、动态 sitemap 与 robots 规则
+- 全站统一黑金日/夜主题、正式 FDEhub 日/夜 Logo、运行时动态 sitemap（CMS 查询缓存 1 小时）与 robots 规则
 
 ## 生产应用工程
 
