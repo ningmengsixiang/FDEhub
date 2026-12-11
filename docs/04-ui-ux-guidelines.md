@@ -1,30 +1,30 @@
-# 04｜UI/UX 设计规范（Material Design 3）
+# 04｜UI/UX 设计规范（Material Design 3 × Cyberpunk 黑金城）
 
 ## 1. 规范决策
 
-**MUST：FDEhub Web 产品直接采用 Google Material Design 3（M3）作为唯一主设计系统。**
+**MUST：FDEhub Web 产品以 Google Material Design 3（M3）作为唯一组件与交互系统；品牌视觉采用已确认的 Cyberpunk「黑金城」方向。**
 
 - 官方设计规范：<https://m3.material.io/>
 - Web 组件实现：\`@material/web\`，直接使用官方 Material Web Components。
 - 不引入 shadcn/ui、Radix UI、React Aria 或其他平行 UI 组件体系。
 - 不建设 FDEhub 自有组件库，不重新实现 M3 Button、Text Field、Checkbox、Dialog、Tabs 等已有组件。
-- 不擅自发明另一套设计 Token。主题配置使用 M3 官方 System Tokens 与组件 Tokens。
+- 不建设第二套组件系统或平行 Token 体系。品牌色、明暗主题和组件状态通过 M3 官方 System Tokens 与组件 Tokens 表达。
 - 页面布局可使用语义化 HTML、CSS Grid/Flexbox 和 M3 规定的布局模式；这不构成自建组件库。
 
 Material Design 3 是设计规范；\`@material/web\` 是 Web 平台的官方组件实现。实现时应优先遵循 M3 组件指南，并直接采用库中已经提供的组件。
 
 ## 2. 品牌主题与颜色
 
-FDEhub 使用 M3 的角色化颜色系统，而不是把若干十六进制颜色散落在页面 CSS 中。
+FDEhub 使用 M3 的角色化颜色系统表达已确认的 Cyberpunk「黑金城」品牌视觉，而不是把若干十六进制颜色散落在页面 CSS 中。品牌风格来自已确认的 FDEhub Logo 与原型，不使用 M3 默认紫色示例主题替代品牌设计。
 
-- 使用 Material Theme Builder 基于 FDEhub 品牌种子色生成主题方案。
+- 以已确认的 FDEhub Logo 与原型品牌色为种子，通过 Material Theme Builder 生成 M3 Light / Dark 角色化主题。
 - 使用 M3 颜色角色：\`primary\`、\`on-primary\`、\`primary-container\`、\`on-primary-container\`、\`secondary\`、\`tertiary\`、\`surface\`、\`surface-container\`、\`on-surface\`、\`outline\`、\`error\` 等。
 - 同时提供 Light / Dark 两套主题，并按系统偏好切换；允许用户手动覆盖系统主题偏好。
 - 颜色通过 \`--md-sys-color-*\` 等官方 CSS Custom Properties 落地。
 - 状态不能只靠颜色表达，还应结合图标、标签或文本说明。
 - 正式上线前检查主要文字、图标、控件和状态的 WCAG AA 对比度。
 
-建议品牌方向：理性、可信、工程专业、开放。最终品牌种子色由品牌确认后，通过 M3 Theme Builder 生成，不在本规范中另造色板。
+视觉验收必须与已确认的「黑金城」Logo 和页面原型保持一致：深色城市感、黑金品牌层次与克制的科技光效；日间主题需维持同一品牌识别，不得简单反色或退回默认紫色。不得擅自改变 Logo、品牌色关系、页面密度或已经确认的原型结构。具体颜色数值以已确认的品牌资产和设计 Token 文件为准，不在此重复发明色值。
 
 ## 3. Typography
 
@@ -91,6 +91,7 @@ import '@material/web/tabs/tabs.js';
 
 - 全站 Header、导航、搜索、按钮、表单、筛选、对话框、提示和状态反馈统一按 M3 组件指南实现。
 - 内容卡片、案例摘要、下载资源等信息块遵循 M3 Surface、Color、Shape 和 Type 规则；结构保持语义化，避免自创复杂卡片组件体系。
+- 通过品牌背景、表面层次、边线与受控光效体现「黑金城」风格；不以装饰效果牺牲内容对比度、键盘焦点、加载性能或可读性。
 - 文章详情需展示标题、摘要、分类、作者、发布时间、更新时间、正文目录、正文、代码块、图片说明、引用来源和相关内容。
 - 咨询表单要有清楚的字段标签、帮助信息、错误反馈、提交中、成功和失败状态。
 - 不使用侵入式弹窗强制订阅；不自动播放视频。
