@@ -24,7 +24,10 @@ services:
       - "8025:8025"
 
   app:
-    build: .
+    build:
+      context: .
+      secrets:
+        - payload_secret
     restart: unless-stopped
     depends_on:
       postgres:
@@ -34,7 +37,7 @@ services:
     environment:
       NODE_ENV: production
       NEXT_PUBLIC_SITE_URL: http://localhost:3000
-      PAYLOAD_SECRET: local-only-change-this-secret-before-any-deployment
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:?Set PAYLOAD_SECRET in .env}
       DATABASE_URL: postgres://fdehub:fdehub_dev_password@postgres:5432/fdehub
       SMTP_HOST: mailpit
       SMTP_PORT: 1025
@@ -50,6 +53,10 @@ services:
       - "3000:3000"
     volumes:
       - fdehub-media:/app/media
+
+secrets:
+  payload_secret:
+    environment: PAYLOAD_SECRET
 
 volumes:
   fdehub-postgres:

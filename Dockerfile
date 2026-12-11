@@ -1,4 +1,4 @@
-FROM node:24-alpine AS base
+# syntax=docker/dockerfile:1.7
 WORKDIR /app
 RUN apk add --no-cache libc6-compat
 
@@ -11,7 +11,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 RUN mkdir -p public media
-RUN npm run build
+RUN --mount=type=secret,id=payload_secret,required=true \
+    PAYLOAD_SECRET="$(cat /run/secrets/payload_secret)" npm run build
 
 FROM node:24-alpine AS runner
 WORKDIR /app

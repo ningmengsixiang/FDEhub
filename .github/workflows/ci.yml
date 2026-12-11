@@ -68,4 +68,4 @@ jobs:
       - name: Browser smoke tests
         run: npm run test:e2e
       - name: Docker image build
-        run: docker build --tag fdehub:ci .
+        run: docker build --secret id=payload_secret,env=PAYLOAD_SECRET --tag fdehub:ci .

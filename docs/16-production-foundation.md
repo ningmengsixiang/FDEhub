@@ -119,7 +119,8 @@ npm run dev
 docker compose up -d postgres mailpit
 npm install
 npm run payload:migrate
-# 使用 Docker app 容器时，生产模式必须配置 Upstash Redis REST 变量，否则所有受限写接口会按 fail-closed 返回 503。
+# Docker BuildKit 会通过 secret mount 在构建阶段临时提供 PAYLOAD_SECRET；Compose 同时将密钥注入运行容器。请先在 .env 中设置至少 32 字符的随机值。
+# 生产模式还必须配置 Upstash Redis REST 变量，否则受限写接口会按 fail-closed 返回 503。
 docker compose up --build app
 ~~~
 
