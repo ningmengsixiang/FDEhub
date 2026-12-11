@@ -196,7 +196,15 @@ export default async function PublicDetailPage({ params }: PageArgs) {
           ) : (
             <div className="article-body"><LexicalRenderer data={item.body} /></div>
           )}
-          {section === 'community' && /^[1-9]\\d{0,9}$/.test(String(item.id)) ? (
+          {section === 'community' && communityAuthorID ? (
+            <CommunityAuthorFollowButton
+              memberId={communityAuthorID}
+              returnTo={`/community/${encodeURIComponent(item.slug || page.slug)}`}
+              initialDisplayName={typeof communityAuthor?.displayName === 'string' ? communityAuthor.displayName : undefined}
+              initialJobTitle={typeof communityAuthor?.jobTitle === 'string' ? communityAuthor.jobTitle : undefined}
+            />
+          ) : null}
+          {section === 'community' && /^[1-9]\d{0,9}$/.test(String(item.id)) ? (
             <CommunityEngagementPanel
               postId={String(item.id)}
               returnTo={`/community/${encodeURIComponent(item.slug || page.slug)}`}
