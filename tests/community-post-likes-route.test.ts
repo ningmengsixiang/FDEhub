@@ -109,7 +109,6 @@ describe('community post like routes', () => {
 
   it('deletes only the authenticated member like', async () => {
     const find = vi.fn()
-      .mockResolvedValueOnce({ docs: [{ id: 12 }] })
       .mockResolvedValueOnce({ docs: [{ id: 55 }] })
       .mockResolvedValueOnce({ totalDocs: 8 })
     const remove = vi.fn()
@@ -117,7 +116,7 @@ describe('community post like routes', () => {
 
     const response = (await DELETE(request(), context()))!
     expect(response.status).toBe(200)
-    expect(find).toHaveBeenNthCalledWith(2, expect.objectContaining({
+    expect(find).toHaveBeenNthCalledWith(1, expect.objectContaining({
       where: { and: [{ member: { equals: 7 } }, { post: { equals: 12 } }] },
     }))
     expect(remove).toHaveBeenCalledWith({ collection: 'community-post-likes', id: 55, overrideAccess: true })

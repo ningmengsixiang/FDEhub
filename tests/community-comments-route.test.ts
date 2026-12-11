@@ -119,8 +119,13 @@ describe('community comment routes', () => {
     getActiveMember.mockResolvedValue({ payload: { find, create }, user })
     const short = (await POST(request('POST', { body: 'x' }), context()))!
     expect(short.status).toBe(422)
-    const origin = (await POST(request('POST', { body: 'A useful comment with more context.' }, 'http://evil.example/api/v1/community/posts/12/comments'), context()))!
-    expect(origin.status).toBe(403)
+    const origin = new NextRequest('http://localhost/api/v1/community/posts/12/comments', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', origin: 'https://evil.example' },
+      body: JSON.stringify({ body: 'A useful comment with more context.' }),
+    })
+    const crossOrigin = (await POST(origin, context()))!
+    expect(crossOrigin.status).toBe(403)
     expect(find).not.toHaveBeenCalled()
     expect(create).not.toHaveBeenCalled()
   })
