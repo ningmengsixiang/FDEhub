@@ -32,6 +32,14 @@
 | 容器 | Docker | 本地、预发布、生产运行环境 | 推荐确定 |
 | 监控 | Sentry + OpenTelemetry（目标方案） | 前端/服务端异常、性能与链路观测 | 待生产接入 |
 
+## 1.1 原生移动端接入
+
+- V1.0 原生 iOS 和 Android 是正式发布目标，不是后续可选项目。
+- iOS 推荐 Swift + SwiftUI；Android 推荐 Kotlin + Jetpack Compose。两端使用统一 `/api/v1`，共用会员认证、课程进度和社区业务数据。
+- 移动端认证使用 JWT Authorization Header；令牌必须通过 Keychain / Android Keystore 保护，不依赖浏览器 Cookie。
+- API 契约、令牌生命周期和验收要求见 [原生移动端接入规范](mobile/01-native-client-api-contract.md)。
+- 当前仓库还没有原生客户端工程，移动端技术栈、SDK 版本、CI、签名和商店发布需独立建立并验收；不得将 Web CI 通过视为原生客户端通过。
+
 ## 2. Material 3 与黑金城品牌主题强制约束
 
 1. Google Material Design 3 是 FDEhub Web 唯一 UI 设计与组件规范；已确认的 Cyberpunk「黑金城」是品牌视觉方向，不替代 M3 组件和无障碍规则。
