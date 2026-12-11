@@ -7,6 +7,19 @@ import { checkRateLimit } from '@/server/rate-limit'
 export const dynamic = 'force-dynamic'
 type RouteContext = { params: Promise<{ postId: string }> }
 
+function isSameOriginMutation(request: NextRequest): boolean {
+  if (request.headers.get('sec-fetch-site') === 'cross-site') return false
+  const origin = request.headers.get('origin')
+  if (!origin) return true
+  try {
+    const originHost = new URL(origin).host
+    const allowedHost = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin).host
+    return originHost === request.nextUrl.host || originHost === allowedHost
+  } catch {
+    return false
+  }
+}
+
 async function resolvePostId(context: RouteContext): Promise<number | null> {
   const { postId } = await context.params
   if (!/^[1-9]\d{0,9}$/.test(postId)) return null
@@ -67,6 +80,12 @@ export async function GET(request: NextRequest, context: RouteContext) {
 }
 
 export async function POST(request: NextRequest, context: RouteContext) {
+  if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) {
+    return NextResponse.json({ error: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Content-Type must be application/json.' } }, { status: 415 })
+  }
+  if (!isSameOriginMutation(request)) {
+    return NextResponse.json({ error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } }, { status: 403 })
+  }
   const session = await getActiveMember(request).catch(() => null)
   if (!session) return NextResponse.json({ error: { code: 'AUTH_REQUIRED', message: 'Sign in to like a post.' } }, { status: 401 })
   const postId = await resolvePostId(context)
@@ -120,6 +139,9 @@ export async function POST(request: NextRequest, context: RouteContext) {
 }
 
 export async function DELETE(request: NextRequest, context: RouteContext) {
+  if (!isSameOriginMutation(request)) {
+    return NextResponse.json({ error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } }, { status: 403 })
+  }
   const session = await getActiveMember(request).catch(() => null)
   if (!session) return NextResponse.json({ error: { code: 'AUTH_REQUIRED', message: 'Sign in to manage your likes.' } }, { status: 401 })
   const postId = await resolvePostId(context)
