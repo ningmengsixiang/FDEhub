@@ -65,6 +65,8 @@
 | /resources/:slug/download | GET | 授权、许可、安全检查后的资源下载 |
 | /inquiries | POST | 咨询申请、同意记录、限流和通知 |
 | /members/register | POST | 服务端校验后创建会员并触发邮箱验证 |
+| /auth/forgot-password | POST | 发起密码重置邮件；响应不暴露邮箱是否注册 |
+| /auth/reset-password | POST | 使用一次性令牌重置密码并创建新的会员会话 |
 | /members/me | GET / PATCH | 当前会员个人资料 |
 | /community/posts | GET / POST | 社区列表与认证投稿 |
 | /admin/inquiries | GET | 管理员工单列表 |
@@ -74,7 +76,7 @@
 | /subscriptions/confirm | POST | 用户在确认页主动点击后验证令牌并启用订阅 |
 | /subscriptions/unsubscribe | POST | 用户在退订页主动确认后执行退订 |
 
-Payload 自带 REST API 另外提供认证端点，例如 /api/members/login、/api/members/logout、/api/members/verify/:token，后台账号使用 /api/users/*。不要在前端自行保存明文密码或把访问令牌放入 localStorage。
+Payload 自带 REST API 另外提供认证端点，例如 /api/members/login、/api/members/logout、/api/members/verify/:token，后台账号使用 /api/users/*。会员找回密码通过自定义 /api/v1/auth/forgot-password 与 /api/v1/auth/reset-password 代理 Payload Local API，浏览器只持有 HttpOnly 会话 Cookie，不把 JWT 存入 localStorage。密码重置令牌 1 小时过期、每个账号 60 秒邮件冷却；请求 IP 另有 15 分钟共享限流。重置成功后 Payload 结束旧会话，应用只向当前浏览器写入新的 HttpOnly Cookie。
 
 ## 4. 数据库迁移
 
@@ -155,7 +157,7 @@ Next.js 16 默认使用 Turbopack；当前 Payload config alias 由 `next.config
 3. 增加隐私政策、用户条款、投稿协议、版权许可与数据保留策略。
 4. 对咨询附件实施独立私有存储、格式/MIME 校验和访问审计。
 5. 完成邮件发送域名 SPF/DKIM/DMARC、退订令牌流程与投递告警。
-6. 增加服务端会话退出、密码重置、验证码/反机器人策略的浏览器端体验。
+6. 会员登录、退出、注册、密码找回和密码重置已有服务端及中文前台流程；上线前仍需增加验证码/反机器人策略，并对邮件送达、退订与账号恢复进行真实 SMTP 环境验收。
 7. 完成迁移回滚/恢复演练、备份恢复测试、应用监控和安全扫描。
 8. 为内容详情补齐富文本安全渲染、SEO metadata、sitemap 与结构化数据。
 9. `package-lock.json` 已提交；CI 与 Docker 构建使用 `npm ci`。更新依赖时必须同步更新锁文件并通过依赖安全审计。

@@ -11,6 +11,49 @@ export const Members: CollectionConfig = {
     maxLoginAttempts: 5,
     lockTime: 10 * 60 * 1000,
     useSessions: true,
+    forgotPassword: {
+      expiration: 60 * 60 * 1000,
+      minRequestInterval: 60 * 1000,
+      generateEmailSubject: () => 'FDEhub 会员密码重置',
+      generateEmailHTML: ({ token, user }) => {
+        const baseURL = process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+        const resetURL = new URL('/reset-password', baseURL)
+        resetURL.searchParams.set('token', token)
+
+        const escapedEmail = String(user.email || '').replace(/[&<>"']/g, (character) => ({
+          '&': '&amp;',
+          '<': '&lt;',
+          '>': '&gt;',
+          '"': '&quot;',
+          "'": '&#39;',
+        })[character] || character)
+        const escapedURL = resetURL.toString().replace(/&/g, '&amp;')
+
+        return `<!doctype html>
+<html lang="zh-CN">
+  <head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head>
+  <body style="margin:0;background:#0b0d12;color:#f4f2ec;font-family:Arial,'Microsoft YaHei',sans-serif">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#0b0d12;padding:32px 16px">
+      <tr><td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#151922;border:1px solid #343b48;border-radius:12px;padding:36px">
+          <tr><td>
+            <p style="margin:0 0 16px;color:#c7a96b;letter-spacing:3px;font-size:12px">FDEHUB · MEMBER SECURITY</p>
+            <h1 style="margin:0 0 20px;font-size:24px">重置你的会员密码</h1>
+            <p style="color:#d7d9df;line-height:1.8">您好，${escapedEmail}：</p>
+            <p style="color:#d7d9df;line-height:1.8">我们收到了重置 FDEhub 会员密码的请求。点击下方按钮设置新密码。此链接将在 1 小时后失效，且只能使用一次。</p>
+            <p style="margin:28px 0">
+              <a href="${escapedURL}" style="display:inline-block;padding:13px 24px;background:#c7a96b;color:#111318;text-decoration:none;font-weight:700;border-radius:6px">重置密码</a>
+            </p>
+            <p style="color:#a8acb7;font-size:12px;line-height:1.7">如果按钮无法使用，请复制以下地址到浏览器：<br><a href="${escapedURL}" style="color:#d7bd83;word-break:break-all">${escapedURL}</a></p>
+            <p style="color:#858b98;font-size:12px;line-height:1.7">如果你没有发起此请求，请忽略这封邮件。你的密码不会因此发生变化。</p>
+          </td></tr>
+        </table>
+      </td></tr>
+    </table>
+  </body>
+</html>`
+      },
+    },
   },
   admin: {
     useAsTitle: 'displayName',
