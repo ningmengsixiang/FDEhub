@@ -228,8 +228,14 @@ export async function POST(request: NextRequest) {
     }
     const { payload, user } = session
 
-    const rate = checkRateLimit('community-post:' + String(user.id), 5, 60 * 60 * 1000)
-    if (!rate.allowed) {
+    const rate = await checkRateLimit('community-post:' + String(user.id), 5, 60 * 60 * 1000)
+    if (rate.unavailable) {
+    return NextResponse.json(
+      { error: { code: 'RATE_LIMIT_UNAVAILABLE', message: 'Rate limiting is temporarily unavailable.' } },
+      { status: 503 },
+    )
+  }
+  if (!rate.allowed) {
       return NextResponse.json(
         { error: { code: 'RATE_LIMITED', message: 'Please wait before submitting another contribution.' } },
         { status: 429, headers: { 'Retry-After': String(Math.ceil((rate.resetAt - Date.now()) / 1000)) } },
