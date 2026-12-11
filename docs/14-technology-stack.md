@@ -39,6 +39,7 @@
 - 移动端认证使用 JWT Authorization Header；令牌必须通过 Keychain / Android Keystore 保护，不依赖浏览器 Cookie。
 - API 契约、令牌生命周期和验收要求见 [原生移动端接入规范](mobile/01-native-client-api-contract.md)。
 - 当前仓库还没有原生客户端工程，移动端技术栈、SDK 版本、CI、签名和商店发布需独立建立并验收；不得将 Web CI 通过视为原生客户端通过。
+- 运行探针区分 liveness 与 readiness：`GET /api/v1/health` 表示进程存活；`GET /api/v1/ready` 通过 Payload 对 PostgreSQL 现有集合执行查询，验证数据库可连接且核心 Schema 已就绪。Docker Compose 的 app healthcheck 使用 readiness。
 
 ## 2. Material 3 与黑金城品牌主题强制约束
 

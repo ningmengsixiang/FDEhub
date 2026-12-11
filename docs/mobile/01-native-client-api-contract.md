@@ -61,7 +61,7 @@ Authorization: JWT <accessToken>
 
 | 业务域 | API 路径 | 移动端用途 |
 |---|---|---|
-| 健康检查 | `GET /api/v1/health` | 诊断服务可用性，不作为会员认证依据 |
+| 健康检查 | `GET /api/v1/health`、`GET /api/v1/ready` | 存活检查与 PostgreSQL 就绪检查，不作为会员认证依据 |
 | 会员 | `POST /api/v1/members/register` | 邮箱注册 |
 | 会员 | `POST /api/v1/auth/verify-email` | 邮箱验证 |
 | 会员 | `POST /api/v1/auth/login`、`logout`、`refresh` | 登录与会话 |
@@ -78,7 +78,10 @@ Authorization: JWT <accessToken>
 | 社区 | `DELETE /api/v1/community/comments/{commentId}` | 撤回自己的待审核评论 |
 | 社区 | `POST /api/v1/community/reports` | 举报公开内容 |
 | 社区 | `GET/POST/DELETE /api/v1/community/members/{memberId}/follow` | 公开会员资料和关注关系 |
-| 个人中心 | `GET /api/v1/me/bookmarks`、`/api/v1/me/follows`、`/api/v1/me/recent-views` | 收藏、关注、浏览记录 |
+| 个人中心 | `GET/POST/DELETE /api/v1/me/bookmarks` | 查询、添加、取消收藏 |
+| 个人中心 | `GET /api/v1/me/follows` | 当前会员关注关系列表 |
+| 个人中心 | `GET/POST/DELETE /api/v1/me/recent-views` | 查询、记录、清理浏览记录 |
+| 个人中心 | `GET /api/v1/me/community-posts`、`GET/PATCH /api/v1/me/community-posts/{postId}` | 我的投稿及可编辑草稿/退修投稿 |
 | 内容 | `GET /api/v1/content`、`/api/v1/playbooks`、`/api/v1/cases`、`/api/v1/resources` | 工具与知识内容 |
 | 咨询 | `POST /api/v1/inquiries`、`GET /api/v1/me/inquiries` | 咨询申请与个人申请状态 |
 | 订阅 | `POST /api/v1/subscriptions` | 邮箱订阅 |
@@ -105,7 +108,9 @@ Authorization: JWT <accessToken>
 ## 6. API 响应与客户端网络层
 
 - 统一使用 JSON；默认请求体 `Content-Type: application/json`。
-- 成功与错误结构以 `src/server/api-response.ts` 当前实现为准；移动端应集中解析，不允许每个页面自行解析不同 envelope。
+- 标准成功结构：`{ data, meta: { requestId, ... } }`；标准错误结构：`{ error: { code, message, fields?, requestId } }`。
+- 服务端通过 `X-Request-ID` 返回本次请求标识；客户端可传入安全字符集内的 `X-Request-ID`，用于联调和故障排查。不要将完整令牌、密码、咨询正文写入日志。
+- 个别历史端点（例如订阅）目前存在独立响应 envelope；联调时必须以实际路由与 OpenAPI 为准，统一 API 层应兼容并逐步收敛；不能假定所有旧端点已完全统一。
 - 客户端统一处理 HTTP 状态、业务错误码、超时、断网和重试策略。
 - 429 遵循 `Retry-After`，指数退避并加入随机抖动；不可无条件自动重试所有 POST。
 - 503 / `RATE_LIMIT_UNAVAILABLE` 必须向用户显示可恢复错误，不得绕过限流改用客户端本地计数。
