@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: fdehub-ci-${{ github.ref }}
@@ -38,6 +38,14 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version-file: .nvmrc
+      - name: Detect missing dependency lockfile
+        id: lockfile
+        run: |
+          if [ -f package-lock.json ]; then
+            echo "missing=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "missing=true" >> "$GITHUB_OUTPUT"
+          fi
       - name: Install dependencies
         run: npm install --include=dev
       - name: Dependency security audit
@@ -53,6 +61,16 @@ jobs:
             npm-audit.json
             package-lock.json
           if-no-files-found: ignore
+      - name: Commit initial dependency lockfile
+        if: steps.lockfile.outputs.missing == 'true' && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        env:
+          BRANCH_NAME: ${{ github.head_ref }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package-lock.json
+          git commit -m "chore(deps): add npm lockfile"
+          git push origin "HEAD:${BRANCH_NAME}"
       - name: Apply database migrations
         run: npm run payload:migrate
       - name: Lint
