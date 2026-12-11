@@ -124,6 +124,6 @@ test('member password recovery pages protect reset tokens from referrer leakage'
   await expect(page.getByRole('heading', { name: '重置会员密码' })).toBeVisible()
   await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer')
   await expect(page.getByLabel('新密码')).toBeVisible()
-  await expect(page).toHaveURL(/\\/reset-password$/)
+  await expect(page).toHaveURL(/reset-password$/)
   await expect(page).not.toHaveURL(/token=/)
 })
