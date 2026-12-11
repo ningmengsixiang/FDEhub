@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 
 type Props = { mode: 'forgot' | 'reset'; token?: string }
 
@@ -10,6 +10,13 @@ export function PasswordRecoveryForm({ mode, token = '' }: Props) {
   const router = useRouter()
   const isForgot = mode === 'forgot'
   const missingToken = !isForgot && !token
+  useEffect(() => {
+    if (mode === 'reset' && token && window.location.search) {
+      // The server already received the one-time token; keep it out of browser history.
+      window.history.replaceState(window.history.state, '', window.location.pathname)
+    }
+  }, [mode, token])
+
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState(
     missingToken ? '重置链接缺少有效令牌，请重新申请密码重置邮件。' : '',

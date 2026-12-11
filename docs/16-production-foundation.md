@@ -76,7 +76,7 @@
 | /subscriptions/confirm | POST | 用户在确认页主动点击后验证令牌并启用订阅 |
 | /subscriptions/unsubscribe | POST | 用户在退订页主动确认后执行退订 |
 
-Payload 自带 REST API 另外提供认证端点，例如 /api/members/login、/api/members/logout、/api/members/verify/:token，后台账号使用 /api/users/*。会员找回密码通过自定义 /api/v1/auth/forgot-password 与 /api/v1/auth/reset-password 代理 Payload Local API，浏览器只持有 HttpOnly 会话 Cookie，不把 JWT 存入 localStorage。密码重置令牌 1 小时过期、每个账号 60 秒邮件冷却；请求 IP 另有 15 分钟共享限流。重置成功后 Payload 结束旧会话，应用只向当前浏览器写入新的 HttpOnly Cookie。
+Payload 自带 REST API 另外提供认证端点，例如 /api/members/login、/api/members/logout、/api/members/verify/:token，后台账号使用 /api/users/*。会员找回密码通过自定义 /api/v1/auth/forgot-password 与 /api/v1/auth/reset-password 代理 Payload Local API，浏览器只持有 HttpOnly 会话 Cookie，不把 JWT 存入 localStorage。密码重置令牌 1 小时过期、每个账号 60 秒邮件冷却；请求 IP 另有 15 分钟共享限流。重置页使用 no-referrer 策略且在客户端水合后移除 URL 查询令牌，避免令牌进入后续 Referer 和浏览历史。重置成功后 Payload 结束旧会话，应用只向当前浏览器写入新的 HttpOnly Cookie。
 
 ## 4. 数据库迁移
 
