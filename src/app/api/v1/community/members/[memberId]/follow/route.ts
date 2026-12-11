@@ -120,7 +120,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
     return NextResponse.json({ error: { code: 'SELF_FOLLOW_NOT_ALLOWED', message: 'You cannot follow your own account.' } }, { status: 422 })
   }
 
-  const rate = checkRateLimit('member-follow:' + String(session.user.id), 60, 60 * 60 * 1000)
+  const rate = await checkRateLimit('member-follow:' + String(session.user.id), 60, 60 * 60 * 1000)
+  if (rate.unavailable) {
+    return NextResponse.json(
+      { error: { code: 'RATE_LIMIT_UNAVAILABLE', message: 'Rate limiting is temporarily unavailable.' } },
+      { status: 503 },
+    )
+  }
   if (!rate.allowed) {
     return NextResponse.json(
       { error: { code: 'RATE_LIMITED', message: 'You are following members too quickly.' } },
