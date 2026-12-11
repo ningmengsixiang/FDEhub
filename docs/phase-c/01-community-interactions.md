@@ -67,3 +67,11 @@ POST /api/v1/community/reports：需要有效会员会话、同源 JSON 请求�
 ## 关注动态流
 
 `GET /api/v1/community/posts?feed=following` 需要有效会员会话。服务端根据当前会员的关注关系，先筛选仍然活跃的被关注会员，再读取这些作者的已发布帖子；支持分页与关键词搜索。没有关注关系时返回空列表。未登录用户请求关注流返回 401；推荐流保持公开可读。
+
+## 请求来源与 CSRF 安全
+
+- 所有基于会员会话的状态变更接口，在读取会话和执行写操作前调用 `isSameOriginMutation`。
+- 浏览器请求出现 `Sec-Fetch-Site: cross-site` 时一律拒绝；存在 `Origin` 时，必须与当前请求 origin 或 `NEXT_PUBLIC_SITE_URL` 配置的 origin 完全一致（包含协议、主机和端口）。
+- 缺少 `Origin` 的非浏览器 API 客户端仍可使用现有认证机制；浏览器端写请求必须正常发送来源头。带 JSON 请求体的接口必须使用 `Content-Type: application/json`。
+- 上述检查已用于社区投稿、评论、评论撤回、点赞、关注、举报、本人投稿编辑，以及会员资料、免费课程报名、课程完成/进度、收藏、最近浏览等会话写接口。
+- 管理后台线索状态修改和内部备注新增同样执行来源校验，并强制 JSON Content-Type。管理接口仍需通过 Payload 管理员身份与角色校验；来源校验不替代权限校验。
