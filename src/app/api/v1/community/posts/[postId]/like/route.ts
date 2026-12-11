@@ -72,7 +72,13 @@ export async function POST(request: NextRequest, context: RouteContext) {
   const postId = await resolvePostId(context)
   if (postId === null) return NextResponse.json({ error: { code: 'INVALID_POST_ID', message: 'Post ID is invalid.' } }, { status: 400 })
 
-  const rate = checkRateLimit('community-like:' + String(session.user.id), 120, 60 * 60 * 1000)
+  const rate = await checkRateLimit('community-like:' + String(session.user.id), 120, 60 * 60 * 1000)
+  if (rate.unavailable) {
+    return NextResponse.json(
+      { error: { code: 'RATE_LIMIT_UNAVAILABLE', message: 'Rate limiting is temporarily unavailable.' } },
+      { status: 503 },
+    )
+  }
   if (!rate.allowed) {
     return NextResponse.json(
       { error: { code: 'RATE_LIMITED', message: 'You are liking posts too quickly.' } },
