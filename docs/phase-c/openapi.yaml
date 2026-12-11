@@ -118,6 +118,7 @@ paths:
         '415': { description: Content-Type must be application/json }
         '422': { description: Community contribution validation failed }
         '429': { description: Member rate limit exceeded }
+        '503': { description: Community service or shared rate limiter unavailable }
         '503': { description: Community service unavailable }
   /community/posts/{postId}/like:
     parameters:
@@ -137,6 +138,7 @@ paths:
         '401': { description: Active member authentication required }
         '404': { description: Published post not found }
         '429': { description: Member rate limit exceeded }
+        '503': { description: Community service or shared rate limiter unavailable }
     delete:
       summary: Remove the current member like
       security: [{ PayloadJWT: [] }]
@@ -167,6 +169,7 @@ paths:
         '404': { description: Published post not found }
         '422': { description: Invalid comment content }
         '429': { description: Member rate limit exceeded }
+        '503': { description: Community service or shared rate limiter unavailable }
   /community/comments/{commentId}:
     delete:
       summary: Withdraw the current member own pending comment
@@ -193,6 +196,7 @@ paths:
         '404': { description: Report target is not publicly visible }
         '422': { description: Invalid report details }
         '429': { description: Member rate limit exceeded }
+        '503': { description: Community service or shared rate limiter unavailable }
   /community/members/{memberId}/follow:
     parameters:
       - { name: memberId, in: path, required: true, schema: { type: integer, minimum: 1 } }
@@ -211,6 +215,7 @@ paths:
         '404': { description: Active member not found }
         '422': { description: Self-follow is not allowed }
         '429': { description: Member rate limit exceeded }
+        '503': { description: Community service or shared rate limiter unavailable }
     delete:
       summary: Unfollow the target member if followed by the current member
       security: [{ PayloadJWT: [] }]
