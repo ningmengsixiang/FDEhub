@@ -70,6 +70,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         title: post.title,
         topic: post.topic,
         summary: post.summary,
+        body: post.body,
         bodyText: validateLexicalDocument(post.body).plainText,
         status: post.status,
         moderationNote: post.moderationNote || null,
