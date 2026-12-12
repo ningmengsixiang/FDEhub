@@ -878,7 +878,22 @@ struct Index {
           Button('发布投稿').height(38).backgroundColor(GOLD).fontColor('#17130C')
             .onClick(() => this.openNewCommunityPost());
         }.width('100%');
-        if (this.posts.length === 0) this.EmptyState('还没有公开动态', '欢迎成为第一位分享工程经验的成员。');
+        Row({ space: 8 }) {
+          Button('推荐动态').layoutWeight(1).height(36)
+            .backgroundColor(this.communityFeedType === 'recommended' ? '#3A3020' : ALT)
+            .fontColor(this.communityFeedType === 'recommended' ? GOLD : MUTED)
+            .onClick(() => this.loadCommunityFeed('recommended'));
+          Button('关注动态').layoutWeight(1).height(36)
+            .backgroundColor(this.communityFeedType === 'following' ? '#3A3020' : ALT)
+            .fontColor(this.communityFeedType === 'following' ? GOLD : MUTED)
+            .onClick(() => this.loadCommunityFeed('following'));
+        }.width('100%');
+        if (this.posts.length === 0) {
+          this.EmptyState(
+            this.communityFeedType === 'following' ? '关注的人还没有发布动态' : '还没有公开动态',
+            this.communityFeedType === 'following' ? '关注更多 FDE 工程师，发现他们的实践分享。' : '欢迎成为第一位分享工程经验的成员。'
+          );
+        }
         else ForEach(this.posts, (post: CommunityPost) => this.PostCard(post),
           (post: CommunityPost) => post.id.toString());
       }.padding({ left: 20, right: 20, bottom: 20 });
@@ -1037,6 +1052,26 @@ struct Index {
               Text('关注方向：' + ((this.memberProfile.focusAreas ?? []).join('、') || '尚未选择'))
                 .fontSize(11).fontColor(MUTED);
             }.width('100%').padding(14).backgroundColor(PANEL).borderRadius(16);
+          }
+
+          Row() {
+            Text('我关注的工程师').fontSize(18).fontWeight(FontWeight.Bold).fontColor(WHITE);
+            Blank();
+            Text(this.followingMembers.length.toString() + ' 人').fontSize(11).fontColor(MUTED);
+          }.width('100%');
+          if (this.followingMembers.length === 0) {
+            this.EmptyState('还没有关注工程师', '在社区动态中关注作者后，会在这里集中管理。');
+          } else {
+            ForEach(this.followingMembers.slice(0, 30), (member: CommunityFollowMember) => {
+              Row() {
+                Column({ space: 4 }) {
+                  Text(member.displayName).fontSize(13).fontWeight(FontWeight.Bold).fontColor(WHITE);
+                  Text(member.jobTitle ?? 'FDE 工程师').fontSize(11).fontColor(MUTED);
+                }.layoutWeight(1);
+                Button('取消关注').height(32).backgroundColor(ALT).fontColor(MUTED)
+                  .onClick(() => this.unfollowFromList(member.id));
+              }.width('100%').padding(12).backgroundColor(PANEL).borderRadius(12);
+            }, (member: CommunityFollowMember) => member.id.toString());
           }
 
           Row() {
@@ -1200,6 +1235,21 @@ struct Index {
                   .layoutWeight(1).backgroundColor(ALT).fontColor(MUTED)
                   .onClick(() => this.openPostReport());
               }.width('100%');
+              if (this.selectedAuthorFollowState !== null && !this.selectedAuthorFollowState.isSelf) {
+                Row() {
+                  Column({ space: 4 }) {
+                    Text(this.selectedAuthorFollowState.member.displayName)
+                      .fontSize(13).fontWeight(FontWeight.Bold).fontColor(WHITE);
+                    Text(this.selectedAuthorFollowState.followerCount.toString() + ' 位关注者')
+                      .fontSize(10).fontColor(MUTED);
+                  }.layoutWeight(1);
+                  Button(this.selectedAuthorFollowState.following ? '已关注 · 取消' : '关注作者')
+                    .height(36)
+                    .backgroundColor(this.selectedAuthorFollowState.following ? ALT : '#3A3020')
+                    .fontColor(GOLD)
+                    .onClick(() => this.toggleAuthorFollow());
+                }.width('100%').padding(12).backgroundColor(PANEL).borderRadius(12);
+              }
 
               Text('评论').fontSize(18).fontWeight(FontWeight.Bold).fontColor(WHITE).width('100%');
               TextInput({ placeholder: '写下你的评论（2–2000 字）', text: this.commentDraft })
