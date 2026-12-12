@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { Course, CourseDetail, CourseLesson, CommunityPost, CommunityPostDetail, CommunityComment, MyCourse, MemberProfile, MemberContentRecord, MemberCommunitySubmission, MemberContentType, CommunityFollowState, CommunityFollowMember } from '../model/Models';
+import { Course, CourseDetail, CourseLesson, CommunityPost, CommunityPostDetail, CommunityComment, MyCourse, MemberProfile, MemberContentRecord, MemberCommunitySubmission, MemberContentType, CommunityFollowState, CommunityFollowMember, CreateCommunityPostInput } from '../model/Models';
 import { ApiClient, ApiClientError } from '../data/ApiClient';
 import { SecureTokenStore } from '../security/SecureTokenStore';
 import { articlePlainText } from '../utils/ArticleText';
@@ -60,6 +60,7 @@ struct Index {
   @State selectedCourseBookmarked: boolean = false;
   @State selectedPostBookmarked: boolean = false;
   @State newPostVisible: boolean = false;
+  @State editingCommunitySubmissionId: number = 0;
   @State newPostType: 'practice' | 'discussion' | 'case' | 'resource' = 'practice';
   @State newPostTitle: string = '';
   @State newPostTopic: string = '';
@@ -478,6 +479,26 @@ struct Index {
     }
   }
 
+  private async openEditCommunitySubmission(item: MemberCommunitySubmission): Promise<void> {
+    if (item.status !== 'draft' && item.status !== 'revision_requested') return;
+    this.loading = true;
+    this.errorMessage = '';
+    try {
+      const editable = await this.withSession((token: string) => this.api.editableCommunityPost(item.id, token));
+      this.editingCommunitySubmissionId = editable.id;
+      this.newPostType = editable.postType;
+      this.newPostTitle = editable.title;
+      this.newPostTopic = editable.topic;
+      this.newPostSummary = editable.summary;
+      this.newPostBody = editable.bodyText;
+      this.newPostVisible = true;
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '无法读取这篇投稿的可编辑内容。');
+    } finally {
+      this.loading = false;
+    }
+  }
+
   private openNewCommunityPost(): void {
     if (this.token.length === 0) {
       this.loginVisible = true;
@@ -485,12 +506,62 @@ struct Index {
       return;
     }
     this.newPostVisible = true;
+    this.editingCommunitySubmissionId = 0;
     this.newPostType = 'practice';
     this.newPostTitle = '';
     this.newPostTopic = '';
     this.newPostSummary = '';
     this.newPostBody = '';
     this.errorMessage = '';
+  }
+
+  private async saveCommunityDraft(): Promise<void> {
+    if (this.token.length === 0) {
+      this.newPostVisible = false;
+      this.loginVisible = true;
+      return;
+    }
+    const title = this.newPostTitle.trim();
+    const topic = this.newPostTopic.trim();
+    const summary = this.newPostSummary.trim();
+    const bodyText = this.newPostBody.trim();
+    if (title.length < 8 || title.length > 120 || topic.length < 2 || topic.length > 80 ||
+        summary.length < 20 || summary.length > 500 || bodyText.length < 20 || bodyText.length > 12000) {
+      this.errorMessage = '请检查标题、话题、摘要和正文长度后再保存草稿。';
+      return;
+    }
+    const input: CreateCommunityPostInput = {
+      postType: this.newPostType,
+      title: title,
+      topic: topic,
+      summary: summary,
+      body: {
+        root: {
+          type: 'root',
+          children: [{
+            type: 'paragraph',
+            children: [{
+              type: 'text', text: bodyText, detail: 0, format: 0,
+              mode: 'normal', style: '', version: 1
+            }],
+            direction: 'ltr', format: '', indent: 0, version: 1
+          }],
+          direction: 'ltr', format: '', indent: 0, version: 1
+        }
+      }
+    };
+    this.loading = true;
+    try {
+      const result = await this.withSession((token: string) => this.api.createCommunityDraft(input, token));
+      this.newPostVisible = false;
+      this.infoMessage = '草稿已保存。你可以在“我的社区投稿”中继续编辑并提交审核。';
+      this.editingCommunitySubmissionId = 0;
+      await this.loadPersonalCenter();
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '草稿保存失败，请稍后重试。');
+    } finally {
+      this.loading = false;
+    }
   }
 
   private async submitNewCommunityPost(): Promise<void> {
@@ -547,13 +618,17 @@ struct Index {
     };
     this.loading = true;
     try {
-      const result = await this.withSession((token: string) => this.api.createCommunityPost({
+      const input: CreateCommunityPostInput = {
         postType: this.newPostType,
         title: title,
         topic: topic,
         summary: summary,
         body: body
-      }, token));
+      };
+      const result = this.editingCommunitySubmissionId > 0
+        ? await this.withSession((token: string) => this.api.resubmitCommunityPost(this.editingCommunitySubmissionId, input, token))
+        : await this.withSession((token: string) => this.api.createCommunityPost(input, token));
+      this.editingCommunitySubmissionId = 0;
       this.newPostVisible = false;
       this.infoMessage = '投稿已提交，当前状态：' + this.submissionStatusLabel(result.status) + '。平台审核后将公开显示。';
       await this.loadContent();
@@ -1277,13 +1352,18 @@ struct Index {
                 if (item.moderationNote !== undefined && item.moderationNote !== null && item.moderationNote.length > 0) {
                   Text('审核意见：' + item.moderationNote).fontSize(11).lineHeight(18).fontColor(MUTED);
                 }
-                Button('查看投稿状态').height(32).width('100%').backgroundColor(ALT).fontColor(GOLD)
-                  .onClick(() => this.openPost({
-                    id: item.id,
-                    title: item.title,
-                    summary: item.summary,
-                    status: item.status
-                  }));
+                if (item.status === 'draft' || item.status === 'revision_requested') {
+                  Button('编辑并提交审核').height(36).width('100%').backgroundColor(GOLD).fontColor('#17130C')
+                    .onClick(() => this.openEditCommunitySubmission(item));
+                } else {
+                  Button('查看投稿状态').height(32).width('100%').backgroundColor(ALT).fontColor(GOLD)
+                    .onClick(() => this.openPost({
+                      id: item.id,
+                      title: item.title,
+                      summary: item.summary,
+                      status: item.status
+                    }));
+                }
               }.width('100%').padding(14).backgroundColor(PANEL).borderRadius(14);
             }, (item: MemberCommunitySubmission) => item.id.toString());
           }
@@ -1461,8 +1541,11 @@ struct Index {
         .onClick(() => this.newPostVisible = false);
       Scroll() {
         Column({ space: 12 }) {
-          Text('发布社区投稿').fontSize(20).fontWeight(FontWeight.Bold).fontColor(WHITE);
-          Text('投稿提交后进入平台审核，只有审核通过后才会公开展示。')
+          Text(this.editingCommunitySubmissionId > 0 ? '编辑社区投稿' : '发布社区投稿')
+            .fontSize(20).fontWeight(FontWeight.Bold).fontColor(WHITE);
+          Text(this.editingCommunitySubmissionId > 0
+            ? '修改内容提交后将重新进入平台审核；审核中的内容不可编辑。'
+            : '可以先保存为仅自己可见的草稿，也可以直接提交平台审核。')
             .fontSize(12).lineHeight(18).fontColor(MUTED);
           Row({ space: 6 }) {
             Button('实践分享').layoutWeight(1).height(34)
@@ -1494,7 +1577,12 @@ struct Index {
             .height(190).backgroundColor(ALT).onChange((value: string) => this.newPostBody = value);
           Text('当前原生投稿支持文字内容；图片/附件上传在后续媒体能力阶段接入。')
             .fontSize(10).lineHeight(16).fontColor(MUTED);
-          Button(this.loading ? '正在提交…' : '提交审核')
+          if (this.editingCommunitySubmissionId === 0) {
+            Button(this.loading ? '正在保存…' : '保存为草稿')
+              .width('100%').height(42).backgroundColor(ALT).fontColor(GOLD)
+              .enabled(!this.loading).onClick(() => this.saveCommunityDraft());
+          }
+          Button(this.loading ? '正在提交…' : (this.editingCommunitySubmissionId > 0 ? '重新提交审核' : '直接提交审核'))
             .width('100%').height(46).backgroundColor(GOLD).fontColor('#17130C')
             .enabled(!this.loading).onClick(() => this.submitNewCommunityPost());
           Button('暂不发布').width('100%').backgroundColor(ALT).fontColor(MUTED)
