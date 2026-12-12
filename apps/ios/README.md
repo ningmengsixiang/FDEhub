@@ -1,0 +1,26 @@
+# FDEhub iOS
+
+Native iOS client scaffold using SwiftUI. This app consumes the same /api/v1 backend as Web and Android.
+
+## Open and build
+
+1. Install Xcode and XcodeGen.
+2. From apps/ios, run xcodegen generate.
+3. Open FDEhub.xcodeproj in Xcode.
+4. Set FDEHUB_API_BASE_URL in the scheme's Run environment to the deployed HTTPS API origin. For the iOS Simulator in Debug, the default is http://localhost:3000.
+
+Build from the command line:
+
+    xcodegen generate
+    xcodebuild -project FDEhub.xcodeproj -scheme FDEhub -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build
+
+## Security
+
+- Access tokens are stored in Keychain with WhenUnlockedThisDeviceOnly.
+- Native requests use Authorization: JWT access token and do not rely on Web cookies.
+- Release builds require an HTTPS API origin. The localhost fallback is Debug-only.
+- No database, Payload CMS, SMTP, Redis, or S3 credentials are embedded in the app.
+
+## Current scope
+
+The scaffold includes email/password sign-in, a shared API client, and the Home, Community, Courses, and My navigation areas. The current My tab provides sign-out; profile editing, lesson playback/progress, author follow, comments, reporting, bookmarks, and offline support remain subsequent implementation items.
