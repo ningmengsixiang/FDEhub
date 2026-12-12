@@ -296,9 +296,8 @@ struct CourseLessonView: View {
                     Text(summary).foregroundStyle(FDEhubTheme.muted)
                 }
                 if lesson.lessonType == "article" {
-                    Text(lesson.articleBody?.plainText.isEmpty == false
-                         ? lesson.articleBody!.plainText
-                         : "本课时暂无可显示的正文。")
+                    let articleText = lesson.articleBody?.plainText ?? ""
+                    Text(articleText.isEmpty ? "本课时暂无可显示的正文。" : articleText)
                         .foregroundStyle(.white)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(16)
