@@ -129,7 +129,7 @@ indirect enum JSONValue: Decodable {
             return values.map(\.plainText).joined(separator: "\n")
         case .object(let object):
             let ownText = object["text"]?.stringValue ?? ""
-            let childrenText = object["children"]?.plainText ?? ""
+            let childrenText = object["children"]?.plainText ?? object["root"]?.plainText ?? ""
             return ownText + childrenText
         default:
             return ""
