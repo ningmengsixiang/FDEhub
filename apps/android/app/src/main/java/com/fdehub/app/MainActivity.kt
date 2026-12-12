@@ -533,6 +533,7 @@ private fun CourseDetailContent(
 ) {
     var bookmarked by remember(course.id) { mutableStateOf(false) }
     var bookmarkBusy by remember { mutableStateOf(false) }
+    var bookmarkMessage by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     LaunchedEffect(course.id, token) {
         bookmarked = if (token == null) false else runCatching {
@@ -574,6 +575,9 @@ private fun CourseDetailContent(
                                     try {
                                         api.setMemberBookmark("courses", course.id, !bookmarked, activeToken)
                                         bookmarked = !bookmarked
+                                        bookmarkMessage = if (bookmarked) "已加入收藏。" else "已取消收藏。"
+                                    } catch (e: Exception) {
+                                        bookmarkMessage = e.message ?: "收藏操作失败。"
                                     } finally {
                                         bookmarkBusy = false
                                     }
@@ -584,6 +588,7 @@ private fun CourseDetailContent(
                         ) {
                             Text(if (bookmarkBusy) "处理中…" else if (bookmarked) "已收藏课程 · 取消收藏" else "收藏课程")
                         }
+                        bookmarkMessage?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
                     }
                 }
             }
