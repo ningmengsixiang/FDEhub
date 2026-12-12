@@ -186,6 +186,17 @@ class ApiClient {
     suspend fun memberBookmarks(token: String): List<MemberContentItem> =
         get("/api/v1/me/bookmarks", token).optJSONArray("items").toContentItems("savedAt")
 
+    suspend fun memberBookmarkState(targetType: String, targetId: String, token: String): Boolean =
+        get("/api/v1/me/bookmarks?targetType=$targetType&targetId=$targetId", token)
+            .optBoolean("bookmarked", false)
+
+    suspend fun setMemberBookmark(targetType: String, targetId: String, saved: Boolean, token: String): JSONObject =
+        if (saved) post(
+            "/api/v1/me/bookmarks",
+            JSONObject().put("targetType", targetType).put("targetId", targetId),
+            token
+        ) else removeMemberBookmark(targetType, targetId, token)
+
     suspend fun removeMemberBookmark(targetType: String, targetId: String, token: String): JSONObject =
         request(
             "/api/v1/me/bookmarks",
