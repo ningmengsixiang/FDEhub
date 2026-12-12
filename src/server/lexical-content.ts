@@ -20,7 +20,7 @@ export function validateLexicalDocument(value: unknown): LexicalValidation {
   let nodeCount = 0
   const textParts: string[] = []
 
-  const visit = (input: unknown, depth: number): string | null => {
+  const visit = (input: unknown, depth: number, quoteDepth = 0): string | null => {
     if (!input || typeof input !== 'object' || Array.isArray(input)) return 'Every Lexical node must be an object.'
     if (depth > 12) return 'Lexical document nesting is too deep.'
     nodeCount += 1
@@ -36,14 +36,14 @@ export function validateLexicalDocument(value: unknown): LexicalValidation {
         node.type === 'link' || node.type === 'code') {
       if (!Array.isArray(node.children)) return 'Container nodes must include children.'
       for (const child of node.children) {
-        const error = visit(child, depth + 1)
+        const error = visit(child, depth + 1, nextQuoteDepth)
         if (error) return error
       }
     } else if (node.children !== undefined) {
       return 'Inline nodes cannot contain child nodes.'
     }
 
-    if (node.type === 'text') {
+    if (node.type === 'text' || node.type === 'code-highlight') {
       if (typeof node.text !== 'string' || node.text.length > 12000) return 'Text nodes must contain bounded text.'
       if (node.text.includes('\u0000')) return 'Text nodes cannot contain null characters.'
       textParts.push(node.text)
