@@ -1,6 +1,6 @@
 import { http } from '@kit.NetworkKit';
 import { FDEHUB_API_BASE_URL } from '../config/ApiConfig';
-import { AuthPayload, CommunityPost, CommunityPostDetail, CommunityLikeState, CommunityCommentsPayload, CommunityCommentCreateResult, CommunityReportResult, Course, CourseDetail, LessonProgress, MyCourse } from '../model/Models';
+import { AuthPayload, CommunityPost, CommunityPostDetail, CommunityLikeState, CommunityCommentsPayload, CommunityCommentCreateResult, CommunityReportResult, Course, CourseDetail, LessonProgress, MyCourse, MemberProfile, MemberProfileUpdate, MemberContentType, MemberBookmarksPayload, MemberRecentViewsPayload, MemberCommunitySubmissionsPayload, CreateCommunityPostInput, CreateCommunityPostResult } from '../model/Models';
 
 interface ApiEnvelope<T> { data: T; }
 interface ApiErrorEnvelope { error?: { code?: string; message?: string }; }
@@ -121,6 +121,66 @@ export class ApiClient {
     token: string
   ): Promise<CommunityReportResult> {
     return this.reportCommunityTarget('post', postId, reason, description, token);
+  }
+
+  async memberProfile(token: string): Promise<MemberProfile> {
+    return this.send<MemberProfile>('/api/v1/members/me', http.RequestMethod.GET, undefined, token);
+  }
+  async updateMemberProfile(profile: MemberProfileUpdate, token: string): Promise<MemberProfile> {
+    return this.send<MemberProfile>('/api/v1/members/me', http.RequestMethod.PATCH, profile as Object, token);
+  }
+  async memberBookmarks(token: string, targetType?: MemberContentType, targetId?: number): Promise<MemberBookmarksPayload> {
+    let path = '/api/v1/me/bookmarks';
+    if (targetType !== undefined && targetId !== undefined) {
+      path += '?targetType=' + targetType + '&targetId=' + targetId.toString();
+    }
+    return this.send<MemberBookmarksPayload>(path, http.RequestMethod.GET, undefined, token);
+  }
+  async addBookmark(targetType: MemberContentType, targetId: number, token: string): Promise<{ id: number; saved: boolean; alreadySaved: boolean }> {
+    return this.send<{ id: number; saved: boolean; alreadySaved: boolean }>(
+      '/api/v1/me/bookmarks',
+      http.RequestMethod.POST,
+      { targetType: targetType, targetId: targetId.toString() },
+      token
+    );
+  }
+  async removeBookmark(targetType: MemberContentType, targetId: number, token: string): Promise<{ deleted: boolean }> {
+    return this.send<{ deleted: boolean }>(
+      '/api/v1/me/bookmarks',
+      http.RequestMethod.DELETE,
+      { targetType: targetType, targetId: targetId.toString() },
+      token
+    );
+  }
+  async memberRecentViews(token: string): Promise<MemberRecentViewsPayload> {
+    return this.send<MemberRecentViewsPayload>('/api/v1/me/recent-views', http.RequestMethod.GET, undefined, token);
+  }
+  async recordRecentView(targetType: MemberContentType, targetId: number, token: string): Promise<{ recorded: boolean; viewedAt: string }> {
+    return this.send<{ recorded: boolean; viewedAt: string }>(
+      '/api/v1/me/recent-views',
+      http.RequestMethod.POST,
+      { targetType: targetType, targetId: targetId.toString() },
+      token
+    );
+  }
+  async clearRecentViews(token: string): Promise<{ deleted: number }> {
+    return this.send<{ deleted: number }>('/api/v1/me/recent-views', http.RequestMethod.DELETE, undefined, token);
+  }
+  async myCommunityPosts(token: string): Promise<MemberCommunitySubmissionsPayload> {
+    return this.send<MemberCommunitySubmissionsPayload>(
+      '/api/v1/me/community-posts',
+      http.RequestMethod.GET,
+      undefined,
+      token
+    );
+  }
+  async createCommunityPost(input: CreateCommunityPostInput, token: string): Promise<CreateCommunityPostResult> {
+    return this.send<CreateCommunityPostResult>(
+      '/api/v1/community/posts',
+      http.RequestMethod.POST,
+      input as Object,
+      token
+    );
   }
 
   private async send<T>(path: string, method: http.RequestMethod, body?: Object, token?: string): Promise<T> {
