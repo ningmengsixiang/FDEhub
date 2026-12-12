@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "app_name", "value": "FDEhub" },
+    { "name": "module_desc", "value": "FDE 前端部署工程师中心" },
+    { "name": "entry_desc", "value": "FDEhub 原生 HarmonyOS 应用入口" }
+  ]
+}
