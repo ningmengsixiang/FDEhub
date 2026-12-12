@@ -16,7 +16,9 @@ Build from the command line:
 
 ## Security
 
+- Set FDEHUB_API_BASE_URL in the Xcode scheme Run environment; the app reads this value before the Info.plist fallback.
 - Access tokens are stored in Keychain with WhenUnlockedThisDeviceOnly.
+- When a member API responds 401, the client tries the server's refresh endpoint once; if refresh fails, it clears the local token and returns to sign-in.
 - Native requests use Authorization: JWT access token and do not rely on Web cookies.
 - Release builds require an HTTPS API origin. The localhost fallback is Debug-only.
 - No database, Payload CMS, SMTP, Redis, or S3 credentials are embedded in the app.
