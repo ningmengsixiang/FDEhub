@@ -57,6 +57,14 @@ final class APIClient {
         return payload.items
     }
 
+    func courseDetail(courseID: Int, token: String?) async throws -> CourseDetailPayload {
+        try await send(path: "/api/v1/courses/\(courseID)", method: "GET", body: Optional<String>.none, token: token)
+    }
+
+    func enroll(courseID: Int, token: String) async throws -> EnrollmentPayload {
+        try await send(path: "/api/v1/courses/\(courseID)/enroll", method: "POST", body: EmptyRequest(), token: token)
+    }
+
     func communityPosts(token: String?) async throws -> [CommunityPost] {
         let payload: CommunityFeedPayload = try await send(path: "/api/v1/community/posts?page=1&pageSize=12", method: "GET", body: Optional<String>.none, token: token)
         return payload.items
