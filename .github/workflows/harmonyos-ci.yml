@@ -1,0 +1,34 @@
+name: FDEhub HarmonyOS CI
+
+on:
+  pull_request:
+    paths:
+      - "apps/harmonyos/**"
+      - "docs/mobile/**"
+      - "scripts/validate-harmonyos.mjs"
+      - ".github/workflows/harmonyos-ci.yml"
+  push:
+    branches:
+      - feat/fdehub-native-harmonyos
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fdehub-harmonyos-ci
+  cancel-in-progress: true
+
+jobs:
+  harmonyos-contract:
+    name: HarmonyOS project and API contract
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+      - name: Validate native HarmonyOS project structure
+        run: node scripts/validate-harmonyos.mjs
+      - name: Verify patch whitespace
+        run: git diff --check
