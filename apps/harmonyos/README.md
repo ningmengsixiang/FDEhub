@@ -33,6 +33,7 @@ GitHub 托管 Runner 当前不预装 DevEco Studio / HarmonyOS SDK，因此仓�
 - ArkUI 原生首页、课程中心、社区动态、个人中心与课程学习页面。
 - 访客浏览公开课程、课程详情、预览课时和已发布社区动态。
 - 使用现有邮箱账号登录；访问令牌通过 Asset Store Kit 安全存储。
+- 社区互动复用 Phase C API：公开帖子详情、点赞/取消点赞、评论列表/提交（待审核）、举报；服务端负责内容可见性、限流和审核。
 - 通过共享 /api/v1 API 读取课程、社区、我的课程与学习进度。
 - 加入免费课程，不包含支付、订单或结账流程。
 - 服务端控制发布内容、报名状态和非预览课时访问。
@@ -54,7 +55,14 @@ GitHub 托管 Runner 当前不预装 DevEco Studio / HarmonyOS SDK，因此仓�
 - PUT /api/v1/courses/{courseId}/lessons/{lessonId}/progress
 - POST /api/v1/courses/{courseId}/lessons/{lessonId}/complete
 - GET /api/v1/community/posts?page=1&pageSize=12
+- GET /api/v1/community/posts/{postId}
+- GET /api/v1/community/posts/{postId}/like
+- POST /api/v1/community/posts/{postId}/like
+- DELETE /api/v1/community/posts/{postId}/like
+- GET /api/v1/community/posts/{postId}/comments
+- POST /api/v1/community/posts/{postId}/comments
+- POST /api/v1/community/reports
 
 ## 上线前待完成
 
-邮箱注册、邮箱验证、密码重置、社区发帖/点赞/评论/举报、个人资料编辑、收藏、离线缓存、推送通知、无障碍和大屏适配、正式签名、AppGallery 提审，以及目标版本模拟器和真机回归仍需继续完成。
+邮箱注册、邮箱验证、密码重置、社区发帖/个人资料编辑、收藏、离线缓存、推送通知、无障碍和大屏适配、正式签名、AppGallery 提审，以及目标版本模拟器和真机回归仍需继续完成。
