@@ -357,3 +357,14 @@ struct MemberFollowListPayload: Decodable {
     let items: [MemberFollow]
     let total: Int?
 }
+
+struct MemberBookmarkMutation: Decodable {
+    let id: Int?
+    let saved: Bool?
+    let deleted: Bool?
+    let alreadySaved: Bool?
+}
+struct MemberContentTargetRequest: Encodable {
+    let targetType: String
+    let targetId: String
+}
