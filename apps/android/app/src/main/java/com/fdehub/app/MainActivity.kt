@@ -275,9 +275,24 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
                         else -> ProfileContent(
                             displayName = displayName,
                             isSignedIn = token != null,
-                            courseCount = myCourses.size,
+                            myCourses = myCourses,
+                            loading = loading,
                             onOpenCourses = { selectedTab = 2 },
                             onSignIn = { showLogin = true },
+                            onRefresh = {
+                                val activeToken = token
+                                if (activeToken == null) showLogin = true else scope.launch {
+                                    loading = true
+                                    try {
+                                        myCourses = api.myCourses(activeToken)
+                                        error = null
+                                    } catch (exception: Exception) {
+                                        error = exception.message ?: "学习数据刷新失败。"
+                                    } finally {
+                                        loading = false
+                                    }
+                                }
+                            },
                             onSignOut = {
                                 scope.launch {
                                     token?.let { activeToken -> runCatching { api.logout(activeToken) } }
@@ -956,32 +971,97 @@ private fun LoginDialog(
 private fun ProfileContent(
     displayName: String,
     isSignedIn: Boolean,
-    courseCount: Int,
+    myCourses: List<MyCourseItem>,
+    loading: Boolean,
     onOpenCourses: () -> Unit,
     onSignIn: () -> Unit,
+    onRefresh: () -> Unit,
     onSignOut: () -> Unit
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize().padding(24.dp),
-        verticalArrangement = Arrangement.Center
+    val completedLessons = myCourses.sumOf { it.completedLessons }
+    val totalLessons = myCourses.sumOf { it.totalLessons }
+    val overallProgress = if (totalLessons > 0) (completedLessons * 100 / totalLessons) else 0
+
+    LazyColumn(
+        modifier = Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text(
-            if (isSignedIn) displayName else "欢迎来到 FDEhub",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
-        Text(
-            if (isSignedIn) "已加入 " + courseCount + " 门免费课程。学习进度会同步保存。"
-            else "浏览公开课程和预览内容无需登录。加入课程或管理学习记录时再登录即可。",
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(Modifier.height(20.dp))
+        item {
+            Card(
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                shape = RoundedCornerShape(18.dp)
+            ) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(if (isSignedIn) "个人中心" else "欢迎来到 FDEhub", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                    Text(if (isSignedIn) displayName else "访客模式", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    Text(
+                        if (isSignedIn) "你的学习记录保存在 FDEhub 账户中，并可在各端同步。"
+                        else "浏览公开课程和社区内容无需登录，登录后即可加入免费课程并同步学习进度。",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (!isSignedIn) Button(onClick = onSignIn) { Text("登录 / 注册") }
+                }
+            }
+        }
         if (isSignedIn) {
-            OutlinedButton(onClick = onOpenCourses) { Text("查看我的课程") }
-            Spacer(Modifier.height(8.dp))
-            OutlinedButton(onClick = onSignOut) { Text("退出登录") }
-        } else {
-            Button(onClick = onSignIn) { Text("登录 / 注册") }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    ProfileMetricCard("课程", myCourses.size.toString(), Modifier.weight(1f))
+                    ProfileMetricCard("已完成课时", completedLessons.toString(), Modifier.weight(1f))
+                    ProfileMetricCard("总体进度", "$overallProgress%", Modifier.weight(1f))
+                }
+            }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text("我的学习", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    TextButton(onClick = onRefresh, enabled = !loading) {
+                        if (loading) CircularProgressIndicator(Modifier.size(15.dp), strokeWidth = 2.dp)
+                        else Text("刷新")
+                    }
+                }
+            }
+            if (myCourses.isEmpty()) {
+                item { EmptyCard("还没有加入课程", "所有 V1.0 课程免费。前往课程中心选择课程，开始你的 FDE 学习。") }
+            } else {
+                items(myCourses, key = { it.enrollmentId }) { enrollment ->
+                    Card(
+                        onClick = onOpenCourses,
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                                Text(enrollment.course.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                                Text(if (enrollment.status == "completed") "已完成" else "学习中", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                            }
+                            Text(
+                                "${enrollment.completedLessons} / ${enrollment.totalLessons} 课时 · ${enrollment.progressPercent}%",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                            LinearProgressIndicator(
+                                progress = { (enrollment.progressPercent.coerceIn(0, 100) / 100f) },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text("查看课程", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                        }
+                    }
+                }
+            }
+            item {
+                OutlinedButton(onClick = onOpenCourses, modifier = Modifier.fillMaxWidth()) { Text("进入课程中心") }
+                OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("退出登录") }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ProfileMetricCard(label: String, value: String, modifier: Modifier = Modifier) {
+    Card(modifier = modifier, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+            Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
