@@ -4,6 +4,8 @@ import path from 'node:path';
 const root = process.cwd();
 const requiredFiles = [
   'apps/harmonyos/build-profile.json5',
+  'apps/harmonyos/oh-package.json5',
+  'apps/harmonyos/hvigor/hvigor-config.json5',
   'apps/harmonyos/AppScope/app.json5',
   'apps/harmonyos/entry/src/main/module.json5',
   'apps/harmonyos/entry/src/main/ets/entryability/EntryAbility.ets',
@@ -25,6 +27,10 @@ const api = read('apps/harmonyos/entry/src/main/ets/data/ApiClient.ets');
 const secure = read('apps/harmonyos/entry/src/main/ets/security/SecureTokenStore.ets');
 const ability = read('apps/harmonyos/entry/src/main/ets/entryability/EntryAbility.ets');
 const models = read('apps/harmonyos/entry/src/main/ets/model/Models.ets');
+const rootPackage = JSON.parse(read('apps/harmonyos/oh-package.json5'));
+const hvigorConfig = JSON.parse(read('apps/harmonyos/hvigor/hvigor-config.json5'));
+const rootHvigorfile = read('apps/harmonyos/hvigorfile.ts');
+const moduleHvigorfile = read('apps/harmonyos/entry/hvigorfile.ts');
 
 const checks = [
   ['Stage entry module', /"type"\s*:\s*"entry"/.test(moduleConfig)],
