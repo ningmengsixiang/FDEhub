@@ -272,14 +272,15 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
                         0 -> HomeContent(courses = courses, posts = posts, loading = loading, onCourseClick = ::openCourse)
                         1 -> CommunityHubContent(posts = posts, api = api, token = token, onSignIn = { showLogin = true }, onRefresh = { loadContent() })
                         2 -> CourseContent(courses = courses, myCourses = myCourses, isSignedIn = token != null, onSignIn = { showLogin = true }, onCourseClick = ::openCourse)
-                        else -> ProfileContent(
+                        else -> ProfileHubContent(
                             displayName = displayName,
-                            isSignedIn = token != null,
+                            token = token,
                             myCourses = myCourses,
+                            api = api,
                             loading = loading,
                             onOpenCourses = { selectedTab = 2 },
                             onSignIn = { showLogin = true },
-                            onRefresh = {
+                            onRefreshLearning = {
                                 val activeToken = token
                                 if (activeToken == null) showLogin = true else scope.launch {
                                     loading = true
@@ -303,7 +304,8 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
                                     posts = api.communityPosts(null)
                                     displayName = "FDEhub 会员"
                                 }
-                            }
+                            },
+                            onProfileChanged = { displayName = it }
                         )
                     }
                     NavigationBar {
