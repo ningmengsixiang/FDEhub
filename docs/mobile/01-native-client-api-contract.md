@@ -1,19 +1,20 @@
 # FDEhub 原生移动端接入规范（V1.0）
 
-- **适用范围：** 原生 iOS、原生 Android 客户端
+- **适用范围：** 原生 iOS、原生 Android、HarmonyOS NEXT 客户端
 - **产品版本：** V1.0
 - **API 基线：** `/api/v1`
-- **状态：** 产品范围已确认；本规范用于移动端开发与联调。仓库当前尚无 iOS / Android 工程，不能视为客户端已交付。
+- **状态：** 三类原生工程均已进入开发分支；本规范用于统一 API 契约和联调，CI 构建不代表真机验收或商店交付。
 
 ## 1. 客户端交付边界
 
-V1.0 客户端包含响应式 Web、原生 iOS 和原生 Android。三端共用同一会员体系、课程/社区数据和版本化服务端 API；不得各自建立独立会员身份或复制业务数据库。
+V1.0 客户端包含响应式 Web、原生 iOS、原生 Android 和 HarmonyOS NEXT。三端共用同一会员体系、课程/社区数据和版本化服务端 API；不得各自建立独立会员身份或复制业务数据库。
 
 原生客户端仅调用服务端公开 API，不直接连接 PostgreSQL、Payload CMS 或对象存储私有凭证。所有权限和业务状态以服务端校验结果为准。
 
 推荐平台实现基线：
 - iOS：Swift + SwiftUI，网络访问使用系统 URLSession。
 - Android：Kotlin + Jetpack Compose，使用平台兼容的 HTTPS 客户端。
+- HarmonyOS NEXT：ArkTS + ArkUI Stage 模型，不使用 WebView 套壳。
 - 具体 Xcode、Android Gradle Plugin、SDK 和依赖版本需在各自应用工程创建时锁定，并通过 CI 构建验证。
 
 ## 2. 身份认证与令牌
@@ -39,15 +40,25 @@ Authorization: JWT <accessToken>
 
 当前服务端 `getMemberAuthorization` 优先读取 Authorization 头，其次才读取 Web Cookie。不要把会员令牌写入普通偏好设置、日志、崩溃报告、剪贴板或分析事件。
 
-### 2.2 安全存储
+### 2.2 注册、邮箱验证与密码找回
+
+- 注册：`POST /api/v1/members/register`，字段为 `email`、`password`、`displayName`、`acceptedTerms: true`。客户端须校验密码 12–128 位、显示名称 2–80 字、两次密码一致，并要求用户主动同意条款。
+- 注册接口返回 202 仅代表受理，不代表账号已激活；客户端不得自动登录，必须完成邮件验证。
+- 邮箱验证：`POST /api/v1/auth/verify-email`，提交邮件中的一次性令牌；验证成功后使用邮箱密码登录。
+- 找回密码：`POST /api/v1/auth/forgot-password`，必须展示服务端统一响应，不得判断或泄露邮箱是否存在。
+- 重置密码：`POST /api/v1/auth/reset-password`，提交一次性令牌和新密码；完成后按服务端策略重新登录。
+- 原生客户端目前支持手动粘贴验证/重置令牌；邮件链接自动唤起 App 的 Universal Links / App Links / HarmonyOS App Linking 仍待接入。
+
+### 2.3 安全存储
 
 - iOS：使用 Keychain 保存访问令牌；不得存入 UserDefaults。
+- HarmonyOS NEXT：使用 Asset Store Kit 的安全资产存储保存令牌。
 - Android：使用 Android Keystore 保护本地密钥材料，并将令牌存于受保护的应用私有存储；不得明文写入普通偏好或日志。
 - 退出登录、账号停用、令牌失效或用户主动清除数据时，删除本地令牌。
 - HTTPS 为强制要求；客户端不得允许明文 HTTP 作为生产 API 地址。
 - 不在移动端内置服务端密钥、Payload Secret、Upstash 凭证、SMTP 或 S3 凭证。
 
-### 2.3 刷新、退出和过期
+### 2.4 刷新、退出和过期
 
 - 刷新：`POST /api/v1/auth/refresh`，携带 `Authorization: JWT <accessToken>`；成功后以响应中的新令牌和到期时间替换旧令牌。
 - 退出：`POST /api/v1/auth/logout`；完成后清除本地凭据，不保留可重用令牌。
@@ -139,9 +150,9 @@ Authorization: JWT <accessToken>
 
 ## 9. 当前未完成事项
 
-- 本仓库目前没有原生 iOS / Android 工程。
+- iOS / Android / HarmonyOS NEXT 已有原生工程与首批业务页面，但仍需 staging API 联调和真机回归；CI 构建通过不代表可发布。
 - 尚未锁定 Apple / Google 开发者账号、Bundle ID / Application ID、签名、证书、商店元数据和发行流水线。
-- 尚未有设备矩阵、原生 UI 回归和无障碍测试报告。
+- 尚未有完整设备矩阵、原生 UI 回归和无障碍测试报告；HarmonyOS HAP 编译与真机验收仍需 DevEco Studio 和目标设备。
 - 生产 API 域名、SMTP、Redis、对象存储、监控和隐私披露仍需真实环境配置与验收。
 
 在上述事项完成前，不能将 FDEhub V1.0 宣布为三端全部上线。
