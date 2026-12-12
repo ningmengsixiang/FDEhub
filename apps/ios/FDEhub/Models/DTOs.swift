@@ -234,3 +234,68 @@ struct PasswordResetRequest: Encodable {
     let token: String
     let password: String
 }
+
+struct CommunityPostDetail: Decodable {
+    struct Author: Decodable {
+        let id: Int?
+        let displayName: String?
+        let jobTitle: String?
+    }
+    let id: Int
+    let slug: String?
+    let postType: String
+    let title: String
+    let topic: String?
+    let summary: String?
+    let body: JSONValue?
+    let author: Author
+    let status: String
+    let publishedAt: String?
+}
+
+struct CommunityLikeState: Decodable {
+    let postId: Int
+    let liked: Bool
+    let likeCount: Int
+}
+struct CommunityLikeMutation: Decodable {
+    let liked: Bool
+    let likeCount: Int
+}
+struct CommunityCommentsPayload: Decodable { let items: [CommunityComment] }
+struct CommunityComment: Decodable, Identifiable {
+    struct Member: Decodable {
+        let id: Int?
+        let displayName: String?
+        let jobTitle: String?
+    }
+    let id: Int
+    let body: String
+    let createdAt: String
+    let status: String?
+    let member: Member
+}
+struct CommunityCommentMutation: Decodable {
+    let id: Int
+    let status: String
+    let createdAt: String?
+    let message: String?
+}
+struct DeletePayload: Decodable { let deleted: Bool? }
+struct ReportPayload: Decodable {
+    let id: Int?
+    let submitted: Bool
+    let alreadySubmitted: Bool?
+}
+struct FollowPayload: Decodable {
+    let following: Bool
+    let followerCount: Int?
+    let followingCount: Int?
+}
+private struct CommentRequest: Encodable { let body: String }
+private struct ReportRequest: Encodable {
+    let targetType: String
+    let targetId: String
+    let reason: String
+    let description: String?
+}
