@@ -52,6 +52,9 @@ struct Index {
   @State commentDraft: string = '';
   @State reportVisible: boolean = false;
   @State reportDescription: string = '';
+  @State reportReason: string = 'spam';
+  @State reportTargetType: 'post' | 'comment' = 'post';
+  @State reportTargetId: number = 0;
   @State lessonProgressLoaded: boolean = true;
   @State token: string = '';
   @State displayName: string = 'FDEhub 访客';
@@ -251,18 +254,49 @@ struct Index {
     }
   }
 
-  private openPostReport(): void {
+  private openCommunityReport(targetType: 'post' | 'comment', targetId: number): void {
     if (this.token.length === 0) {
       this.loginVisible = true;
       this.errorMessage = '登录后可以提交内容举报。';
       return;
     }
+    this.reportTargetType = targetType;
+    this.reportTargetId = targetId;
+    this.reportReason = 'spam';
     this.reportDescription = '';
     this.reportVisible = true;
   }
 
-  private async submitPostReport(): Promise<void> {
+  private openPostReport(): void {
+    if (this.selectedPost !== null) this.openCommunityReport('post', this.selectedPost.id);
+  }
+
+  private openCommentReport(commentId: number): void {
+    this.openCommunityReport('comment', commentId);
+  }
+
+  private async retractPendingComment(commentId: number): Promise<void> {
     if (this.selectedPost === null || this.token.length === 0) {
+      this.loginVisible = true;
+      return;
+    }
+    const postId = this.selectedPost.id;
+    this.loading = true;
+    try {
+      await this.withSession((token: string) =>
+        this.api.removePendingCommunityComment(commentId, token)
+      );
+      await this.reloadCommunityPost(postId);
+      this.infoMessage = '待审核评论已撤回。';
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '撤回失败；只有本人待审核评论可以撤回。');
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private async submitCommunityReport(): Promise<void> {
+    if (this.token.length === 0 || this.reportTargetId <= 0) {
       this.reportVisible = false;
       this.loginVisible = true;
       return;
@@ -271,14 +305,21 @@ struct Index {
       this.errorMessage = '举报说明不能超过 1000 个字符。';
       return;
     }
-    const postId = this.selectedPost.id;
     this.loading = true;
     try {
       const result = await this.withSession((token: string) =>
-        this.api.reportCommunityPost(postId, 'other', this.reportDescription.trim(), token)
+        this.api.reportCommunityTarget(
+          this.reportTargetType,
+          this.reportTargetId,
+          this.reportReason,
+          this.reportDescription,
+          token
+        )
       );
       this.reportVisible = false;
-      this.infoMessage = result.alreadySubmitted ? '你已举报过这条动态。' : '举报已提交，平台审核人员将进行处理。';
+      this.infoMessage = result.alreadySubmitted
+        ? '你已举报过该内容。'
+        : '举报已提交，平台审核人员将进行处理。';
     } catch (error) {
       this.errorMessage = this.messageOf(error, '举报提交失败，请稍后重试。');
     } finally {
@@ -669,6 +710,17 @@ struct Index {
                       }
                     }.width('100%');
                     Text(comment.body).fontSize(13).lineHeight(21).fontColor(MUTED).width('100%');
+                    Row() {
+                      if (comment.status === 'pending') {
+                        Button('撤回待审核评论')
+                          .height(30).backgroundColor(ALT).fontColor(GOLD)
+                          .onClick(() => this.retractPendingComment(comment.id));
+                      } else {
+                        Button('举报此评论')
+                          .height(30).backgroundColor(ALT).fontColor(MUTED)
+                          .onClick(() => this.openCommentReport(comment.id));
+                      }
+                    }.width('100%').justifyContent(FlexAlign.End);
                   }.width('100%').padding(14).backgroundColor(PANEL).borderRadius(12);
                 }, (comment: CommunityComment) => comment.id.toString());
               }
@@ -683,20 +735,42 @@ struct Index {
   }
 
   @Builder
+  private ReportReasonButton(label: string, value: string) {
+    Button(label)
+      .layoutWeight(1)
+      .height(36)
+      .backgroundColor(this.reportReason === value ? '#3A3020' : ALT)
+      .fontColor(this.reportReason === value ? GOLD : MUTED)
+      .onClick(() => this.reportReason = value);
+  }
+
+  @Builder
   private ReportOverlay() {
     Stack({ alignContent: Alignment.Center }) {
       Column().width('100%').height('100%').backgroundColor('#CC000000')
         .onClick(() => this.reportVisible = false);
-      Column({ space: 14 }) {
-        Text('举报社区动态').fontSize(20).fontWeight(FontWeight.Bold).fontColor(WHITE);
-        Text('举报原因：其他。请在说明中补充具体情况。')
-          .fontSize(12).lineHeight(19).fontColor(MUTED);
-        TextInput({ placeholder: '举报说明（可选，最多 1000 字）', text: this.reportDescription })
-          .height(48).backgroundColor(ALT)
+      Column({ space: 12 }) {
+        Text(this.reportTargetType === 'post' ? '举报社区动态' : '举报评论')
+          .fontSize(20).fontWeight(FontWeight.Bold).fontColor(WHITE);
+        Text('请选择举报原因').fontSize(12).fontColor(MUTED);
+        Row({ space: 6 }) {
+          this.ReportReasonButton('垃圾信息', 'spam');
+          this.ReportReasonButton('骚扰攻击', 'harassment');
+        }.width('100%');
+        Row({ space: 6 }) {
+          this.ReportReasonButton('隐私泄露', 'privacy');
+          this.ReportReasonButton('版权问题', 'copyright');
+        }.width('100%');
+        Row({ space: 6 }) {
+          this.ReportReasonButton('错误信息', 'misinformation');
+          this.ReportReasonButton('其他', 'other');
+        }.width('100%');
+        TextArea({ placeholder: '举报说明（可选，最多 1000 字）', text: this.reportDescription })
+          .height(96).backgroundColor(ALT)
           .onChange((value: string) => this.reportDescription = value);
         Button(this.loading ? '正在提交…' : '提交举报')
           .width('100%').height(44).backgroundColor(GOLD).fontColor('#17130C')
-          .enabled(!this.loading).onClick(() => this.submitPostReport());
+          .enabled(!this.loading).onClick(() => this.submitCommunityReport());
         Button('取消').width('100%').backgroundColor(ALT).fontColor(MUTED)
           .onClick(() => this.reportVisible = false);
       }.width('88%').padding(20).backgroundColor(PANEL).borderRadius(20)
