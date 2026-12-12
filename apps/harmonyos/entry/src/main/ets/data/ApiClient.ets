@@ -23,19 +23,11 @@ export class ApiClient {
   }
 
   async login(email: string, password: string): Promise<AuthPayload> {
-    return this.send<AuthPayload>('/api/v1/auth/login', http.RequestMethod.POST, { email: email, password: password });
-  }
-  async registerMember(input: { email: string; password: string; displayName: string; acceptedTerms: true }): Promise<{ accepted: boolean; message: string }> {
-    return this.send<{ accepted: boolean; message: string }>('/api/v1/members/register', http.RequestMethod.POST, input as Object);
-  }
-  async requestPasswordReset(email: string): Promise<{ accepted: boolean; message: string }> {
-    return this.send<{ accepted: boolean; message: string }>('/api/v1/auth/forgot-password', http.RequestMethod.POST, { email: email });
-  }
-  async verifyMemberEmail(token: string): Promise<{ verified: boolean }> {
-    return this.send<{ verified: boolean }>('/api/v1/auth/verify-email', http.RequestMethod.POST, { token: token });
-  }
-  async resetMemberPassword(token: string, password: string): Promise<{ accepted: boolean; message: string; user?: Object }> {
-    return this.send<{ accepted: boolean; message: string; user?: Object }>('/api/v1/auth/reset-password', http.RequestMethod.POST, { token: token, password: password });
+    return this.send<AuthPayload>(
+      '/api/v1/auth/login',
+      http.RequestMethod.POST,
+      { email: email, password: password }
+    );
   }
   async registerMember(input: MemberRegistrationInput): Promise<AuthAcceptedResult> {
     return this.send<AuthAcceptedResult>(
