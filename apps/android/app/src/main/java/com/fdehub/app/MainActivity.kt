@@ -825,6 +825,8 @@ private fun LoginDialog(
 private fun ProfileContent(
     displayName: String,
     isSignedIn: Boolean,
+    courseCount: Int,
+    onOpenCourses: () -> Unit,
     onSignIn: () -> Unit,
     onSignOut: () -> Unit
 ) {
@@ -838,12 +840,14 @@ private fun ProfileContent(
             fontWeight = FontWeight.Bold
         )
         Text(
-            if (isSignedIn) "学习记录、社区投稿与个人资料将在后续迭代接入。"
+            if (isSignedIn) "已加入 " + courseCount + " 门免费课程。学习进度会同步保存。"
             else "浏览公开课程和预览内容无需登录。加入课程或管理学习记录时再登录即可。",
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.height(20.dp))
         if (isSignedIn) {
+            OutlinedButton(onClick = onOpenCourses) { Text("查看我的课程") }
+            Spacer(Modifier.height(8.dp))
             OutlinedButton(onClick = onSignOut) { Text("退出登录") }
         } else {
             Button(onClick = onSignIn) { Text("登录 / 注册") }
