@@ -187,6 +187,12 @@ final class APIClient {
         )
     }
 
+    func memberBookmarkState(targetType: String, targetID: String, token: String) async throws -> Bool {
+        let path = "/api/v1/me/bookmarks?targetType=\(targetType)&targetId=\(targetID)"
+        let payload: MemberContentListPayload = try await send(path: path, method: "GET", body: Optional<String>.none, token: token)
+        return payload.bookmarked ?? !payload.items.isEmpty
+    }
+
     func memberBookmarks(token: String) async throws -> [MemberContentItem] {
         let payload: MemberContentListPayload = try await send(path: "/api/v1/me/bookmarks", method: "GET", body: Optional<String>.none, token: token)
         return payload.items
