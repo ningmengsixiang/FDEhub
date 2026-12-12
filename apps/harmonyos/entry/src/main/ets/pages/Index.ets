@@ -55,6 +55,12 @@ struct Index {
   @State myCommunitySubmissions: MemberCommunitySubmission[] = [];
   @State selectedCourseBookmarked: boolean = false;
   @State selectedPostBookmarked: boolean = false;
+  @State newPostVisible: boolean = false;
+  @State newPostType: 'practice' | 'discussion' | 'case' | 'resource' = 'practice';
+  @State newPostTitle: string = '';
+  @State newPostTopic: string = '';
+  @State newPostSummary: string = '';
+  @State newPostBody: string = '';
   @State selectedPost: CommunityPost | null = null;
   @State selectedPostDetail: CommunityPostDetail | null = null;
   @State communityLikeCount: number = 0;
@@ -308,6 +314,93 @@ struct Index {
       }
     } else {
       this.errorMessage = '此内容类型暂未接入鸿蒙原生阅读页。';
+    }
+  }
+
+  private openNewCommunityPost(): void {
+    if (this.token.length === 0) {
+      this.loginVisible = true;
+      this.errorMessage = '登录后可以发布工程实践与社区讨论。';
+      return;
+    }
+    this.newPostVisible = true;
+    this.newPostType = 'practice';
+    this.newPostTitle = '';
+    this.newPostTopic = '';
+    this.newPostSummary = '';
+    this.newPostBody = '';
+    this.errorMessage = '';
+  }
+
+  private async submitNewCommunityPost(): Promise<void> {
+    if (this.token.length === 0) {
+      this.newPostVisible = false;
+      this.loginVisible = true;
+      return;
+    }
+    const title = this.newPostTitle.trim();
+    const topic = this.newPostTopic.trim();
+    const summary = this.newPostSummary.trim();
+    const bodyText = this.newPostBody.trim();
+    if (title.length < 8 || title.length > 120) {
+      this.errorMessage = '标题需要 8–120 个字符。';
+      return;
+    }
+    if (topic.length < 2 || topic.length > 80) {
+      this.errorMessage = '话题需要 2–80 个字符。';
+      return;
+    }
+    if (summary.length < 20 || summary.length > 500) {
+      this.errorMessage = '摘要需要 20–500 个字符。';
+      return;
+    }
+    if (bodyText.length < 20 || bodyText.length > 12000) {
+      this.errorMessage = '正文需要 20–12000 个字符。';
+      return;
+    }
+
+    const body = {
+      root: {
+        type: 'root',
+        children: [{
+          type: 'paragraph',
+          children: [{
+            type: 'text',
+            text: bodyText,
+            detail: 0,
+            format: 0,
+            mode: 'normal',
+            style: '',
+            version: 1
+          }],
+          direction: 'ltr',
+          format: '',
+          indent: 0,
+          version: 1
+        }],
+        direction: 'ltr',
+        format: '',
+        indent: 0,
+        version: 1
+      }
+    };
+    this.loading = true;
+    try {
+      const result = await this.withSession((token: string) => this.api.createCommunityPost({
+        postType: this.newPostType,
+        title: title,
+        topic: topic,
+        summary: summary,
+        body: body
+      }, token));
+      this.newPostVisible = false;
+      this.infoMessage = '投稿已提交，当前状态：' + this.submissionStatusLabel(result.status) + '。平台审核后将公开显示。';
+      await this.loadContent();
+      await this.loadPersonalCenter();
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '投稿提交失败，请稍后重试。');
+    } finally {
+      this.loading = false;
     }
   }
 
@@ -696,9 +789,15 @@ struct Index {
   private CommunityPage() {
     Scroll() {
       Column({ space: 14 }) {
-        Text('工程师社区').fontSize(23).fontWeight(FontWeight.Bold).fontColor(WHITE);
-        Text('浏览已发布的工程实践、经验分享与技术讨论。').fontSize(13).fontColor(MUTED);
-        if (this.posts.length === 0) this.EmptyState('还没有公开动态', '社区内容发布后会在这里展示。');
+        Row() {
+          Column({ space: 4 }) {
+            Text('工程师社区').fontSize(23).fontWeight(FontWeight.Bold).fontColor(WHITE);
+            Text('分享工程实践、经验与技术讨论。').fontSize(12).fontColor(MUTED);
+          }.layoutWeight(1);
+          Button('发布投稿').height(38).backgroundColor(GOLD).fontColor('#17130C')
+            .onClick(() => this.openNewCommunityPost());
+        }.width('100%');
+        if (this.posts.length === 0) this.EmptyState('还没有公开动态', '欢迎成为第一位分享工程经验的成员。');
         else ForEach(this.posts, (post: CommunityPost) => this.PostCard(post),
           (post: CommunityPost) => post.id.toString());
       }.padding({ left: 20, right: 20, bottom: 20 });
@@ -1068,6 +1167,57 @@ struct Index {
   }
 
   @Builder
+  private NewCommunityPostOverlay() {
+    Stack({ alignContent: Alignment.Center }) {
+      Column().width('100%').height('100%').backgroundColor('#CC000000')
+        .onClick(() => this.newPostVisible = false);
+      Scroll() {
+        Column({ space: 12 }) {
+          Text('发布社区投稿').fontSize(20).fontWeight(FontWeight.Bold).fontColor(WHITE);
+          Text('投稿提交后进入平台审核，只有审核通过后才会公开展示。')
+            .fontSize(12).lineHeight(18).fontColor(MUTED);
+          Row({ space: 6 }) {
+            Button('实践分享').layoutWeight(1).height(34)
+              .backgroundColor(this.newPostType === 'practice' ? '#3A3020' : ALT)
+              .fontColor(this.newPostType === 'practice' ? GOLD : MUTED)
+              .onClick(() => this.newPostType = 'practice');
+            Button('技术讨论').layoutWeight(1).height(34)
+              .backgroundColor(this.newPostType === 'discussion' ? '#3A3020' : ALT)
+              .fontColor(this.newPostType === 'discussion' ? GOLD : MUTED)
+              .onClick(() => this.newPostType = 'discussion');
+          }.width('100%');
+          Row({ space: 6 }) {
+            Button('案例复盘').layoutWeight(1).height(34)
+              .backgroundColor(this.newPostType === 'case' ? '#3A3020' : ALT)
+              .fontColor(this.newPostType === 'case' ? GOLD : MUTED)
+              .onClick(() => this.newPostType = 'case');
+            Button('资源分享').layoutWeight(1).height(34)
+              .backgroundColor(this.newPostType === 'resource' ? '#3A3020' : ALT)
+              .fontColor(this.newPostType === 'resource' ? GOLD : MUTED)
+              .onClick(() => this.newPostType = 'resource');
+          }.width('100%');
+          TextInput({ placeholder: '标题（8–120 字）', text: this.newPostTitle })
+            .height(44).backgroundColor(ALT).onChange((value: string) => this.newPostTitle = value);
+          TextInput({ placeholder: '所属话题（2–80 字）', text: this.newPostTopic })
+            .height(44).backgroundColor(ALT).onChange((value: string) => this.newPostTopic = value);
+          TextArea({ placeholder: '摘要（20–500 字）', text: this.newPostSummary })
+            .height(76).backgroundColor(ALT).onChange((value: string) => this.newPostSummary = value);
+          TextArea({ placeholder: '正文（20–12000 字）', text: this.newPostBody })
+            .height(190).backgroundColor(ALT).onChange((value: string) => this.newPostBody = value);
+          Text('当前原生投稿支持文字内容；图片/附件上传在后续媒体能力阶段接入。')
+            .fontSize(10).lineHeight(16).fontColor(MUTED);
+          Button(this.loading ? '正在提交…' : '提交审核')
+            .width('100%').height(46).backgroundColor(GOLD).fontColor('#17130C')
+            .enabled(!this.loading).onClick(() => this.submitNewCommunityPost());
+          Button('暂不发布').width('100%').backgroundColor(ALT).fontColor(MUTED)
+            .onClick(() => this.newPostVisible = false);
+        }.width('100%').padding(20);
+      }.width('90%').height('86%').backgroundColor(PANEL).borderRadius(20)
+        .border({ width: 1, color: '#4A4131' });
+    }.width('100%').height('100%');
+  }
+
+  @Builder
   private ReportReasonButton(label: string, value: string) {
     Button(label)
       .layoutWeight(1)
@@ -1234,6 +1384,7 @@ struct Index {
       }
       if (this.loginVisible) this.LoginOverlay();
       if (this.reportVisible) this.ReportOverlay();
+      if (this.newPostVisible) this.NewCommunityPostOverlay();
     }.width('100%').height('100%').backgroundColor(BG);
   }
 }
