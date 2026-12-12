@@ -9,7 +9,7 @@
 | 语言 | ArkTS |
 | 应用模型 | Stage 模型 / UIAbility |
 | SDK 基线 | HarmonyOS 6.0.0（API 20），发布前验证目标设备兼容性 |
-| 工程构建 | Hvigor + OHPM |
+| 工程构建 | Hvigor + OHPM；工程级 `hvigor/hvigor-config.json5` 与 `oh-package.json5` 均锁定 `modelVersion: 6.0.0` |
 | 网络 | Network Kit HTTP |
 | 令牌安全存储 | Asset Store Kit |
 | 视频 | ArkUI 原生 Video 组件 |
@@ -79,7 +79,8 @@
 
 ## 7. 设备验收清单
 
-- [ ] DevEco Studio 当前稳定版可打开工程并成功同步依赖。
+- [ ] DevEco Studio 6.0 或更新版本可打开工程，并确认 `hvigor-config.json5` 与工程级 `oh-package.json5` 的 modelVersion 一致。
+- [ ] Hvigor / OHPM 项目依赖同步成功。
 - [ ] HarmonyOS 模拟器 Debug HAP 成功构建、安装与启动。
 - [ ] 支持目标机型的真机安装与启动。
 - [ ] 邮箱登录、token 持久化、应用重启后会话恢复。
