@@ -30,6 +30,8 @@ export function validateLexicalDocument(value: unknown): LexicalValidation {
     if (Object.keys(node).some((key) => !allowedKeys.has(key))) return 'Lexical node contains unsupported properties.'
     if (typeof node.type !== 'string' || !allowedTypes.has(node.type)) return 'Lexical document contains an unsupported node type.'
     if (node.version !== undefined && node.version !== 1) return 'Unsupported Lexical node version.'
+    const nextQuoteDepth = quoteDepth + (node.type === 'quote' ? 1 : 0)
+    if (nextQuoteDepth > 2) return 'Quote nesting cannot exceed two levels.'
 
     if (node.type === 'root' || node.type === 'paragraph' || node.type === 'heading' ||
         node.type === 'list' || node.type === 'listitem' || node.type === 'quote' ||
