@@ -145,3 +145,31 @@ Authorization: JWT <accessToken>
 - 生产 API 域名、SMTP、Redis、对象存储、监控和隐私披露仍需真实环境配置与验收。
 
 在上述事项完成前，不能将 FDEhub V1.0 宣布为三端全部上线。
+
+
+## 社区互动 API（iOS / Android / HarmonyOS 共用）
+
+所有客户端必须复用 Web 服务端的会员身份与 `/api/v1`，不得在本地创建独立点赞、评论、举报或关注数据源。请求认证头使用 `Authorization: JWT <accessToken>`。
+
+| 能力 | 方法与路径 | 请求 / 返回约定 |
+|---|---|---|
+| 推荐动态 | `GET /api/v1/community/posts?feed=recommended&page=1&pageSize=12` | 游客可访问；返回 `data.feed`、`data.items`、`data.pagination` |
+| 关注动态 | `GET /api/v1/community/posts?feed=following&page=1&pageSize=12` | 必须登录；未登录返回 401；仅展示当前会员关注的活跃作者公开帖子 |
+| 动态详情 | `GET /api/v1/community/posts/{postId}` | 返回 `data`，包含作者、正文、状态和发布时间 |
+| 点赞状态 | `GET /api/v1/community/posts/{postId}/like` | 返回 `liked`、`likeCount`；游客可读取，`liked` 为 false |
+| 点赞 / 取消 | `POST/DELETE /api/v1/community/posts/{postId}/like` | 登录；POST/DELETE；返回 `liked`、`likeCount` |
+| 评论列表 | `GET /api/v1/community/posts/{postId}/comments?limit=50` | 返回已审核评论及本人待审核评论；游客仅能看已审核评论 |
+| 发表评论 | `POST /api/v1/community/posts/{postId}/comments` | JSON `{ "body": "..." }`，2–2000 字；成功返回 pending 状态，不应立即作为公开评论展示 |
+| 撤回待审评论 | `DELETE /api/v1/community/comments/{commentId}` | 仅作者本人可撤回 pending 评论 |
+| 举报内容 | `POST /api/v1/community/reports` | JSON：`targetType`（post/comment）、字符串 `targetId`、`reason`（spam/harassment/privacy/copyright/misinformation/other）、可选 `description` |
+| 关注 / 取消关注 | `POST/DELETE /api/v1/community/members/{memberId}/follow` | 登录；禁止关注自己；返回关注状态及计数 |
+
+### 客户端交互规则
+
+- 推荐流允许游客浏览；关注流、点赞、评论、举报和关注操作需要登录。收到 401 时引导登录，不得伪造本地成功状态。
+- 点赞以服务端返回的 `liked` 和 `likeCount` 为准；请求失败必须回滚乐观更新。
+- 评论提交成功后显示“评论已提交，审核通过后公开”，不把 pending 评论混入公开列表；本人 pending 评论可显示审核中状态并支持撤回。
+- 举报成功后提示已收到，不展示举报内容或审核人员信息；同一会员重复举报由服务端幂等处理。
+- 关注流必须请求 `feed=following`，不得在客户端下载全部帖子后自行筛选。
+- 所有写操作处理 401、403、422、429、503；速率限制和服务端不可用时保留用户输入并展示可理解的中文错误。
+- 公开动态详情、点赞状态、评论列表可游客读取；服务端仍负责发布状态、时间窗口、作者及评论可见性校验。
