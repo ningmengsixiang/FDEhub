@@ -197,3 +197,11 @@ export interface CommunityFollowListPayload {
   pageSize: number;
   totalPages: number;
 }
+
+export interface CommunityFollowMutationResult {
+  following: boolean;
+  alreadyFollowing?: boolean;
+  deleted?: boolean;
+  followerCount: number;
+  followingCount: number;
+}
