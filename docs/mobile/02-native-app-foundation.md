@@ -24,7 +24,7 @@
 | 公开课程列表 | API 接入 | API 接入 |
 | 社区推荐流 | API 接入 | API 接入 |
 | 退出登录 | API 接入并清理本地凭据 | API 接入并清理本地凭据 |
-| Token 自动刷新与 401 恢复 | 待实现 | 待实现 |
+| Token 单次刷新与 401 恢复 | 已接入一次刷新；失败清理会话 | 已接入一次刷新；失败清理会话 |
 | 注册、验证、找回密码界面 | 待实现 | 待实现 |
 | 课程详情、播放器与学习进度 | 待实现 | 待实现 |
 | 社区详情、点赞、评论、举报 | 待实现 | 待实现 |
@@ -35,7 +35,7 @@
 
 - 登录：POST /api/v1/auth/login，请求字段为 email、password；响应 data 内包含 accessToken、tokenType、expiresAt、user。
 - 会员 API 使用 Authorization: JWT <accessToken>；原生请求不依赖 Web HttpOnly Cookie。
-- 401 处理必须最多尝试一次刷新；刷新失败后清除 Keychain/Keystore 凭据并回到登录页。
+- 401 处理最多尝试一次刷新；刷新失败后清除 Keychain/Keystore 凭据并回到登录页。
 - 429 按 Retry-After 退避；503 不得绕过服务端共享限流。
 - Release API Base URL 必须为 HTTPS；本地 HTTP 仅限 Debug 模拟器/模拟设备。
 - 禁止将令牌、密码、完整邮箱及私密咨询正文写入日志或分析事件。
