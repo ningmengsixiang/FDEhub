@@ -205,3 +205,21 @@ export interface CommunityFollowMutationResult {
   followerCount: number;
   followingCount: number;
 }
+
+export interface MemberRegistrationInput {
+  email: string;
+  password: string;
+  displayName: string;
+  jobTitle?: string;
+  acceptedTerms: true;
+  website: string;
+}
+
+export interface AuthAcceptedResult {
+  accepted: boolean;
+  message?: string;
+}
+
+export interface EmailVerificationResult {
+  verified: boolean;
+}
