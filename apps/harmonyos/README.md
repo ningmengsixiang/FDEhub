@@ -4,7 +4,7 @@ FDEhub 原生 HarmonyOS NEXT 客户端采用 ArkTS、ArkUI 与 Stage 模型。�
 
 ## 开发环境
 
-- DevEco Studio 6.0 或更新版本。
+- DevEco Studio 6.0 或更新版本（Hvigor `modelVersion` 固定为 `6.0.0`；开发环境版本不得低于此基线）。
 - HarmonyOS SDK 6.0.0（API 20）或更新版本。
 - Hvigor / OHPM 使用工程匹配版本。
 - HarmonyOS 模拟器或真机用于媒体、令牌安全和生命周期验证。
@@ -16,7 +16,7 @@ FDEhub 原生 HarmonyOS NEXT 客户端采用 ArkTS、ArkUI 与 Stage 模型。�
 ## 在 DevEco Studio 中构建
 
 1. 使用 DevEco Studio 打开 apps/harmonyos。
-2. 等待 OHPM 依赖同步完成。
+2. 首次打开时检查 `hvigor/hvigor-config.json5` 的 `modelVersion` 与工程级 `oh-package.json5` 一致，并等待 OHPM / Hvigor 依赖同步完成。
 3. 选择 entry 模块与 default 产品。
 4. 先运行 Debug 构建，再使用模拟器和真机验证。
 5. 发布前配置开发者证书、Profile 与正式签名，不要将个人签名文件提交到仓库。
@@ -25,6 +25,8 @@ FDEhub 原生 HarmonyOS NEXT 客户端采用 ArkTS、ArkUI 与 Stage 模型。�
 
     hvigorw clean
     hvigorw assembleHap --mode module -p module=entry@default -p product=default
+
+工程级 `hvigor/hvigor-config.json5` 声明必需的 modelVersion 和 dependencies；工程级 `oh-package.json5` 的 modelVersion 与其保持一致，`@ohos/hvigor-ohos-plugin` 只在工程级依赖中声明。
 
 GitHub 托管 Runner 当前不预装 DevEco Studio / HarmonyOS SDK，因此仓库 CI 仅执行结构与 API 契约静态检查。静态检查通过不代表 HAP 已编译；真实 HAP 构建必须在配置了 HarmonyOS SDK 的开发机或专用 Runner 上执行。
 
