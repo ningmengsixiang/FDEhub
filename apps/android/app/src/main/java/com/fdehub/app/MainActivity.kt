@@ -142,7 +142,7 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
                         displayName = displayName,
                         onSignOut = {
                             scope.launch {
-                                runCatching { api.logout(token) }
+                                token?.let { activeToken -> runCatching { api.logout(activeToken) } }
                                 tokenStore.clear()
                                 token = null
                                 courses = emptyList()
