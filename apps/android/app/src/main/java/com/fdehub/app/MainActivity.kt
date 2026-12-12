@@ -270,7 +270,7 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
                     }
                     when (selectedTab) {
                         0 -> HomeContent(courses = courses, posts = posts, loading = loading, onCourseClick = ::openCourse)
-                        1 -> CommunityContent(posts = posts)
+                        1 -> CommunityHubContent(posts = posts, api = api, token = token, onSignIn = { showLogin = true }, onRefresh = { loadContent() })
                         2 -> CourseContent(courses = courses, myCourses = myCourses, isSignedIn = token != null, onSignIn = { showLogin = true }, onCourseClick = ::openCourse)
                         else -> ProfileContent(
                             displayName = displayName,
