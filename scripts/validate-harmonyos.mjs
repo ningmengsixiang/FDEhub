@@ -52,7 +52,7 @@ const checks = [
   ['Community post detail endpoint', /communityPostDetail/.test(api) && api.includes('/api/v1/community/posts/') ],
   ['Community like and unlike endpoints', /likeCommunityPost/.test(api) && /unlikeCommunityPost/.test(api)],
   ['Community comments endpoints', /communityComments/.test(api) && /createCommunityComment/.test(api)],
-  ['Sign-out clears member-only state and returns to public feed', /private async signOut/.test(page) && /followingMembers = \[\]/.test(page) && /communityFeedType = 'recommended'/.test(page)],
+  ['Session cleanup clears member-only state on logout and refresh failure', /private clearMemberState/.test(page) && /private async signOut/.test(page) && /this\.clearMemberState\(\)/.test(page) && /followingMembers = \[\]/.test(page) && /communityFeedType = 'recommended'/.test(page)],
   ['Pending comment withdrawal endpoint', /removePendingCommunityComment/.test(api) && api.includes('/api/v1/community/comments/')],
   ['Comment reports support', /reportCommunityTarget/.test(api) && /targetType/.test(api)],
   ['Report reason and target UI', /ReportReasonButton/.test(page) && /reportTargetType/.test(page)],
