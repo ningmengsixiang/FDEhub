@@ -169,3 +169,31 @@ export interface CreateCommunityPostResult {
   status: string;
   message?: string;
 }
+
+export interface CommunityMemberSummary {
+  id: number;
+  displayName: string;
+  jobTitle?: string | null;
+  bio?: string | null;
+}
+
+export interface CommunityFollowState {
+  member: CommunityMemberSummary;
+  followerCount: number;
+  followingCount: number;
+  following: boolean;
+  isSelf: boolean;
+}
+
+export interface CommunityFollowMember extends CommunityMemberSummary {
+  followedAt: string;
+}
+
+export interface CommunityFollowListPayload {
+  type: 'following' | 'followers';
+  items: CommunityFollowMember[];
+  total: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+}
