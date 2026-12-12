@@ -81,6 +81,44 @@ struct EnrollmentPayload: Decodable {
     let alreadyEnrolled: Bool
 }
 
+struct MyCoursesPayload: Decodable {
+    let items: [MyCourse]
+}
+
+struct MyCourse: Decodable, Identifiable {
+    struct CourseInfo: Decodable {
+        let id: Int
+        let title: String
+        let slug: String
+        let summary: String?
+        let instructorName: String
+        let level: String
+        let durationMinutes: Int
+        let coverImageUrl: String?
+    }
+
+    let enrollmentId: Int
+    let status: String
+    let enrolledAt: String
+    let completedAt: String?
+    let lastViewedAt: String?
+    let course: CourseInfo
+    let totalLessons: Int
+    let completedLessons: Int
+    let progressPercent: Int
+
+    var id: Int { enrollmentId }
+}
+
+struct LessonProgress: Decodable {
+    let positionSeconds: Double
+    let durationSeconds: Double
+    let progressPercent: Double
+    let completedAt: String?
+    let lastViewedAt: String?
+    let courseCompleted: Bool?
+}
+
 indirect enum JSONValue: Decodable {
     case object([String: JSONValue])
     case array([JSONValue])
