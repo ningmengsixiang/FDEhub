@@ -1,6 +1,6 @@
 import { http } from '@kit.NetworkKit';
 import { FDEHUB_API_BASE_URL } from '../config/ApiConfig';
-import { AuthPayload, CommunityPost, Course, CourseDetail, LessonProgress, MyCourse } from '../model/Models';
+import { AuthPayload, CommunityPost, CommunityPostDetail, CommunityLikeState, CommunityCommentsPayload, CommunityCommentCreateResult, CommunityReportResult, Course, CourseDetail, LessonProgress, MyCourse } from '../model/Models';
 
 interface ApiEnvelope<T> { data: T; }
 interface ApiErrorEnvelope { error?: { code?: string; message?: string }; }
