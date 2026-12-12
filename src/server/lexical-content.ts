@@ -66,6 +66,7 @@ export function validateLexicalDocument(value: unknown): LexicalValidation {
   if (!value || typeof value !== 'object' || Array.isArray(value)) {
     return { valid: false, plainText: '', reason: 'Lexical document must be an object.' }
   }
+  if (Object.keys(value).some((key) => key !== 'root')) return { valid: false, plainText: '', reason: 'Lexical document contains unsupported top-level properties.' }
   const root = (value as LexicalNode).root
   if (!root || typeof root !== 'object' || Array.isArray(root) || (root as LexicalNode).type !== 'root') {
     return { valid: false, plainText: '', reason: 'Lexical document must include a root node.' }
