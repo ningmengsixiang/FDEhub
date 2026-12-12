@@ -83,6 +83,10 @@ const checks = [
   ['Native registration requires explicit terms consent', /this\.acceptedTerms/.test(page) && /!this\.acceptedTerms/.test(page)],
   ['Native password recovery uses shared API', /requestPasswordReset\(/.test(api) && /forgot-password/.test(api) && /requestPasswordReset\(/.test(page)],
   ['Native email verification and reset API contracts', /verifyMemberEmail\(/.test(api) && /verify-email/.test(api) && /resetMemberPassword\(/.test(api) && /reset-password/.test(api)]
+  ['Native registration requires matching password confirmation', /passwordConfirm/.test(page) && /this\.password !== this\.passwordConfirm/.test(page)],
+  ['Email verification form and submit handler', /authMode === 'verify'/.test(page) && /submitEmailVerification/.test(page) && /粘贴邮箱验证令牌/.test(page)],
+  ['Password reset form and submit handler', /authMode === 'reset'/.test(page) && /submitPasswordReset/.test(page) && /粘贴密码重置令牌/.test(page)],
+  ['Password reset returns user to sign-in', /密码已重置，请使用新密码重新登录/.test(page)],
 ];
 
 const malformed = checks
