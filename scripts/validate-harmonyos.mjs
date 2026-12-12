@@ -23,6 +23,7 @@ const moduleConfig = read('apps/harmonyos/entry/src/main/module.json5');
 const page = read('apps/harmonyos/entry/src/main/ets/pages/Index.ets');
 const api = read('apps/harmonyos/entry/src/main/ets/data/ApiClient.ets');
 const secure = read('apps/harmonyos/entry/src/main/ets/security/SecureTokenStore.ets');
+const ability = read('apps/harmonyos/entry/src/main/ets/entryability/EntryAbility.ets');
 const checks = [
   ['Stage entry module', /"type"\s*:\s*"entry"/.test(moduleConfig)],
   ['Internet permission', /ohos\.permission\.INTERNET/.test(moduleConfig)],
