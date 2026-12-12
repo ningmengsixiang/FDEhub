@@ -31,6 +31,7 @@
 | 举报 | 已实现 | 已接入 | 本轮接入 | 已接入 |
 | 作者关注 | 已实现 | 已接入 | 已接入 | 已接入 |
 | 社区文字投稿 | 已实现 | 待接入 | 已接入 | 已接入 |
+| 会员草稿保存/编辑/重新提交 | Web API | 待接入 | 待接入 | 已接入 |
 | 个人资料编辑 | 中文 CMS/会员 | 已接入 | 已接入 | 已接入 |
 | 收藏/最近浏览 | Web API | 已接入 | 已接入 | 已接入 |
 | 图片/附件投稿 | 后端能力待核验 | 待接入 | 待接入 | 待接入 |
@@ -71,7 +72,7 @@
 
 1. 社区投稿图片/附件上传与原生富文本编辑仍未交付。当前仓库没有会员专用媒体上传 API；Media Collection 的上传创建权限目前只允许后台 author/editorial 角色，不能让普通会员直接上传。下一步必须先增加会员媒体所有权字段、文件大小/MIME/真实文件签名校验、隔离存储与安全扫描状态流，再开放上传接口。
 2. 社区投稿本人编辑接口已在 Web 后端实现：GET/PATCH /api/v1/me/community-posts/{postId}，仅允许本人 draft 或 revision_requested 状态；PATCH 后转入 in_review。iOS、Android、HarmonyOS 尚未接入投稿编辑 UI，且新投稿接口当前直接进入审核队列，尚无会员草稿创建 API。
-3. 服务端已补齐会员投稿草稿创建 API（POST /api/v1/me/community-posts）、本人草稿/修改请求编辑 API（GET/PATCH /api/v1/me/community-posts/{postId}）和本人投稿状态列表；编辑读取返回完整 Lexical JSON，PATCH 后转入 in_review。三端仍需接入草稿保存、草稿编辑和提交审核 UI。
+3. 服务端已补齐会员投稿草稿创建 API（POST /api/v1/me/community-posts）、本人草稿/修改请求编辑 API（GET/PATCH /api/v1/me/community-posts/{postId}）和本人投稿状态列表；编辑读取返回完整 Lexical JSON，PATCH 后转入 in_review。HarmonyOS 已接入草稿保存、编辑读取和重新提交审核；iOS / Android 仍需接入。
 4. 会员协议与隐私政策正文、同意版本/时间服务端审计、隐私数据导出/删除流程。
 5. 会员验证邮件已使用 FDEhub 中文品牌模板，并通过 NEXT_PUBLIC_SITE_URL 生成 Web HTTPS 验证链接；密码重置邮件也使用站点 HTTPS 路径。三端原生深链尚未配置。验证邮件重发 API 尚未实现；需先确认 Payload 3.94.2 的原生验证邮件发送能力和令牌更新语义，再设计防账户枚举、会员/IP 双维度限流。
 6. API 错误态、429 Retry-After、弱网恢复、离线缓存、推送通知策略。
