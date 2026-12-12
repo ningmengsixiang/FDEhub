@@ -8,6 +8,10 @@ final class AppModel: ObservableObject {
     @Published private(set) var courses: [Course] = []
     @Published private(set) var posts: [CommunityPost] = []
     @Published private(set) var myCourses: [MyCourse] = []
+    @Published private(set) var memberProfile: MemberProfile?
+    @Published private(set) var memberBookmarks: [MemberContentItem] = []
+    @Published private(set) var memberRecentViews: [MemberContentItem] = []
+    @Published private(set) var memberFollows: [MemberFollow] = []
     @Published private(set) var isLoading = false
     @Published var errorMessage: String?
     @Published var infoMessage: String?
@@ -152,6 +156,67 @@ final class AppModel: ObservableObject {
     }
 
 
+
+    func refreshMemberProfile() async {
+        guard let token = accessToken else { memberProfile = nil; return }
+        do { memberProfile = try await withAuthenticatedSession { try await api.memberProfile(token: $0) } }
+        catch { errorMessage = error.localizedDescription }
+    }
+
+    func updateMemberProfile(displayName: String, jobTitle: String, bio: String, focusAreas: [String]) async throws {
+        let updated = try await withAuthenticatedSession {
+            try await api.updateMemberProfile(displayName: displayName, jobTitle: jobTitle, bio: bio, focusAreas: focusAreas, token: $0)
+        }
+        if let current = memberProfile {
+            memberProfile = MemberProfile(
+                id: current.id, email: current.email, displayName: updated.displayName,
+                jobTitle: updated.jobTitle, bio: updated.bio, focusAreas: updated.focusAreas,
+                createdAt: current.createdAt
+            )
+        }
+        displayName = updated.displayName
+        infoMessage = "个人资料已保存。"
+    }
+
+    func refreshMemberBookmarks() async {
+        do { memberBookmarks = try await withAuthenticatedSession { try await api.memberBookmarks(token: $0) } }
+        catch { errorMessage = error.localizedDescription }
+    }
+
+    func removeMemberBookmark(_ item: MemberContentItem) async throws {
+        _ = try await withAuthenticatedSession {
+            try await api.setMemberBookmark(targetType: item.targetType, targetID: item.targetId, saved: false, token: $0)
+        }
+        memberBookmarks.removeAll { $0.id == item.id }
+    }
+
+    func refreshMemberRecentViews() async {
+        do { memberRecentViews = try await withAuthenticatedSession { try await api.memberRecentViews(token: $0) } }
+        catch { errorMessage = error.localizedDescription }
+    }
+
+    func clearMemberRecentViews() async throws {
+        _ = try await withAuthenticatedSession { try await api.clearMemberRecentViews(token: $0) }
+        memberRecentViews = []
+    }
+
+    func refreshMemberFollows() async {
+        do { memberFollows = try await withAuthenticatedSession { try await api.memberFollows(token: $0) } }
+        catch { errorMessage = error.localizedDescription }
+    }
+
+    func unfollowMember(_ memberID: Int) async throws {
+        _ = try await setMemberFollow(memberID: memberID, following: false)
+        memberFollows.removeAll { $0.id == memberID }
+    }
+
+    func setBookmark(targetType: String, targetID: String, saved: Bool) async throws {
+        _ = try await withAuthenticatedSession {
+            try await api.setMemberBookmark(targetType: targetType, targetID: targetID, saved: saved, token: $0)
+        }
+        if saved { await refreshMemberBookmarks() }
+    }
+
     func loadCommunityPosts(feed: String = "recommended") async {
         if feed == "following" && !isAuthenticated {
             requestLogin()
@@ -275,6 +340,10 @@ final class AppModel: ObservableObject {
         courses = []
         posts = []
         myCourses = []
+        memberProfile = nil
+        memberBookmarks = []
+        memberRecentViews = []
+        memberFollows = []
         displayName = "FDEhub 会员"
     }
 }
