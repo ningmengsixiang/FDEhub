@@ -10,6 +10,7 @@ on:
   push:
     branches:
       - feat/fdehub-native-harmonyos
+      - feat/fdehub-native-harmonyos-v3
   workflow_dispatch:
 
 permissions:
