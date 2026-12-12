@@ -1,0 +1,126 @@
+import Foundation
+
+enum APIClientError: LocalizedError {
+    case invalidBaseURL
+    case invalidResponse
+    case unauthorized
+    case server(String)
+
+    var errorDescription: String? {
+        switch self {
+        case .invalidBaseURL:
+            return "尚未配置 FDEhub API 地址。请设置 FDEHUB_API_BASE_URL。"
+        case .invalidResponse:
+            return "服务器返回了无法识别的响应。"
+        case .unauthorized:
+            return "登录状态已失效，请重新登录。"
+        case .server(let message):
+            return message
+        }
+    }
+}
+
+final class APIClient {
+    private var baseURL: URL? {
+        let configured = Bundle.main.object(forInfoDictionaryKey: "FDEHUB_API_BASE_URL") as? String
+        if let configured, !configured.isEmpty, !configured.contains("$("), let url = URL(string: configured) {
+            return url
+        }
+        #if DEBUG
+        return URL(string: "http://localhost:3000")
+        #else
+        return nil
+        #endif
+    }
+
+    func login(email: String, password: String) async throws -> AuthPayload {
+        try await send(
+            path: "/api/v1/auth/login",
+            method: "POST",
+            body: LoginRequest(email: email, password: password),
+            token: nil
+        )
+    }
+
+    func refresh(token: String) async throws -> AuthPayload {
+        try await send(path: "/api/v1/auth/refresh", method: "POST", body: EmptyRequest(), token: token)
+    }
+
+    func logout(token: String) async throws {
+        let _: LogoutPayload = try await send(path: "/api/v1/auth/logout", method: "POST", body: EmptyRequest(), token: token)
+    }
+
+    func courses(token: String?) async throws -> [Course] {
+        let payload: CourseListPayload = try await send(path: "/api/v1/courses", method: "GET", body: Optional<String>.none, token: token)
+        return payload.items
+    }
+
+    func communityPosts(token: String?) async throws -> [CommunityPost] {
+        let payload: CommunityFeedPayload = try await send(path: "/api/v1/community/posts?page=1&pageSize=12", method: "GET", body: Optional<String>.none, token: token)
+        return payload.items
+    }
+
+    private func send<Value: Decodable, Body: Encodable>(
+        path: String,
+        method: String,
+        body: Body?,
+        token: String?
+    ) async throws -> Value {
+        guard let baseURL, let url = URL(string: path, relativeTo: baseURL) else {
+            throw APIClientError.invalidBaseURL
+        }
+        if !url.schemeEqualToHTTPS && !isLocalDevelopmentURL(url) {
+            throw APIClientError.invalidBaseURL
+        }
+
+        var request = URLRequest(url: url)
+        request.httpMethod = method
+        request.timeoutInterval = 20
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        if let body {
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try JSONEncoder().encode(body)
+        }
+        if let token {
+            request.setValue("JWT " + token, forHTTPHeaderField: "Authorization")
+        }
+
+        let (data, response) = try await URLSession.shared.data(for: request)
+        guard let http = response as? HTTPURLResponse else {
+            throw APIClientError.invalidResponse
+        }
+        guard (200..<300).contains(http.statusCode) else {
+            if http.statusCode == 401 {
+                throw APIClientError.unauthorized
+            }
+            let envelope = try? JSONDecoder().decode(APIErrorEnvelope.self, from: data)
+            throw APIClientError.server(envelope?.error.message ?? "请求失败（HTTP \(http.statusCode)）。")
+        }
+        guard let envelope = try? JSONDecoder().decode(APIEnvelope<Value>.self, from: data) else {
+            throw APIClientError.invalidResponse
+        }
+        return envelope.data
+    }
+
+    private func isLocalDevelopmentURL(_ url: URL) -> Bool {
+        #if DEBUG
+        return url.host == "localhost" || url.host == "127.0.0.1"
+        #else
+        return false
+        #endif
+    }
+}
+
+private extension URL {
+    var schemeEqualToHTTPS: Bool { scheme?.lowercased() == "https" }
+}
+
+private struct LoginRequest: Encodable {
+    let email: String
+    let password: String
+}
+
+private struct EmptyRequest: Encodable {}
+private struct LogoutPayload: Decodable {
+    let loggedOut: Bool?
+}
