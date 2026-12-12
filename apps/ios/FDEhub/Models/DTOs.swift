@@ -369,6 +369,10 @@ struct MemberContentTargetRequest: Encodable {
     let targetId: String
 }
 
+struct MemberCommunitySubmissionsPayload: Decodable {
+    let items: [MemberCommunitySubmission]
+}
+
 struct MemberCommunitySubmission: Decodable, Identifiable {
     let id: Int
     let postType: String
