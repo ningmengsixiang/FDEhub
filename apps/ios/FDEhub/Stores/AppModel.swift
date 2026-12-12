@@ -151,6 +151,63 @@ final class AppModel: ObservableObject {
         }
     }
 
+
+    func loadCommunityPosts(feed: String = "recommended") async {
+        if feed == "following" && !isAuthenticated {
+            requestLogin()
+            posts = []
+            return
+        }
+        do {
+            posts = try await api.communityPosts(feed: feed, token: accessToken)
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func communityPostDetail(postID: Int) async throws -> CommunityPostDetail {
+        try await api.communityPostDetail(postID: postID, token: accessToken)
+    }
+
+    func communityLikeState(postID: Int) async throws -> CommunityLikeState {
+        try await api.communityLikeState(postID: postID, token: accessToken)
+    }
+
+    func setCommunityLike(postID: Int, liked: Bool) async throws -> CommunityLikeMutation {
+        try await withAuthenticatedSession { token in
+            try await api.setCommunityLike(postID: postID, liked: liked, token: token)
+        }
+    }
+
+    func communityComments(postID: Int) async throws -> CommunityCommentsPayload {
+        try await api.communityComments(postID: postID, token: accessToken)
+    }
+
+    func addCommunityComment(postID: Int, body: String) async throws -> CommunityCommentMutation {
+        try await withAuthenticatedSession { token in
+            try await api.addCommunityComment(postID: postID, body: body, token: token)
+        }
+    }
+
+    func withdrawCommunityComment(commentID: Int) async throws -> DeletePayload {
+        try await withAuthenticatedSession { token in
+            try await api.withdrawCommunityComment(commentID: commentID, token: token)
+        }
+    }
+
+    func reportCommunityPost(postID: Int, reason: String = "other", description: String? = nil) async throws -> ReportPayload {
+        try await withAuthenticatedSession { token in
+            try await api.reportCommunityContent(targetType: "post", targetID: postID, reason: reason, description: description, token: token)
+        }
+    }
+
+    func setMemberFollow(memberID: Int, following: Bool) async throws -> FollowPayload {
+        try await withAuthenticatedSession { token in
+            try await api.setMemberFollow(memberID: memberID, following: following, token: token)
+        }
+    }
+
     private func withAuthenticatedSession<Value>(
         _ operation: (String) async throws -> Value
     ) async throws -> Value {
