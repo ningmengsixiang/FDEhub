@@ -7,6 +7,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var displayName = "FDEhub 会员"
     @Published private(set) var courses: [Course] = []
     @Published private(set) var posts: [CommunityPost] = []
+    @Published private(set) var myCourses: [MyCourse] = []
     @Published private(set) var isLoading = false
     @Published var errorMessage: String?
     @Published var isShowingLogin = false
@@ -61,6 +62,59 @@ final class AppModel: ObservableObject {
         return try await api.courseDetail(courseID: courseID, token: token)
     }
 
+    func lessonProgress(courseID: Int, lessonID: Int) async throws -> LessonProgress {
+        try await withAuthenticatedSession { token in
+            try await api.lessonProgress(courseID: courseID, lessonID: lessonID, token: token)
+        }
+    }
+
+    func saveVideoProgress(courseID: Int, lessonID: Int, positionSeconds: Double) async throws -> LessonProgress {
+        let result = try await withAuthenticatedSession { token in
+            try await api.saveVideoProgress(courseID: courseID, lessonID: lessonID, positionSeconds: positionSeconds, token: token)
+        }
+        await refreshMyCourses()
+        return result
+    }
+
+    func completeLesson(courseID: Int, lessonID: Int) async throws -> LessonProgress {
+        let result = try await withAuthenticatedSession { token in
+            try await api.completeLesson(courseID: courseID, lessonID: lessonID, token: token)
+        }
+        await refreshMyCourses()
+        return result
+    }
+
+    func refreshMyCourses() async {
+        guard let token = accessToken else {
+            myCourses = []
+            return
+        }
+        do {
+            myCourses = try await api.myCourses(token: token)
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func withAuthenticatedSession<Value>(
+        _ operation: (String) async throws -> Value
+    ) async throws -> Value {
+        guard let currentToken = accessToken else {
+            requestLogin()
+            throw APIClientError.unauthorized
+        }
+        do {
+            return try await operation(currentToken)
+        } catch let error as APIClientError {
+            guard case .unauthorized = error else { throw error }
+            let refreshed = try await api.refresh(token: currentToken)
+            try sessionStore.saveToken(refreshed.accessToken)
+            accessToken = refreshed.accessToken
+            displayName = refreshed.user.displayName ?? displayName
+            return try await operation(refreshed.accessToken)
+        }
+    }
+
     func loadInitialData() async {
         isLoading = true
         defer { isLoading = false }
@@ -96,6 +150,11 @@ final class AppModel: ObservableObject {
         let (loadedCourses, loadedPosts) = try await (courseResult, postResult)
         courses = loadedCourses
         posts = loadedPosts
+        if let token {
+            myCourses = try await api.myCourses(token: token)
+        } else {
+            myCourses = []
+        }
     }
 
     private func clearLocalSession() {
@@ -103,6 +162,7 @@ final class AppModel: ObservableObject {
         accessToken = nil
         courses = []
         posts = []
+        myCourses = []
         displayName = "FDEhub 会员"
     }
 }
