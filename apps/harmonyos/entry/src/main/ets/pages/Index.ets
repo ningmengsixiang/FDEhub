@@ -82,8 +82,10 @@ struct Index {
   @State email: string = '';
   @State password: string = '';
   @State displayNameInput: string = '';
-  @State authMode: 'login' | 'register' | 'forgot' = 'login';
+  @State authMode: 'login' | 'register' | 'verify' | 'forgot' | 'reset' = 'login';
   @State acceptedTerms: boolean = false;
+  @State authToken: string = '';
+  @State passwordConfirm: string = '';
   @State loading: boolean = false;
   @State loginVisible: boolean = false;
   @State selectedCourse: Course | null = null;
@@ -191,33 +193,119 @@ struct Index {
   private async submitRegistration(): Promise<void> {
     const email = this.email.trim().toLowerCase();
     const displayName = this.displayNameInput.trim();
-    if (email.length === 0 || !email.includes('@')) { this.errorMessage = '请输入有效的邮箱地址。'; return; }
-    if (displayName.length < 2 || displayName.length > 80) { this.errorMessage = '显示名称需要 2–80 个字符。'; return; }
-    if (this.password.length < 12 || this.password.length > 128) { this.errorMessage = '密码长度需要 12–128 个字符。'; return; }
-    if (!this.acceptedTerms) { this.errorMessage = '请先阅读并同意服务条款与隐私政策。'; return; }
+    if (email.length === 0 || !email.includes('@') || email.length > 254) {
+      this.errorMessage = '请输入有效的邮箱地址。';
+      return;
+    }
+    if (displayName.length < 2 || displayName.length > 80) {
+      this.errorMessage = '显示名称需要 2–80 个字符。';
+      return;
+    }
+    if (this.password.length < 12 || this.password.length > 128) {
+      this.errorMessage = '密码长度需要 12–128 个字符。';
+      return;
+    }
+    if (this.password !== this.passwordConfirm) {
+      this.errorMessage = '两次输入的密码不一致。';
+      return;
+    }
+    if (!this.acceptedTerms) {
+      this.errorMessage = '请先阅读并同意服务条款与隐私政策。';
+      return;
+    }
     this.loading = true;
+    this.errorMessage = '';
     try {
-      const result = await this.api.registerMember({ email: email, password: this.password, displayName: displayName, acceptedTerms: true });
+      const result = await this.api.registerMember({
+        email: email,
+        password: this.password,
+        displayName: displayName,
+        acceptedTerms: true
+      });
       this.password = '';
-      this.authMode = 'login';
+      this.passwordConfirm = '';
+      this.authToken = '';
+      this.authMode = 'verify';
       this.acceptedTerms = false;
-      this.infoMessage = result.message || '注册申请已提交，请检查邮箱完成验证。';
-      this.errorMessage = '';
-    } catch (error) { this.errorMessage = this.messageOf(error, '注册暂时不可用，请稍后重试。'); }
-    finally { this.loading = false; }
+      this.infoMessage = result.message || '注册申请已受理。如邮箱符合注册条件，系统会发送验证邮件。';
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '注册暂时不可用，请稍后重试。');
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private async submitEmailVerification(): Promise<void> {
+    const token = this.authToken.trim();
+    if (token.length < 32 || token.length > 256) {
+      this.errorMessage = '验证令牌长度无效，请从验证邮件中复制完整令牌。';
+      return;
+    }
+    this.loading = true;
+    this.errorMessage = '';
+    try {
+      const result = await this.api.verifyMemberEmail(token);
+      if (!result.verified) throw new Error('邮箱验证未完成，请检查验证链接。');
+      this.authToken = '';
+      this.authMode = 'login';
+      this.infoMessage = '邮箱验证成功，请使用注册邮箱和密码登录。';
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '验证链接无效或已过期。');
+    } finally {
+      this.loading = false;
+    }
   }
 
   private async requestPasswordReset(): Promise<void> {
     const email = this.email.trim().toLowerCase();
-    if (email.length === 0 || !email.includes('@')) { this.errorMessage = '请输入注册时使用的有效邮箱。'; return; }
+    if (email.length === 0 || !email.includes('@') || email.length > 254) {
+      this.errorMessage = '请输入注册时使用的有效邮箱。';
+      return;
+    }
     this.loading = true;
+    this.errorMessage = '';
     try {
       const result = await this.api.requestPasswordReset(email);
-      this.infoMessage = result.message || '如果该邮箱符合条件，系统会发送密码重置邮件。';
+      this.authToken = '';
+      this.password = '';
+      this.passwordConfirm = '';
+      this.authMode = 'reset';
+      this.infoMessage = result.message || '如该邮箱已注册且符合条件，系统会发送密码重置邮件。';
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '暂时无法发送重置邮件，请稍后重试。');
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private async submitPasswordReset(): Promise<void> {
+    const token = this.authToken.trim();
+    if (token.length < 20 || token.length > 4096) {
+      this.errorMessage = '重置令牌无效，请从密码重置邮件中复制完整令牌。';
+      return;
+    }
+    if (this.password.length < 12 || this.password.length > 128) {
+      this.errorMessage = '新密码长度需要 12–128 个字符。';
+      return;
+    }
+    if (this.password !== this.passwordConfirm) {
+      this.errorMessage = '两次输入的新密码不一致。';
+      return;
+    }
+    this.loading = true;
+    this.errorMessage = '';
+    try {
+      await this.api.resetMemberPassword(token, this.password);
+      this.authToken = '';
+      this.password = '';
+      this.passwordConfirm = '';
       this.authMode = 'login';
-      this.errorMessage = '';
-    } catch (error) { this.errorMessage = this.messageOf(error, '暂时无法发送重置邮件，请稍后重试。'); }
-    finally { this.loading = false; }
+      this.infoMessage = '密码已重置，请使用新密码重新登录。';
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '重置链接无效或已过期，请重新申请。');
+    } finally {
+      this.loading = false;
+    }
   }
 
   private async submitLogin(): Promise<void> {
@@ -1523,53 +1611,98 @@ struct Index {
     Stack({ alignContent: Alignment.Center }) {
       Column().width('100%').height('100%').backgroundColor('#CC000000')
         .onClick(() => { this.loginVisible = false; this.pendingCommunityFeed = null; });
-      Column({ space: 14 }) {
-        Text(this.authMode === 'register' ? '创建 FDEhub 账号' : (this.authMode === 'forgot' ? '找回登录密码' : '欢迎回到 FDEhub'))
-          .fontSize(21).fontWeight(FontWeight.Bold).fontColor(WHITE);
-        Text(this.authMode === 'register' ? '注册后可在 Web、iOS、Android 与鸿蒙端共用账号。' :
-          (this.authMode === 'forgot' ? '输入注册邮箱，我们会发送密码重置邮件。' : '使用现有 FDEhub 邮箱账号登录，多端共用学习记录。'))
-          .fontSize(12).fontColor(MUTED);
-        if (this.authMode === 'register') {
-          TextInput({ placeholder: '显示名称（2–80 字）', text: this.displayNameInput })
-            .height(46).backgroundColor(ALT).onChange((value: string) => this.displayNameInput = value);
-        }
-        TextInput({ placeholder: '邮箱地址', text: this.email }).type(InputType.Email).height(48)
-          .backgroundColor(ALT).onChange((value: string) => this.email = value);
-        if (this.authMode !== 'forgot') {
-          TextInput({ placeholder: this.authMode === 'register' ? '设置密码（至少 12 位）' : '登录密码', text: this.password })
-            .type(InputType.Password).height(48).backgroundColor(ALT)
-            .onChange((value: string) => this.password = value);
-        }
-        if (this.authMode === 'register') {
-          Row({ space: 8 }) {
-            Text(this.acceptedTerms ? '☑' : '□').fontSize(18).fontColor(GOLD);
-            Text('我已阅读并同意服务条款与隐私政策').fontSize(11).fontColor(MUTED);
-          }.width('100%').onClick(() => this.acceptedTerms = !this.acceptedTerms);
-        }
-        if (this.errorMessage.length > 0) Text(this.errorMessage).fontSize(11).fontColor('#FF8A80');
-        if (this.infoMessage.length > 0) Text(this.infoMessage).fontSize(11).fontColor(GOLD);
-        if (this.authMode === 'login') {
-          Button(this.loading ? '正在登录…' : '邮箱登录').width('100%').height(46)
-            .backgroundColor(GOLD).fontColor('#17130C').enabled(!this.loading).onClick(() => this.submitLogin());
-          Row() {
-            Text('创建账号').fontSize(12).fontColor(GOLD).onClick(() => { this.authMode = 'register'; this.errorMessage = ''; });
-            Blank();
-            Text('忘记密码？').fontSize(12).fontColor(GOLD).onClick(() => { this.authMode = 'forgot'; this.errorMessage = ''; });
-          }.width('100%');
-        } else if (this.authMode === 'register') {
-          Button(this.loading ? '正在提交…' : '注册并发送验证邮件').width('100%').height(46)
-            .backgroundColor(GOLD).fontColor('#17130C').enabled(!this.loading && this.acceptedTerms).onClick(() => this.submitRegistration());
-          Text('已有账号？返回登录').fontSize(12).fontColor(GOLD)
-            .onClick(() => { this.authMode = 'login'; this.errorMessage = ''; });
-        } else {
-          Button(this.loading ? '正在发送…' : '发送密码重置邮件').width('100%').height(46)
-            .backgroundColor(GOLD).fontColor('#17130C').enabled(!this.loading).onClick(() => this.requestPasswordReset());
-          Text('返回登录').fontSize(12).fontColor(GOLD)
-            .onClick(() => { this.authMode = 'login'; this.errorMessage = ''; });
-        }
-        Button('暂不登录').width('100%').backgroundColor(ALT).fontColor(MUTED)
-          .onClick(() => { this.loginVisible = false; this.pendingCommunityFeed = null; });
-      }.width('88%').padding(20).backgroundColor(PANEL).borderRadius(20)
+      Scroll() {
+        Column({ space: 12 }) {
+          Text(
+            this.authMode === 'register' ? '创建 FDEhub 账号' :
+            (this.authMode === 'verify' ? '验证邮箱地址' :
+            (this.authMode === 'forgot' ? '找回登录密码' :
+            (this.authMode === 'reset' ? '重置登录密码' : '欢迎回到 FDEhub')))
+          ).fontSize(21).fontWeight(FontWeight.Bold).fontColor(WHITE);
+          Text(
+            this.authMode === 'register' ? '注册后需要验证邮箱，验证通过后才能登录。' :
+            (this.authMode === 'verify' ? '请打开验证邮件，将邮件链接中的令牌复制到下方。' :
+            (this.authMode === 'forgot' ? '输入注册邮箱，我们会在符合条件时发送密码重置邮件。' :
+            (this.authMode === 'reset' ? '请从密码重置邮件中复制令牌，并设置至少 12 位的新密码。' :
+            '使用现有 FDEhub 邮箱账号登录，多端共用学习记录。')))
+          ).fontSize(12).lineHeight(18).fontColor(MUTED);
+
+          if (this.authMode === 'login') {
+            TextInput({ placeholder: '邮箱地址', text: this.email }).type(InputType.Email).height(48)
+              .backgroundColor(ALT).onChange((value: string) => this.email = value);
+            TextInput({ placeholder: '登录密码', text: this.password }).type(InputType.Password).height(48)
+              .backgroundColor(ALT).onChange((value: string) => this.password = value);
+            Button(this.loading ? '正在登录…' : '邮箱登录').width('100%').height(46)
+              .backgroundColor(GOLD).fontColor('#17130C').enabled(!this.loading).onClick(() => this.submitLogin());
+            Row({ space: 10 }) {
+              Text('创建账号').fontSize(12).fontColor(GOLD)
+                .onClick(() => { this.authMode = 'register'; this.errorMessage = ''; this.infoMessage = ''; });
+              Blank();
+              Text('验证邮箱').fontSize(12).fontColor(GOLD)
+                .onClick(() => { this.authMode = 'verify'; this.errorMessage = ''; this.infoMessage = ''; });
+              Blank();
+              Text('忘记密码？').fontSize(12).fontColor(GOLD)
+                .onClick(() => { this.authMode = 'forgot'; this.errorMessage = ''; this.infoMessage = ''; });
+            }.width('100%');
+          } else if (this.authMode === 'register') {
+            TextInput({ placeholder: '显示名称（2–80 字）', text: this.displayNameInput })
+              .height(44).backgroundColor(ALT).onChange((value: string) => this.displayNameInput = value);
+            TextInput({ placeholder: '邮箱地址', text: this.email }).type(InputType.Email).height(44)
+              .backgroundColor(ALT).onChange((value: string) => this.email = value);
+            TextInput({ placeholder: '设置密码（12–128 位）', text: this.password }).type(InputType.Password).height(44)
+              .backgroundColor(ALT).onChange((value: string) => this.password = value);
+            TextInput({ placeholder: '再次输入密码', text: this.passwordConfirm }).type(InputType.Password).height(44)
+              .backgroundColor(ALT).onChange((value: string) => this.passwordConfirm = value);
+            Row({ space: 8 }) {
+              Text(this.acceptedTerms ? '☑' : '□').fontSize(18).fontColor(GOLD);
+              Text('我已阅读并同意服务条款与隐私政策').fontSize(11).fontColor(MUTED);
+            }.width('100%').onClick(() => this.acceptedTerms = !this.acceptedTerms);
+            Text('正式上线前需配置可阅读的官方协议正文与链接。')
+              .fontSize(10).lineHeight(16).fontColor(MUTED);
+            Button(this.loading ? '正在提交…' : '注册并发送验证邮件').width('100%').height(46)
+              .backgroundColor(GOLD).fontColor('#17130C')
+              .enabled(!this.loading && this.acceptedTerms)
+              .onClick(() => this.submitRegistration());
+          } else if (this.authMode === 'verify') {
+            TextInput({ placeholder: '邮箱地址', text: this.email }).type(InputType.Email).height(44)
+              .backgroundColor(ALT).onChange((value: string) => this.email = value);
+            TextInput({ placeholder: '粘贴邮箱验证令牌', text: this.authToken }).height(48)
+              .backgroundColor(ALT).onChange((value: string) => this.authToken = value);
+            Button(this.loading ? '正在验证…' : '验证邮箱').width('100%').height(44)
+              .backgroundColor(GOLD).fontColor('#17130C').enabled(!this.loading)
+              .onClick(() => this.submitEmailVerification());
+          } else if (this.authMode === 'forgot') {
+            TextInput({ placeholder: '注册邮箱地址', text: this.email }).type(InputType.Email).height(48)
+              .backgroundColor(ALT).onChange((value: string) => this.email = value);
+            Button(this.loading ? '正在发送…' : '发送密码重置邮件').width('100%').height(44)
+              .backgroundColor(GOLD).fontColor('#17130C').enabled(!this.loading)
+              .onClick(() => this.requestPasswordReset());
+          } else {
+            TextInput({ placeholder: '粘贴密码重置令牌', text: this.authToken }).height(48)
+              .backgroundColor(ALT).onChange((value: string) => this.authToken = value);
+            TextInput({ placeholder: '新密码（12–128 位）', text: this.password }).type(InputType.Password).height(44)
+              .backgroundColor(ALT).onChange((value: string) => this.password = value);
+            TextInput({ placeholder: '再次输入新密码', text: this.passwordConfirm }).type(InputType.Password).height(44)
+              .backgroundColor(ALT).onChange((value: string) => this.passwordConfirm = value);
+            Button(this.loading ? '正在重置…' : '重置密码').width('100%').height(44)
+              .backgroundColor(GOLD).fontColor('#17130C').enabled(!this.loading)
+              .onClick(() => this.submitPasswordReset());
+          }
+
+          if (this.infoMessage.length > 0) {
+            Text(this.infoMessage).fontSize(11).lineHeight(17).fontColor(GOLD).width('100%');
+          }
+          if (this.errorMessage.length > 0) {
+            Text(this.errorMessage).fontSize(11).lineHeight(17).fontColor('#FF8A80').width('100%');
+          }
+          if (this.authMode !== 'login') {
+            Button('返回登录').width('100%').height(36).backgroundColor(ALT).fontColor(MUTED)
+              .onClick(() => { this.authMode = 'login'; this.errorMessage = ''; });
+          }
+          Button('暂不登录').width('100%').backgroundColor(ALT).fontColor(MUTED)
+            .onClick(() => { this.loginVisible = false; this.pendingCommunityFeed = null; });
+        }.width('100%').padding(20);
+      }.width('90%').height('88%').backgroundColor(PANEL).borderRadius(20)
         .border({ width: 1, color: '#4A4131' });
     }.width('100%').height('100%');
   }
