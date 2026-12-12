@@ -819,6 +819,8 @@ struct ProfileView: View {
     @EnvironmentObject private var model: AppModel
     @State private var selectedSection = "学习"
     @State private var showingEditor = false
+    @State private var showingCommunityEditor = false
+    @State private var selectedEditableSubmission: EditableCommunityPost?
 
     private var completedLessons: Int { model.myCourses.reduce(0) { $0 + $1.completedLessons } }
     private var totalLessons: Int { model.myCourses.reduce(0) { $0 + $1.totalLessons } }
@@ -875,6 +877,7 @@ struct ProfileView: View {
                             Text("收藏").tag("收藏")
                             Text("浏览").tag("浏览")
                             Text("关注").tag("关注")
+                            Text("投稿").tag("投稿")
                         }
                         .pickerStyle(.segmented)
                         Group {
@@ -882,6 +885,7 @@ struct ProfileView: View {
                             case "收藏": bookmarksSection
                             case "浏览": recentViewsSection
                             case "关注": followsSection
+                            case "投稿": submissionsSection
                             default: learningSection
                             }
                         }
@@ -912,10 +916,15 @@ struct ProfileView: View {
                 if model.isAuthenticated {
                     await model.refreshMyCourses()
                     await model.refreshMemberProfile()
+                    await model.refreshMyCommunitySubmissions()
                 }
             }
             .sheet(isPresented: $showingEditor) {
                 MemberProfileEditor(profile: model.memberProfile)
+                    .environmentObject(model)
+            }
+            .sheet(isPresented: $showingCommunityEditor) {
+                CommunitySubmissionEditor(existing: selectedEditableSubmission)
                     .environmentObject(model)
             }
         }
@@ -1031,7 +1040,69 @@ struct ProfileView: View {
         case "收藏": await model.refreshMemberBookmarks()
         case "浏览": await model.refreshMemberRecentViews()
         case "关注": await model.refreshMemberFollows()
+        case "投稿": await model.refreshMyCommunitySubmissions()
         default: await model.refreshMyCourses()
+        }
+    }
+
+    private var submissionsSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                sectionTitle("我的社区投稿", subtitle: "管理草稿、审核意见与重新提交")
+                Spacer()
+                Button {
+                    selectedEditableSubmission = nil
+                    showingCommunityEditor = true
+                } label: {
+                    Label("写投稿", systemImage: "square.and.pencil")
+                }
+                .buttonStyle(.borderedProminent).tint(FDEhubTheme.gold)
+            }
+            if model.myCommunitySubmissions.isEmpty {
+                EmptyContentView(title: "还没有投稿", message: "可以先保存草稿，完善后再提交审核。")
+            }
+            ForEach(model.myCommunitySubmissions) { item in
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(item.title).font(.headline).foregroundStyle(.white)
+                    HStack {
+                        Text(item.topic).font(.caption).foregroundStyle(FDEhubTheme.muted)
+                        Spacer()
+                        Text(submissionStatusTitle(item.status))
+                            .font(.caption.weight(.semibold)).foregroundStyle(FDEhubTheme.gold)
+                    }
+                    if let note = item.moderationNote, !note.isEmpty {
+                        Text("审核意见：\(note)").font(.caption).foregroundStyle(FDEhubTheme.muted)
+                    }
+                    if item.status == "draft" || item.status == "revision_requested" {
+                        Button("编辑并提交审核") {
+                            Task {
+                                do {
+                                    selectedEditableSubmission = try await model.editableCommunityPost(postID: item.id)
+                                    showingCommunityEditor = true
+                                } catch { model.errorMessage = error.localizedDescription }
+                            }
+                        }
+                        .buttonStyle(.bordered).tint(FDEhubTheme.gold)
+                    }
+                }
+                .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                .background(FDEhubTheme.surface).clipShape(RoundedRectangle(cornerRadius: 14))
+            }
+            Button { Task { await model.refreshMyCommunitySubmissions() } } label: {
+                Label("刷新投稿状态", systemImage: "arrow.clockwise").frame(maxWidth: .infinity).padding(8)
+            }
+            .buttonStyle(.bordered).tint(FDEhubTheme.gold)
+        }
+    }
+
+    private func submissionStatusTitle(_ status: String) -> String {
+        switch status {
+        case "draft": return "草稿"
+        case "revision_requested": return "需要修改"
+        case "in_review": return "审核中"
+        case "published": return "已发布"
+        case "rejected": return "未通过"
+        default: return status
         }
     }
 
@@ -1043,6 +1114,102 @@ struct ProfileView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(15).background(FDEhubTheme.surface)
         .clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+private struct CommunitySubmissionEditor: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    let existing: EditableCommunityPost?
+    @State private var postType = "practice"
+    @State private var title = ""
+    @State private var topic = ""
+    @State private var summary = ""
+    @State private var bodyText = ""
+    @State private var isSaving = false
+    @State private var errorMessage: String?
+
+    private var isValid: Bool {
+        (8...120).contains(title.trimmingCharacters(in: .whitespacesAndNewlines).count) &&
+        (2...80).contains(topic.trimmingCharacters(in: .whitespacesAndNewlines).count) &&
+        (20...500).contains(summary.trimmingCharacters(in: .whitespacesAndNewlines).count) &&
+        (20...12000).contains(bodyText.trimmingCharacters(in: .whitespacesAndNewlines).count)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("投稿类型") {
+                    Picker("类型", selection: $postType) {
+                        Text("实践分享").tag("practice")
+                        Text("技术讨论").tag("discussion")
+                        Text("案例复盘").tag("case")
+                        Text("资源分享").tag("resource")
+                    }
+                }
+                Section("内容信息") {
+                    TextField("标题（8–120字）", text: $title)
+                    TextField("所属话题（2–80字）", text: $topic)
+                    TextField("摘要（20–500字）", text: $summary, axis: .vertical).lineLimit(2...4)
+                }
+                Section("正文") {
+                    TextEditor(text: $bodyText).frame(minHeight: 220)
+                    Text("正文 20–12000 字；V1.0 暂支持文字内容。")
+                        .font(.caption).foregroundStyle(FDEhubTheme.muted)
+                }
+                if let errorMessage {
+                    Section { Text(errorMessage).foregroundStyle(FDEhubTheme.danger) }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(FDEhubTheme.background)
+            .navigationTitle(existing == nil ? "发布社区投稿" : "编辑社区投稿")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("取消") { dismiss() }.disabled(isSaving)
+                }
+                if existing == nil {
+                    ToolbarItem(placement: .bottomBar) {
+                        Button("保存草稿") { Task { await saveDraft() } }
+                            .disabled(!isValid || isSaving)
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(existing == nil ? "提交审核" : "重新提交") { Task { await submit() } }
+                        .disabled(!isValid || isSaving)
+                }
+            }
+            .onAppear {
+                guard let existing else { return }
+                postType = existing.postType
+                title = existing.title
+                topic = existing.topic
+                summary = existing.summary
+                bodyText = existing.bodyText
+            }
+        }
+    }
+
+    private func saveDraft() async {
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            try await model.saveCommunityDraft(postType: postType, title: title, topic: topic, summary: summary, bodyText: bodyText)
+            dismiss()
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    private func submit() async {
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            if let existing {
+                try await model.resubmitCommunityPost(postID: existing.id, postType: postType, title: title, topic: topic, summary: summary, bodyText: bodyText)
+            } else {
+                try await model.submitCommunityPost(postType: postType, title: title, topic: topic, summary: summary, bodyText: bodyText)
+            }
+            dismiss()
+        } catch { errorMessage = error.localizedDescription }
     }
 }
 
