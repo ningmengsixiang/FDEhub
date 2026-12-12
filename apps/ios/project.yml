@@ -24,6 +24,12 @@ targets:
         INFOPLIST_KEY_FDEHUB_API_BASE_URL: "$(FDEHUB_API_BASE_URL)"
         INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsLocalNetworking: YES
         SWIFT_VERSION: 5.0
-    scheme:
-      testTargets: []
-      gatherCoverageData: false
+schemes:
+  FDEhub:
+    build:
+      targets:
+        FDEhub: all
+    run:
+      config: Debug
+    archive:
+      config: Release
