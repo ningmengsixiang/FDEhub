@@ -292,6 +292,9 @@ class ApiClient {
     private suspend fun put(path: String, body: JSONObject, token: String?): JSONObject =
         request(path, "PUT", body, token)
 
+    private suspend fun delete(path: String, token: String?): JSONObject =
+        request(path, "DELETE", null, token)
+
     private suspend fun request(
         path: String,
         method: String,
