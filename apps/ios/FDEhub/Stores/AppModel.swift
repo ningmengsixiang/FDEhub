@@ -72,7 +72,9 @@ final class AppModel: ObservableObject {
         let result = try await withAuthenticatedSession { token in
             try await api.saveVideoProgress(courseID: courseID, lessonID: lessonID, positionSeconds: positionSeconds, token: token)
         }
-        await refreshMyCourses()
+        if result.completedAt != nil || result.courseCompleted == true {
+            await refreshMyCourses()
+        }
         return result
     }
 
