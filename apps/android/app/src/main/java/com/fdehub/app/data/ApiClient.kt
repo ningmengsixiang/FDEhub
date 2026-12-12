@@ -172,15 +172,8 @@ class ApiClient {
             .put("jobTitle", jobTitle.trim())
             .put("bio", bio.trim())
             .put("focusAreas", JSONArray(focusAreas))
-        val item = request("/api/v1/members/me", "PATCH", payload, token)
-        return MemberProfileItem(
-            id = item.optString("id"),
-            email = "",
-            displayName = item.optString("displayName", displayName),
-            jobTitle = item.optString("jobTitle").takeOptional(),
-            bio = item.optString("bio").takeOptional(),
-            focusAreas = item.optJSONArray("focusAreas").toStringList()
-        )
+        patch("/api/v1/members/me", payload, token)
+        return memberProfile(token)
     }
 
     suspend fun memberBookmarks(token: String): List<MemberContentItem> =
