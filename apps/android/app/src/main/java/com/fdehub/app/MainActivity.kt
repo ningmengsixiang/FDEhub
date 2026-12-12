@@ -326,10 +326,105 @@ private fun CommunityContent(posts: List<CommunityPostItem>) {
 }
 
 @Composable
-private fun CourseContent(courses: List<CourseItem>, onCourseClick: (CourseItem) -> Unit) {
-    LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (courses.isEmpty()) item { EmptyCard("课程正在准备中", "发布的免费课程会显示在这里。") }
-        items(courses, key = { it.id }) { course -> CourseCard(course, onClick = { onCourseClick(course) }) }
+private fun CourseContent(
+    courses: List<CourseItem>,
+    myCourses: List<MyCourseItem>,
+    isSignedIn: Boolean,
+    onSignIn: () -> Unit,
+    onCourseClick: (CourseItem) -> Unit
+) {
+    var showingMine by remember { mutableStateOf(false) }
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            FilterChip(
+                selected = !showingMine,
+                onClick = { showingMine = false },
+                label = { Text("发现课程") }
+            )
+            FilterChip(
+                selected = showingMine,
+                onClick = { showingMine = true },
+                label = { Text("我的课程") }
+            )
+        }
+
+        when {
+            !showingMine -> LazyColumn(
+                contentPadding = PaddingValues(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (courses.isEmpty()) item { EmptyCard("课程正在准备中", "发布的免费课程会显示在这里。") }
+                items(courses, key = { it.id }) { course -> CourseCard(course, onClick = { onCourseClick(course) }) }
+            }
+
+            !isSignedIn -> Column(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                EmptyCard("登录查看我的课程", "加入的免费课程和学习进度会同步显示在这里。")
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = onSignIn) { Text("登录 / 注册") }
+            }
+
+            myCourses.isEmpty() -> Column(
+                modifier = Modifier.fillMaxSize().padding(24.dp),
+                verticalArrangement = Arrangement.Center
+            ) {
+                EmptyCard("还没有加入课程", "选择一门免费课程，开始你的 FDE 学习。")
+            }
+
+            else -> LazyColumn(
+                contentPadding = PaddingValues(20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                items(myCourses, key = { it.enrollmentId }) { item ->
+                    EnrolledCourseCard(item, onClick = { onCourseClick(item.course) })
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun EnrolledCourseCard(item: MyCourseItem, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    item.course.title,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f)
+                )
+                Text(
+                    if (item.status == "completed") "已完成" else "学习中",
+                    color = MaterialTheme.colorScheme.primary,
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+            Text(
+                item.completedLessons.toString() + "/" + item.totalLessons + " 课时 · " + item.progressPercent + "%",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall
+            )
+            LinearProgressIndicator(
+                progress = { item.progressPercent.coerceIn(0, 100) / 100f },
+                modifier = Modifier.fillMaxWidth()
+            )
+            Text("继续学习", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+        }
     }
 }
 
@@ -337,6 +432,7 @@ private fun CourseContent(courses: List<CourseItem>, onCourseClick: (CourseItem)
 private fun CourseDetailContent(
     course: CourseItem,
     detail: CourseDetailItem?,
+    courseProgress: MyCourseItem?,
     loading: Boolean,
     enrolling: Boolean,
     isSignedIn: Boolean,
@@ -378,6 +474,25 @@ private fun CourseDetailContent(
                 item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
             }
             if (detail != null) {
+                if (courseProgress != null) {
+                    item {
+                        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                                Text("我的学习进度", fontWeight = FontWeight.SemiBold)
+                                Text(courseProgress.progressPercent.toString() + "%", color = MaterialTheme.colorScheme.primary)
+                            }
+                            LinearProgressIndicator(
+                                progress = { courseProgress.progressPercent.coerceIn(0, 100) / 100f },
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            Text(
+                                courseProgress.completedLessons.toString() + "/" + courseProgress.totalLessons + " 课时已完成",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                style = MaterialTheme.typography.labelSmall
+                            )
+                        }
+                    }
+                }
                 if (detail.enrolled) {
                     item { Text("已加入课程 · 全部课时已解锁", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold) }
                 } else {
