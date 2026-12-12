@@ -88,6 +88,29 @@ class ApiClient {
         return payload.getString("accessToken") to user.optString("displayName", "FDEhub 会员")
     }
 
+    suspend fun register(email: String, password: String, displayName: String): String {
+        val result = post("/api/v1/members/register",
+            JSONObject().put("email", email).put("password", password)
+                .put("displayName", displayName).put("acceptedTerms", true), null)
+        return result.optString("message", "如果邮箱符合注册条件，系统会发送验证邮件。")
+    }
+
+    suspend fun requestPasswordReset(email: String): String {
+        val result = post("/api/v1/auth/forgot-password", JSONObject().put("email", email), null)
+        return result.optString("message", "如果邮箱符合条件，系统会发送密码重置邮件。")
+    }
+
+    suspend fun verifyEmail(token: String): Boolean {
+        val result = post("/api/v1/auth/verify-email", JSONObject().put("token", token), null)
+        return result.optBoolean("verified", false)
+    }
+
+    suspend fun resetPassword(token: String, password: String): String {
+        val result = post("/api/v1/auth/reset-password",
+            JSONObject().put("token", token).put("password", password), null)
+        return result.optString("message", "密码已重置，请使用新密码重新登录。")
+    }
+
     suspend fun refresh(token: String): Pair<String, String> {
         val payload = post("/api/v1/auth/refresh", JSONObject(), token)
         val user = payload.optJSONObject("user") ?: JSONObject()
