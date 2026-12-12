@@ -114,6 +114,27 @@ struct Index {
     } finally { this.loading = false; }
   }
 
+  private clearMemberState(): void {
+    this.token = '';
+    this.displayName = 'FDEhub 访客';
+    this.myCourses = [];
+    this.memberProfile = null;
+    this.profileDisplayName = '';
+    this.profileJobTitle = '';
+    this.profileBio = '';
+    this.profileFocusAreas = [];
+    this.savedBookmarks = [];
+    this.recentViews = [];
+    this.myCommunitySubmissions = [];
+    this.followingMembers = [];
+    this.selectedAuthorFollowState = null;
+    this.selectedCourseBookmarked = false;
+    this.selectedPostBookmarked = false;
+    this.pendingCommunityFeed = null;
+    this.communityFeedType = 'recommended';
+    this.editingProfile = false;
+  }
+
   private async withSession<T>(operation: (accessToken: string) => Promise<T>): Promise<T> {
     if (this.token.length === 0) throw new Error('请先登录 FDEhub 账号。');
     try {
@@ -128,9 +149,10 @@ struct Index {
           return await operation(this.token);
         } catch (refreshError) {
           await this.tokenStore.clear();
-          this.token = '';
-          this.displayName = 'FDEhub 访客';
-          this.myCourses = [];
+          this.clearMemberState();
+          try {
+            this.posts = await this.api.communityPosts('recommended');
+          } catch (_feedError) {}
           throw refreshError;
         }
       }
@@ -183,18 +205,7 @@ struct Index {
   private async signOut(): Promise<void> {
     try { if (this.token.length > 0) await this.api.logout(this.token); } catch (_error) {}
     await this.tokenStore.clear();
-    this.token = '';
-    this.displayName = 'FDEhub 访客';
-    this.myCourses = [];
-    this.memberProfile = null;
-    this.savedBookmarks = [];
-    this.recentViews = [];
-    this.myCommunitySubmissions = [];
-    this.followingMembers = [];
-    this.selectedAuthorFollowState = null;
-    this.pendingCommunityFeed = null;
-    this.communityFeedType = 'recommended';
-    this.editingProfile = false;
+    this.clearMemberState();
     this.infoMessage = '已安全退出登录。';
     this.loadCommunityFeed('recommended');
   }
@@ -1480,7 +1491,7 @@ struct Index {
         Button(this.loading ? '正在登录…' : '邮箱登录').width('100%').height(46)
           .backgroundColor(GOLD).fontColor('#17130C').enabled(!this.loading).onClick(() => this.submitLogin());
         Button('暂不登录').width('100%').backgroundColor(ALT).fontColor(MUTED)
-          .onClick(() => this.loginVisible = false);
+          .onClick(() => { this.loginVisible = false; this.pendingCommunityFeed = null; });
       }.width('88%').padding(20).backgroundColor(PANEL).borderRadius(20)
         .border({ width: 1, color: '#4A4131' });
     }.width('100%').height('100%');
