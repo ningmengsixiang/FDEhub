@@ -4,16 +4,15 @@ struct RootView: View {
     @EnvironmentObject private var model: AppModel
 
     var body: some View {
-        Group {
-            if model.isAuthenticated {
-                MainTabView()
-            } else {
-                LoginView()
+        MainTabView()
+            .sheet(isPresented: $model.isShowingLogin) {
+                NavigationStack {
+                    LoginView()
+                }
+                .presentationDragIndicator(.visible)
             }
-        }
-        .task {
-            await model.loadInitialData()
-        }
-        .animation(.easeInOut(duration: 0.2), value: model.isAuthenticated)
+            .task {
+                await model.loadInitialData()
+            }
     }
 }
