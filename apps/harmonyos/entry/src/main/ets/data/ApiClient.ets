@@ -1,6 +1,6 @@
 import { http } from '@kit.NetworkKit';
 import { FDEHUB_API_BASE_URL } from '../config/ApiConfig';
-import { AuthPayload, CommunityPost, CommunityPostDetail, CommunityLikeState, CommunityCommentsPayload, CommunityCommentCreateResult, CommunityReportResult, Course, CourseDetail, LessonProgress, MyCourse, MemberProfile, MemberProfileUpdate, MemberContentType, MemberBookmarksPayload, MemberRecentViewsPayload, MemberCommunitySubmissionsPayload, CreateCommunityPostInput, CreateCommunityPostResult } from '../model/Models';
+import { AuthPayload, CommunityPost, CommunityPostDetail, CommunityLikeState, CommunityCommentsPayload, CommunityCommentCreateResult, CommunityReportResult, Course, CourseDetail, LessonProgress, MyCourse, MemberProfile, MemberProfileUpdate, MemberContentType, MemberBookmarksPayload, MemberRecentViewsPayload, MemberCommunitySubmissionsPayload, CreateCommunityPostInput, CreateCommunityPostResult, CommunityFollowState, CommunityFollowListPayload } from '../model/Models';
 
 interface ApiEnvelope<T> { data: T; }
 interface ApiErrorEnvelope { error?: { code?: string; message?: string }; }
@@ -57,10 +57,49 @@ export class ApiClient {
     return this.send<LessonProgress>('/api/v1/courses/' + courseId.toString() + '/lessons/' +
       lessonId.toString() + '/complete', http.RequestMethod.POST, {}, token);
   }
-  async communityPosts(): Promise<CommunityPost[]> {
+  async communityPosts(
+    feed: 'recommended' | 'following' = 'recommended',
+    token?: string
+  ): Promise<CommunityPost[]> {
     const result = await this.send<{ items: CommunityPost[] }>(
-      '/api/v1/community/posts?page=1&pageSize=12', http.RequestMethod.GET);
+      '/api/v1/community/posts?feed=' + feed + '&page=1&pageSize=12',
+      http.RequestMethod.GET,
+      undefined,
+      token
+    );
     return result.items;
+  }
+  async communityMemberFollowState(memberId: number, token?: string): Promise<CommunityFollowState> {
+    return this.send<CommunityFollowState>(
+      '/api/v1/community/members/' + memberId.toString() + '/follow',
+      http.RequestMethod.GET,
+      undefined,
+      token
+    );
+  }
+  async followCommunityMember(memberId: number, token: string): Promise<CommunityFollowState> {
+    return this.send<CommunityFollowState>(
+      '/api/v1/community/members/' + memberId.toString() + '/follow',
+      http.RequestMethod.POST,
+      {},
+      token
+    );
+  }
+  async unfollowCommunityMember(memberId: number, token: string): Promise<CommunityFollowState> {
+    return this.send<CommunityFollowState>(
+      '/api/v1/community/members/' + memberId.toString() + '/follow',
+      http.RequestMethod.DELETE,
+      undefined,
+      token
+    );
+  }
+  async myFollows(token: string, type: 'following' | 'followers' = 'following'): Promise<CommunityFollowListPayload> {
+    return this.send<CommunityFollowListPayload>(
+      '/api/v1/me/follows?type=' + type + '&limit=100',
+      http.RequestMethod.GET,
+      undefined,
+      token
+    );
   }
 
 
