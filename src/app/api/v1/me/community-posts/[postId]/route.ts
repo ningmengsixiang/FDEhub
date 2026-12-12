@@ -16,10 +16,10 @@ const postSchema = z.object({
   title: z.string().trim().min(8).max(120),
   topic: z.string().trim().min(2).max(80),
   summary: z.string().trim().min(20).max(500),
-  body: z.unknown().refine(
-    (value) => JSON.stringify(value).length <= 30_000 && validateLexicalDocument(value).valid,
-    'Post body must use the supported safe Lexical format and stay within size limits.',
-  ),
+  body: z.unknown().refine((value) => {
+    const serialized = JSON.stringify(value)
+    return typeof serialized === 'string' && serialized.length <= 30_000 && validateLexicalDocument(value).valid
+  }, 'Post body must use the supported safe Lexical format and stay within size limits.'),
 }).strict()
 
 function ownEditableWhere(postId: number, memberId: number): Where {
