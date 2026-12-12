@@ -69,7 +69,7 @@ const checks = [
   ['Member follow state, follow and unfollow endpoints', /communityMemberFollowState/.test(api) && /followCommunityMember/.test(api) && /unfollowCommunityMember/.test(api)],
   ['Current member following list endpoint', /myFollows/.test(api) && api.includes('/api/v1/me/follows')],
   ['Native follow author controls and following feed UI', /toggleAuthorFollow/.test(page) && /selectedAuthorFollowState/.test(page) && /loadCommunityFeed/.test(page)],
-  ['Personal center lists followed members', /followingMembers/.test(page) && /unfollowFromList/.test(page)]
+  ['Personal center lists followed members', /followingMembers/.test(page) && /unfollowFromList/.test(page)],
   ['Profile editing UI', /ProfilePage/.test(page) && /saveMemberProfile/.test(page) && /ProfileFocusOption/.test(page)],
   ['Bookmark controls on course and post details', /selectedCourseBookmarked/.test(page) && /selectedPostBookmarked/.test(page) && /toggleBookmark/.test(page)],
   ['Recent view tracking and clearing UI', /recordRecentView/.test(page) && /clearRecentHistory/.test(page)],
