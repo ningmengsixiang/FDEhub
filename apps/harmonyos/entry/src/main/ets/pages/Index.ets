@@ -83,6 +83,7 @@ struct Index {
   @State password: string = '';
   @State displayNameInput: string = '';
   @State authMode: 'login' | 'register' | 'forgot' = 'login';
+  @State acceptedTerms: boolean = false;
   @State loading: boolean = false;
   @State loginVisible: boolean = false;
   @State selectedCourse: Course | null = null;
@@ -193,11 +194,13 @@ struct Index {
     if (email.length === 0 || !email.includes('@')) { this.errorMessage = '请输入有效的邮箱地址。'; return; }
     if (displayName.length < 2 || displayName.length > 80) { this.errorMessage = '显示名称需要 2–80 个字符。'; return; }
     if (this.password.length < 12 || this.password.length > 128) { this.errorMessage = '密码长度需要 12–128 个字符。'; return; }
+    if (!this.acceptedTerms) { this.errorMessage = '请先阅读并同意服务条款与隐私政策。'; return; }
     this.loading = true;
     try {
       const result = await this.api.registerMember({ email: email, password: this.password, displayName: displayName, acceptedTerms: true });
       this.password = '';
       this.authMode = 'login';
+      this.acceptedTerms = false;
       this.infoMessage = result.message || '注册申请已提交，请检查邮箱完成验证。';
       this.errorMessage = '';
     } catch (error) { this.errorMessage = this.messageOf(error, '注册暂时不可用，请稍后重试。'); }
@@ -1537,7 +1540,12 @@ struct Index {
             .type(InputType.Password).height(48).backgroundColor(ALT)
             .onChange((value: string) => this.password = value);
         }
-        if (this.authMode === 'register') Text('继续即表示你同意 FDEhub 服务条款与隐私政策。').fontSize(10).fontColor(MUTED);
+        if (this.authMode === 'register') {
+          Row({ space: 8 }) {
+            Text(this.acceptedTerms ? '☑' : '□').fontSize(18).fontColor(GOLD);
+            Text('我已阅读并同意服务条款与隐私政策').fontSize(11).fontColor(MUTED);
+          }.width('100%').onClick(() => this.acceptedTerms = !this.acceptedTerms);
+        }
         if (this.errorMessage.length > 0) Text(this.errorMessage).fontSize(11).fontColor('#FF8A80');
         if (this.infoMessage.length > 0) Text(this.infoMessage).fontSize(11).fontColor(GOLD);
         if (this.authMode === 'login') {
@@ -1550,7 +1558,7 @@ struct Index {
           }.width('100%');
         } else if (this.authMode === 'register') {
           Button(this.loading ? '正在提交…' : '注册并发送验证邮件').width('100%').height(46)
-            .backgroundColor(GOLD).fontColor('#17130C').enabled(!this.loading).onClick(() => this.submitRegistration());
+            .backgroundColor(GOLD).fontColor('#17130C').enabled(!this.loading && this.acceptedTerms).onClick(() => this.submitRegistration());
           Text('已有账号？返回登录').fontSize(12).fontColor(GOLD)
             .onClick(() => { this.authMode = 'login'; this.errorMessage = ''; });
         } else {
