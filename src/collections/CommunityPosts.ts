@@ -99,7 +99,7 @@ export const CommunityPosts: CollectionConfig = {
       }
       if (operation === 'create' && isMember(req.user)) {
         data.author = req.user?.id
-        data.status = 'in_review'
+        if (!data.status) data.status = 'in_review'
       }
       if (data.status === 'published' && !data.publishedAt) data.publishedAt = new Date().toISOString()
       return data
