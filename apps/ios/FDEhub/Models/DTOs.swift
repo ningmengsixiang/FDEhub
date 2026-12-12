@@ -221,16 +221,16 @@ struct EmailVerificationPayload: Decodable {
     let verified: Bool
 }
 
-private struct RegistrationRequest: Encodable {
+struct RegistrationRequest: Encodable {
     let email: String
     let password: String
     let displayName: String
     let acceptedTerms: Bool
 }
 
-private struct EmailRequest: Encodable { let email: String }
-private struct TokenRequest: Encodable { let token: String }
-private struct PasswordResetRequest: Encodable {
+struct EmailRequest: Encodable { let email: String }
+struct TokenRequest: Encodable { let token: String }
+struct PasswordResetRequest: Encodable {
     let token: String
     let password: String
 }
