@@ -1,0 +1,565 @@
+import { common } from '@kit.AbilityKit';
+import { Course, CourseDetail, CourseLesson, CommunityPost, MyCourse } from '../model/Models';
+import { ApiClient, ApiClientError } from '../data/ApiClient';
+import { SecureTokenStore } from '../security/SecureTokenStore';
+import { articlePlainText } from '../utils/ArticleText';
+
+const BG: string = '#090A0D';
+const PANEL: string = '#15171C';
+const ALT: string = '#20232A';
+const GOLD: string = '#D8B66D';
+const MUTED: string = '#A5A8B0';
+const WHITE: string = '#F5F2EA';
+
+@Component
+struct CourseCard {
+  @Prop course: Course;
+  onSelect: (course: Course) => void = () => {};
+  build() {
+    Column({ space: 9 }) {
+      Row() {
+        Text('FDE LEARNING').fontSize(10).fontWeight(FontWeight.Bold).fontColor(GOLD).letterSpacing(1.2);
+        Blank();
+        Text('免费').fontSize(10).fontColor(GOLD).padding(8).backgroundColor('#332B1D').borderRadius(12);
+      }
+      Text(this.course.title).fontSize(18).fontWeight(FontWeight.Bold).fontColor(WHITE).maxLines(2);
+      Text(this.course.summary ?? '面向 FDE 工程师的实战课程与工程经验。').fontSize(13).fontColor(MUTED).maxLines(2);
+      Row() {
+        Text(this.course.instructorName ?? 'FDEhub 讲师').fontSize(12).fontColor(MUTED);
+        Blank();
+        Text((this.course.durationMinutes ?? 0).toString() + ' 分钟').fontSize(12).fontColor(MUTED);
+      }
+      Button('查看课程').width('100%').height(40).backgroundColor(ALT).fontColor(GOLD)
+        .onClick(() => this.onSelect(this.course));
+    }.width('100%').padding(16).backgroundColor(PANEL).borderRadius(18)
+      .border({ width: 1, color: '#292B31' });
+  }
+}
+
+@Entry
+@Component
+struct Index {
+  @State tab: number = 0;
+  @State courseMode: number = 0;
+  @State courses: Course[] = [];
+  @State posts: CommunityPost[] = [];
+  @State myCourses: MyCourse[] = [];
+  @State token: string = '';
+  @State displayName: string = 'FDEhub 访客';
+  @State email: string = '';
+  @State password: string = '';
+  @State loading: boolean = false;
+  @State loginVisible: boolean = false;
+  @State selectedCourse: Course | null = null;
+  @State detail: CourseDetail | null = null;
+  @State selectedLesson: CourseLesson | null = null;
+  @State currentPosition: number = 0;
+  @State lastSavedPosition: number = 0;
+  @State savedPosition: number = 0;
+  @State errorMessage: string = '';
+  @State infoMessage: string = '';
+
+  private api: ApiClient = new ApiClient();
+  private tokenStore: SecureTokenStore = new SecureTokenStore();
+  private videoController: VideoController = new VideoController();
+
+  aboutToAppear(): void { this.bootstrap(); }
+  aboutToDisappear(): void { this.saveCurrentVideoProgress(); }
+
+  private messageOf(error: Object, fallback: string): string {
+    return error instanceof Error && error.message.length > 0 ? error.message : fallback;
+  }
+
+  private async bootstrap(): Promise<void> {
+    this.loading = true;
+    try {
+      this.token = await this.tokenStore.read();
+      if (this.token.length > 0) this.displayName = 'FDEhub 会员';
+      await this.loadContent();
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '应用初始化失败。');
+    } finally { this.loading = false; }
+  }
+
+  private async withSession<T>(operation: (accessToken: string) => Promise<T>): Promise<T> {
+    if (this.token.length === 0) throw new Error('请先登录 FDEhub 账号。');
+    try {
+      return await operation(this.token);
+    } catch (error) {
+      if (error instanceof ApiClientError && error.statusCode === 401) {
+        try {
+          const refreshed = await this.api.refresh(this.token);
+          this.token = refreshed.accessToken;
+          this.displayName = refreshed.user.displayName ?? 'FDEhub 会员';
+          await this.tokenStore.write(this.token);
+          return await operation(this.token);
+        } catch (refreshError) {
+          await this.tokenStore.clear();
+          this.token = '';
+          this.displayName = 'FDEhub 访客';
+          this.myCourses = [];
+          throw refreshError;
+        }
+      }
+      throw error;
+    }
+  }
+
+  private async loadContent(): Promise<void> {
+    this.loading = true;
+    try {
+      const publicData = await Promise.all([this.api.courses(), this.api.communityPosts()]);
+      this.courses = publicData[0];
+      this.posts = publicData[1];
+      this.myCourses = this.token.length > 0
+        ? await this.withSession((token: string) => this.api.myCourses(token)) : [];
+      this.errorMessage = '';
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '暂时无法加载内容，请稍后重试。');
+    } finally { this.loading = false; }
+  }
+
+  private async submitLogin(): Promise<void> {
+    if (this.email.trim().length === 0 || this.password.length === 0) {
+      this.errorMessage = '请输入邮箱和密码.';
+      return;
+    }
+    this.loading = true;
+    try {
+      const result = await this.api.login(this.email.trim(), this.password);
+      await this.tokenStore.write(result.accessToken);
+      this.token = result.accessToken;
+      this.displayName = result.user.displayName ?? 'FDEhub 会员';
+      this.password = '';
+      this.loginVisible = false;
+      await this.loadContent();
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '登录失败，请检查邮箱和密码。');
+    } finally { this.loading = false; }
+  }
+
+  private async signOut(): Promise<void> {
+    try { if (this.token.length > 0) await this.api.logout(this.token); } catch (_error) {}
+    await this.tokenStore.clear();
+    this.token = '';
+    this.displayName = 'FDEhub 访客';
+    this.myCourses = [];
+    this.infoMessage = '已安全退出登录。';
+  }
+
+  private async openCourse(course: Course): Promise<void> {
+    this.selectedCourse = course;
+    this.detail = null;
+    this.loading = true;
+    try {
+      this.detail = await this.api.courseDetail(course.id, this.token);
+    } catch (error) {
+      if (error instanceof ApiClientError && error.statusCode === 401 && this.token.length > 0) {
+        try {
+          this.detail = await this.withSession((token: string) => this.api.courseDetail(course.id, token));
+        } catch (retryError) { this.errorMessage = this.messageOf(retryError, '加载课程详情失败。'); }
+      } else { this.errorMessage = this.messageOf(error, '加载课程详情失败。'); }
+    } finally { this.loading = false; }
+  }
+
+  private async joinCourse(): Promise<void> {
+    if (this.selectedCourse === null) return;
+    if (this.token.length === 0) { this.loginVisible = true; return; }
+    this.loading = true;
+    try {
+      const id = this.selectedCourse.id;
+      await this.withSession((token: string) => this.api.enroll(id, token));
+      this.detail = await this.api.courseDetail(id, this.token);
+      await this.loadContent();
+      this.infoMessage = '已加入免费课程。';
+    } catch (error) { this.errorMessage = this.messageOf(error, '加入课程失败。'); }
+    finally { this.loading = false; }
+  }
+
+  private async openLesson(lesson: CourseLesson): Promise<void> {
+    if (this.detail === null) return;
+    if (!lesson.isPreview && !this.detail.enrolled) {
+      this.loginVisible = true;
+      this.errorMessage = '登录并加入免费课程后即可学习完整内容。';
+      return;
+    }
+    this.selectedLesson = lesson;
+    this.currentPosition = 0;
+    this.savedPosition = 0;
+    this.lastSavedPosition = 0;
+    if (lesson.lessonType.toLowerCase() === 'video' && this.detail.enrolled && this.token.length > 0) {
+      const courseId = this.detail.course.id;
+      try {
+        const progress = await this.withSession((token: string) => this.api.lessonProgress(courseId, lesson.id, token));
+        this.savedPosition = progress.positionSeconds;
+        this.lastSavedPosition = progress.positionSeconds;
+      } catch (_error) { this.savedPosition = 0; }
+    }
+  }
+
+  private async saveCurrentVideoProgress(): Promise<void> {
+    if (this.selectedLesson === null || this.detail === null || !this.detail.enrolled ||
+      this.selectedLesson.lessonType.toLowerCase() !== 'video' || this.token.length === 0 ||
+      this.currentPosition - this.lastSavedPosition < 1) return;
+    const lessonId = this.selectedLesson.id;
+    const courseId = this.detail.course.id;
+    const position = this.currentPosition;
+    try {
+      await this.withSession((token: string) => this.api.saveVideoProgress(courseId, lessonId, position, token));
+      this.lastSavedPosition = position;
+    } catch (_error) {}
+  }
+
+  private async onVideoUpdate(seconds: number): Promise<void> {
+    this.currentPosition = Math.max(0, seconds);
+    if (this.currentPosition - this.lastSavedPosition >= 15) await this.saveCurrentVideoProgress();
+  }
+
+  private async finishLesson(): Promise<void> {
+    if (this.selectedLesson === null || this.detail === null) return;
+    if (this.token.length === 0) { this.loginVisible = true; return; }
+    if (!this.detail.enrolled) {
+      this.infoMessage = '试看内容不写入会员学习记录。加入课程后可同步进度。';
+      this.selectedLesson = null;
+      return;
+    }
+    this.loading = true;
+    try {
+      await this.saveCurrentVideoProgress();
+      const lessonId = this.selectedLesson.id;
+      const courseId = this.detail.course.id;
+      await this.withSession((token: string) => this.api.completeLesson(courseId, lessonId, token));
+      this.selectedLesson = null;
+      await this.loadContent();
+      this.infoMessage = '本节课程已完成，进度已同步。';
+    } catch (error) { this.errorMessage = this.messageOf(error, '同步学习进度失败。'); }
+    finally { this.loading = false; }
+  }
+
+  private openExternal(url: string): void {
+    if (!url.startsWith('https://')) { this.errorMessage = '仅允许打开 HTTPS 外部课程链接。'; return; }
+    const context = this.getUIContext().getHostContext() as common.UIAbilityContext;
+    context.startAbility({ action: 'ohos.want.action.viewData', uri: url })
+      .catch((_error: Object) => this.errorMessage = '暂时无法打开外部课程链接。');
+  }
+
+  @Builder
+  private EmptyState(title: string, subtitle: string) {
+    Column({ space: 7 }) {
+      Text(title).fontSize(15).fontWeight(FontWeight.Bold).fontColor(WHITE);
+      Text(subtitle).fontSize(12).fontColor(MUTED).textAlign(TextAlign.Center);
+    }.width('100%').padding(24).backgroundColor(PANEL).borderRadius(16);
+  }
+
+  @Builder
+  private Header() {
+    Row() {
+      Column({ space: 2 }) {
+        Text('FDEhub').fontSize(23).fontWeight(FontWeight.Bold).fontColor(GOLD);
+        Text('前端部署工程师中心').fontSize(10).fontColor(MUTED);
+      }
+      Blank();
+      Button('刷新').height(34).backgroundColor(ALT).fontColor(GOLD).onClick(() => this.loadContent());
+    }.width('100%').padding({ left: 20, right: 20, top: 18, bottom: 12 });
+  }
+
+  @Builder
+  private PostCard(post: CommunityPost) {
+    Column({ space: 8 }) {
+      Row() {
+        Text(post.topic ?? '工程实践').fontSize(10).fontColor(GOLD);
+        Blank();
+        Text(post.author?.displayName ?? 'FDEhub 会员').fontSize(11).fontColor(MUTED);
+      }
+      Text(post.title).fontSize(16).fontWeight(FontWeight.Bold).fontColor(WHITE);
+      Text(post.summary ?? '查看社区动态，了解更多工程实践。').fontSize(13).fontColor(MUTED).maxLines(3);
+    }.width('100%').padding(16).backgroundColor(PANEL).borderRadius(16);
+  }
+
+  @Builder
+  private HomePage() {
+    Scroll() {
+      Column({ space: 18 }) {
+        Column({ space: 10 }) {
+          Text('ENGINEER YOUR FUTURE').fontSize(10).fontWeight(FontWeight.Bold).letterSpacing(2).fontColor(GOLD);
+          Text('让部署交付\\n成为工程能力。').fontSize(29).fontWeight(FontWeight.Bold).fontColor(WHITE);
+          Text('学习 FDE 方法论，连接工程师社区，沉淀可复用的交付经验。')
+            .fontSize(13).lineHeight(21).fontColor(MUTED);
+          Row() {
+            Text('课程全部免费').fontSize(12).fontColor(GOLD);
+            Blank();
+            Text('统一账号 · 多端同步').fontSize(12).fontColor(MUTED);
+          }
+        }.width('100%').padding(20).backgroundColor('#201D18').borderRadius(22)
+          .border({ width: 1, color: '#5A4930' });
+        Row() {
+          Text('精选课程').fontSize(19).fontWeight(FontWeight.Bold).fontColor(WHITE);
+          Blank();
+          Text('查看全部').fontSize(12).fontColor(GOLD).onClick(() => this.tab = 2);
+        }.width('100%');
+        if (this.courses.length === 0) {
+          this.EmptyState('暂时没有公开课程', '课程发布后会在这里展示。');
+        } else {
+          ForEach(this.courses.slice(0, 4), (course: Course) => {
+            CourseCard({ course: course, onSelect: (item: Course) => this.openCourse(item) });
+          }, (course: Course) => course.id.toString());
+        }
+        Row() {
+          Text('社区动态').fontSize(19).fontWeight(FontWeight.Bold).fontColor(WHITE);
+          Blank();
+          Text('进入社区').fontSize(12).fontColor(GOLD).onClick(() => this.tab = 1);
+        }.width('100%');
+        ForEach(this.posts.slice(0, 3), (post: CommunityPost) => this.PostCard(post),
+          (post: CommunityPost) => post.id.toString());
+      }.padding({ left: 20, right: 20, bottom: 20 });
+    }.layoutWeight(1).scrollBar(BarState.Off);
+  }
+
+  @Builder
+  private CommunityPage() {
+    Scroll() {
+      Column({ space: 14 }) {
+        Text('工程师社区').fontSize(23).fontWeight(FontWeight.Bold).fontColor(WHITE);
+        Text('浏览已发布的工程实践、经验分享与技术讨论。').fontSize(13).fontColor(MUTED);
+        if (this.posts.length === 0) this.EmptyState('还没有公开动态', '社区内容发布后会在这里展示。');
+        else ForEach(this.posts, (post: CommunityPost) => this.PostCard(post),
+          (post: CommunityPost) => post.id.toString());
+      }.padding({ left: 20, right: 20, bottom: 20 });
+    }.layoutWeight(1).scrollBar(BarState.Off);
+  }
+
+  @Builder
+  private CoursesPage() {
+    Scroll() {
+      Column({ space: 14 }) {
+        Text('课程中心').fontSize(23).fontWeight(FontWeight.Bold).fontColor(WHITE);
+        Row({ space: 8 }) {
+          Button('发现课程').layoutWeight(1).backgroundColor(this.courseMode === 0 ? GOLD : ALT)
+            .fontColor(this.courseMode === 0 ? '#17130C' : MUTED).onClick(() => this.courseMode = 0);
+          Button('我的课程').layoutWeight(1).backgroundColor(this.courseMode === 1 ? GOLD : ALT)
+            .fontColor(this.courseMode === 1 ? '#17130C' : MUTED).onClick(() => {
+              if (this.token.length === 0) this.loginVisible = true;
+              else { this.courseMode = 1; this.loadContent(); }
+            });
+        }
+        if (this.courseMode === 0) {
+          ForEach(this.courses, (course: Course) => {
+            CourseCard({ course: course, onSelect: (item: Course) => this.openCourse(item) });
+          }, (course: Course) => course.id.toString());
+        } else if (this.myCourses.length === 0) {
+          this.EmptyState('还没有加入课程', 'V1.0 所有课程免费，加入后即可同步学习进度。');
+        } else {
+          ForEach(this.myCourses, (item: MyCourse) => {
+            Column({ space: 8 }) {
+              Text(item.course.title).fontSize(16).fontWeight(FontWeight.Bold).fontColor(WHITE);
+              Row() {
+                Text(item.completedLessons.toString() + ' / ' + item.totalLessons.toString() + ' 节已完成')
+                  .fontSize(12).fontColor(MUTED);
+                Blank();
+                Text(item.progressPercent.toString() + '%').fontSize(13).fontWeight(FontWeight.Bold).fontColor(GOLD);
+              }
+              Progress({ value: item.progressPercent, total: 100, type: ProgressType.Linear }).color(GOLD).backgroundColor(ALT);
+              Button('继续学习').width('100%').backgroundColor(ALT).fontColor(GOLD)
+                .onClick(() => this.openCourse(item.course));
+            }.width('100%').padding(16).backgroundColor(PANEL).borderRadius(16);
+          }, (item: MyCourse) => item.enrollmentId.toString());
+        }
+      }.padding({ left: 20, right: 20, bottom: 20 });
+    }.layoutWeight(1).scrollBar(BarState.Off);
+  }
+
+  @Builder
+  private ProfilePage() {
+    Scroll() {
+      Column({ space: 16 }) {
+        Text('我的 FDEhub').fontSize(23).fontWeight(FontWeight.Bold).fontColor(WHITE);
+        Column({ space: 8 }) {
+          Text(this.displayName).fontSize(19).fontWeight(FontWeight.Bold).fontColor(WHITE);
+          Text(this.token.length > 0 ? '已登录 · 学习记录多端同步' : '访客模式 · 可浏览公开课程与社区')
+            .fontSize(12).fontColor(MUTED);
+        }.width('100%').padding(18).backgroundColor(PANEL).borderRadius(18);
+        Row() {
+          Column({ space: 4 }) {
+            Text(this.myCourses.length.toString()).fontSize(24).fontWeight(FontWeight.Bold).fontColor(GOLD);
+            Text('已加入课程').fontSize(11).fontColor(MUTED);
+          }.layoutWeight(1);
+          Column({ space: 4 }) {
+            Text(this.myCourses.reduce((sum: number, item: MyCourse) => sum + item.completedLessons, 0).toString())
+              .fontSize(24).fontWeight(FontWeight.Bold).fontColor(GOLD);
+            Text('完成课时').fontSize(11).fontColor(MUTED);
+          }.layoutWeight(1);
+        }.width('100%').padding(18).backgroundColor(PANEL).borderRadius(18);
+        if (this.token.length === 0) {
+          Button('邮箱登录').width('100%').height(48).backgroundColor(GOLD).fontColor('#17130C')
+            .onClick(() => this.loginVisible = true);
+        } else {
+          Button('退出登录').width('100%').height(48).backgroundColor(ALT).fontColor(WHITE)
+            .onClick(() => this.signOut());
+        }
+      }.padding({ left: 20, right: 20, bottom: 20 });
+    }.layoutWeight(1).scrollBar(BarState.Off);
+  }
+
+  @Builder
+  private CourseDetailPage() {
+    Column() {
+      Row() {
+        Button('返回').backgroundColor(ALT).fontColor(GOLD)
+          .onClick(() => { this.selectedCourse = null; this.detail = null; });
+        Blank();
+        Text('课程详情').fontSize(14).fontColor(MUTED);
+      }.width('100%').padding(16);
+      if (this.detail === null) {
+        Column({ space: 10 }) {
+          LoadingProgress().color(GOLD);
+          Text('正在加载课程详情…').fontSize(12).fontColor(MUTED);
+        }.layoutWeight(1).justifyContent(FlexAlign.Center);
+      } else {
+        Scroll() {
+          Column({ space: 14 }) {
+            Text(this.detail.course.title).fontSize(25).fontWeight(FontWeight.Bold).fontColor(WHITE);
+            Text(this.detail.course.summary ?? 'FDEhub 工程实践课程').fontSize(13).lineHeight(21).fontColor(MUTED);
+            Row() {
+              Text(this.detail.course.instructorName ?? 'FDEhub 讲师').fontSize(12).fontColor(MUTED);
+              Blank();
+              Text('免费课程').fontSize(12).fontColor(GOLD);
+            }.width('100%');
+            if (!this.detail.enrolled) {
+              Button('加入免费课程').width('100%').height(46).backgroundColor(GOLD).fontColor('#17130C')
+                .onClick(() => this.joinCourse());
+            } else {
+              Text('已加入课程 · 学习进度自动同步').fontSize(12).fontColor(GOLD);
+            }
+            Text('课程目录').fontSize(18).fontWeight(FontWeight.Bold).fontColor(WHITE).width('100%');
+            ForEach(this.detail.lessons, (lesson: CourseLesson) => {
+              Row({ space: 10 }) {
+                Column({ space: 5 }) {
+                  Text(lesson.title).fontSize(14).fontWeight(FontWeight.Medium).fontColor(WHITE);
+                  Text(lesson.lessonType.toLowerCase() === 'video' ? '视频课程' :
+                    (lesson.lessonType.toLowerCase() === 'article' ? '图文课程' : '外部课程'))
+                    .fontSize(11).fontColor(MUTED);
+                }.layoutWeight(1);
+                if (lesson.isPreview) Text('试看').fontSize(10).fontColor(GOLD);
+                Text('›').fontSize(22).fontColor(GOLD);
+              }.width('100%').padding(14).backgroundColor(PANEL).borderRadius(12)
+                .onClick(() => this.openLesson(lesson));
+            }, (lesson: CourseLesson) => lesson.id.toString());
+          }.padding({ left: 20, right: 20, bottom: 24 });
+        }.layoutWeight(1).scrollBar(BarState.Off);
+      }
+    }.width('100%').height('100%').backgroundColor(BG);
+  }
+
+  @Builder
+  private LessonPage() {
+    Column({ space: 12 }) {
+      Row() {
+        Button('返回目录').backgroundColor(ALT).fontColor(GOLD).onClick(() => {
+          this.saveCurrentVideoProgress();
+          this.selectedLesson = null;
+        });
+        Blank();
+        Text('课程学习').fontSize(14).fontColor(MUTED);
+      }.width('100%').padding({ left: 16, right: 16, top: 16 });
+      if (this.selectedLesson !== null) {
+        Scroll() {
+          Column({ space: 14 }) {
+            Text(this.selectedLesson.title).fontSize(21).fontWeight(FontWeight.Bold).fontColor(WHITE).width('100%');
+            if (this.selectedLesson.lessonType.toLowerCase() === 'video') {
+              if (this.selectedLesson.videoAsset?.url !== undefined) {
+                Video({ src: this.selectedLesson.videoAsset.url, controller: this.videoController })
+                  .width('100%').height(230).controls(true).autoPlay(false)
+                  .onStart(() => {
+                    if (this.savedPosition > 0) this.videoController.setCurrentTime(this.savedPosition);
+                  })
+                  .onUpdate((event) => this.onVideoUpdate(event.time));
+                Text('播放进度每 15 秒自动保存，退出时也会尝试同步。').fontSize(11).fontColor(MUTED);
+              } else {
+                this.EmptyState('视频暂不可播放', '该课程尚未配置可用的视频资源。');
+              }
+            } else if (this.selectedLesson.lessonType.toLowerCase() === 'article') {
+              Text(articlePlainText(this.selectedLesson.articleBody ?? null))
+                .fontSize(14).lineHeight(24).fontColor(WHITE).width('100%');
+            } else {
+              Text(this.selectedLesson.summary ?? '本节通过外部课程链接学习。').fontSize(14).fontColor(MUTED);
+              if (this.selectedLesson.externalUrl !== undefined) {
+                Button('打开外部课程').width('100%').backgroundColor(ALT).fontColor(GOLD)
+                  .onClick(() => this.openExternal(this.selectedLesson?.externalUrl ?? ''));
+              }
+            }
+            if (this.selectedLesson.summary !== undefined) {
+              Text(this.selectedLesson.summary).fontSize(13).lineHeight(20).fontColor(MUTED);
+            }
+            if (this.detail?.enrolled === true) {
+              Button('标记本节已完成').width('100%').height(46).backgroundColor(GOLD).fontColor('#17130C')
+                .onClick(() => this.finishLesson());
+            } else if (this.selectedLesson.isPreview) {
+              Text('试看内容 · 加入免费课程后可同步学习记录').fontSize(12).fontColor(GOLD).width('100%');
+            }
+          }.padding({ left: 18, right: 18, bottom: 24 });
+        }.layoutWeight(1).scrollBar(BarState.Off);
+      }
+    }.width('100%').height('100%').backgroundColor(BG);
+  }
+
+  @Builder
+  private LoginOverlay() {
+    Stack({ alignContent: Alignment.Center }) {
+      Column().width('100%').height('100%').backgroundColor('#CC000000')
+        .onClick(() => this.loginVisible = false);
+      Column({ space: 14 }) {
+        Text('欢迎回到 FDEhub').fontSize(21).fontWeight(FontWeight.Bold).fontColor(WHITE);
+        Text('使用现有 FDEhub 邮箱账号登录，多端共用学习记录。').fontSize(12).fontColor(MUTED);
+        TextInput({ placeholder: '邮箱地址', text: this.email }).type(InputType.Email).height(48)
+          .backgroundColor(ALT).onChange((value: string) => this.email = value);
+        TextInput({ placeholder: '登录密码', text: this.password }).type(InputType.Password).height(48)
+          .backgroundColor(ALT).onChange((value: string) => this.password = value);
+        if (this.errorMessage.length > 0) Text(this.errorMessage).fontSize(11).fontColor('#FF8A80');
+        Button(this.loading ? '正在登录…' : '邮箱登录').width('100%').height(46)
+          .backgroundColor(GOLD).fontColor('#17130C').enabled(!this.loading).onClick(() => this.submitLogin());
+        Button('暂不登录').width('100%').backgroundColor(ALT).fontColor(MUTED)
+          .onClick(() => this.loginVisible = false);
+      }.width('88%').padding(20).backgroundColor(PANEL).borderRadius(20)
+        .border({ width: 1, color: '#4A4131' });
+    }.width('100%').height('100%');
+  }
+
+  @Builder
+  private NavItem(label: string, symbol: string, index: number) {
+    Column({ space: 4 }) {
+      Text(symbol).fontSize(19).fontColor(this.tab === index ? GOLD : MUTED);
+      Text(label).fontSize(11).fontColor(this.tab === index ? GOLD : MUTED);
+    }.layoutWeight(1).height('100%').justifyContent(FlexAlign.Center)
+      .onClick(() => { this.tab = index; this.errorMessage = ''; this.infoMessage = ''; });
+  }
+
+  build() {
+    Stack({ alignContent: Alignment.TopStart }) {
+      if (this.selectedLesson !== null) {
+        this.LessonPage();
+      } else if (this.selectedCourse !== null) {
+        this.CourseDetailPage();
+      } else {
+        Column() {
+          this.Header();
+          if (this.errorMessage.length > 0) Text(this.errorMessage).fontSize(12).fontColor('#FF8A80')
+            .padding({ left: 20, right: 20, bottom: 8 }).width('100%');
+          if (this.infoMessage.length > 0) Text(this.infoMessage).fontSize(12).fontColor(GOLD)
+            .padding({ left: 20, right: 20, bottom: 8 }).width('100%');
+          if (this.tab === 0) this.HomePage();
+          else if (this.tab === 1) this.CommunityPage();
+          else if (this.tab === 2) this.CoursesPage();
+          else this.ProfilePage();
+          Row() {
+            this.NavItem('首页', '⌂', 0);
+            this.NavItem('社区', '◎', 1);
+            this.NavItem('课程', '▤', 2);
+            this.NavItem('我的', '○', 3);
+          }.height(62).width('100%').backgroundColor('#111318')
+            .border({ width: { top: 1 }, color: '#282B32' });
+        }.width('100%').height('100%').backgroundColor(BG);
+      }
+      if (this.loginVisible) this.LoginOverlay();
+    }.width('100%').height('100%').backgroundColor(BG);
+  }
+}

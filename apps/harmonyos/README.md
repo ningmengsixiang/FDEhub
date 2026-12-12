@@ -1,0 +1,60 @@
+# FDEhub HarmonyOS 原生客户端
+
+FDEhub 原生 HarmonyOS NEXT 客户端采用 ArkTS、ArkUI 与 Stage 模型。主界面不是 WebView，不单独维护会员、课程或学习记录数据库。
+
+## 开发环境
+
+- DevEco Studio 6.0 或更新版本。
+- HarmonyOS SDK 6.0.0（API 20）或更新版本。
+- Hvigor / OHPM 使用工程匹配版本。
+- HarmonyOS 模拟器或真机用于媒体、令牌安全和生命周期验证。
+
+## 配置 API
+
+编辑 entry/src/main/ets/config/ApiConfig.ets，将 FDEHUB_API_BASE_URL 替换为实际部署的 FDEhub HTTPS API origin。仓库目前没有记录生产 API 域名，因此使用显式占位地址；未配置时应用会拒绝发起请求。
+
+## 在 DevEco Studio 中构建
+
+1. 使用 DevEco Studio 打开 apps/harmonyos。
+2. 等待 OHPM 依赖同步完成。
+3. 选择 entry 模块与 default 产品。
+4. 先运行 Debug 构建，再使用模拟器和真机验证。
+5. 发布前配置开发者证书、Profile 与正式签名，不要将个人签名文件提交到仓库。
+
+命令行构建示例（需在安装了匹配 HarmonyOS SDK 的环境中运行）：
+
+    hvigorw clean
+    hvigorw assembleHap --mode module -p module=entry@default -p product=default
+
+GitHub 托管 Runner 当前不预装 DevEco Studio / HarmonyOS SDK，因此仓库 CI 仅执行结构与 API 契约静态检查。静态检查通过不代表 HAP 已编译；真实 HAP 构建必须在配置了 HarmonyOS SDK 的开发机或专用 Runner 上执行。
+
+## 当前包含
+
+- ArkUI 原生首页、课程中心、社区动态、个人中心与课程学习页面。
+- 访客浏览公开课程、课程详情、预览课时和已发布社区动态。
+- 使用现有邮箱账号登录；访问令牌通过 Asset Store Kit 安全存储。
+- 通过共享 /api/v1 API 读取课程、社区、我的课程与学习进度。
+- 加入免费课程，不包含支付、订单或结账流程。
+- 服务端控制发布内容、报名状态和非预览课时访问。
+- 原生 Video 组件播放课程视频；按 15 秒间隔和页面离开时尝试保存进度，重新打开后恢复到服务器保存位置。
+- 图文课和外部课程通过统一 complete endpoint 标记完成。
+- 401 时刷新令牌一次，刷新失败后清除本地凭证。
+- 黑金深色视觉，与 iOS / Android 客户端保持同一品牌基调。
+
+## 共享 API
+
+- POST /api/v1/auth/login
+- POST /api/v1/auth/refresh
+- POST /api/v1/auth/logout
+- GET /api/v1/courses
+- GET /api/v1/courses/{courseId}
+- POST /api/v1/courses/{courseId}/enroll
+- GET /api/v1/me/courses
+- GET /api/v1/courses/{courseId}/lessons/{lessonId}/progress
+- PUT /api/v1/courses/{courseId}/lessons/{lessonId}/progress
+- POST /api/v1/courses/{courseId}/lessons/{lessonId}/complete
+- GET /api/v1/community/posts?page=1&pageSize=12
+
+## 上线前待完成
+
+邮箱注册、邮箱验证、密码重置、社区发帖/点赞/评论/举报、个人资料编辑、收藏、离线缓存、推送通知、无障碍和大屏适配、正式签名、AppGallery 提审，以及目标版本模拟器和真机回归仍需继续完成。

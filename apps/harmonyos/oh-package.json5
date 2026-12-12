@@ -1,0 +1,10 @@
+{
+  "name": "fdehub-harmonyos",
+  "version": "1.0.0",
+  "description": "FDEhub 原生 HarmonyOS 客户端",
+  "main": "",
+  "author": "FDEhub",
+  "license": "UNLICENSED",
+  "dependencies": {},
+  "devDependencies": { "@ohos/hvigor-ohos-plugin": "6.0.0" }
+}

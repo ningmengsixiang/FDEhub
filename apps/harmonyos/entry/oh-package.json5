@@ -1,0 +1,10 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "FDEhub HarmonyOS entry module",
+  "main": "",
+  "author": "FDEhub",
+  "license": "UNLICENSED",
+  "dependencies": {},
+  "devDependencies": { "@ohos/hvigor-ohos-plugin": "6.0.0" }
+}

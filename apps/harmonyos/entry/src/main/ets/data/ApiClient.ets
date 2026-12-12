@@ -1,0 +1,93 @@
+import { http } from '@kit.NetworkKit';
+import { FDEHUB_API_BASE_URL } from '../config/ApiConfig';
+import { AuthPayload, CommunityPost, Course, CourseDetail, LessonProgress, MyCourse } from '../model/Models';
+
+interface ApiEnvelope<T> { data: T; }
+interface ApiErrorEnvelope { error?: { code?: string; message?: string }; }
+
+export class ApiClientError extends Error {
+  statusCode: number;
+  constructor(statusCode: number, message: string) {
+    super(message);
+    this.statusCode = statusCode;
+  }
+}
+
+export class ApiClient {
+  private baseUrl: string = FDEHUB_API_BASE_URL.replace(/\/+$/, '');
+
+  private ensureBaseUrl(): void {
+    if (!this.baseUrl.startsWith('https://') || this.baseUrl.includes('replace-with-')) {
+      throw new Error('请先在 ApiConfig.ets 中配置 FDEhub 正式 HTTPS API 地址。');
+    }
+  }
+
+  async login(email: string, password: string): Promise<AuthPayload> {
+    return this.send<AuthPayload>('/api/v1/auth/login', http.RequestMethod.POST, { email: email, password: password });
+  }
+  async refresh(token: string): Promise<AuthPayload> {
+    return this.send<AuthPayload>('/api/v1/auth/refresh', http.RequestMethod.POST, {}, token);
+  }
+  async logout(token: string): Promise<void> {
+    await this.send<Object>('/api/v1/auth/logout', http.RequestMethod.POST, {}, token);
+  }
+  async courses(): Promise<Course[]> {
+    const result = await this.send<{ items: Course[] }>('/api/v1/courses', http.RequestMethod.GET);
+    return result.items;
+  }
+  async courseDetail(id: number, token: string): Promise<CourseDetail> {
+    return this.send<CourseDetail>('/api/v1/courses/' + id.toString(), http.RequestMethod.GET, undefined, token);
+  }
+  async enroll(id: number, token: string): Promise<Object> {
+    return this.send<Object>('/api/v1/courses/' + id.toString() + '/enroll', http.RequestMethod.POST, {}, token);
+  }
+  async myCourses(token: string): Promise<MyCourse[]> {
+    const result = await this.send<{ items: MyCourse[] }>('/api/v1/me/courses', http.RequestMethod.GET, undefined, token);
+    return result.items;
+  }
+  async lessonProgress(courseId: number, lessonId: number, token: string): Promise<LessonProgress> {
+    return this.send<LessonProgress>('/api/v1/courses/' + courseId.toString() + '/lessons/' +
+      lessonId.toString() + '/progress', http.RequestMethod.GET, undefined, token);
+  }
+  async saveVideoProgress(courseId: number, lessonId: number, seconds: number, token: string): Promise<LessonProgress> {
+    return this.send<LessonProgress>('/api/v1/courses/' + courseId.toString() + '/lessons/' +
+      lessonId.toString() + '/progress', http.RequestMethod.PUT, { positionSeconds: Math.max(0, seconds) }, token);
+  }
+  async completeLesson(courseId: number, lessonId: number, token: string): Promise<LessonProgress> {
+    return this.send<LessonProgress>('/api/v1/courses/' + courseId.toString() + '/lessons/' +
+      lessonId.toString() + '/complete', http.RequestMethod.POST, {}, token);
+  }
+  async communityPosts(): Promise<CommunityPost[]> {
+    const result = await this.send<{ items: CommunityPost[] }>(
+      '/api/v1/community/posts?page=1&pageSize=12', http.RequestMethod.GET);
+    return result.items;
+  }
+
+  private async send<T>(path: string, method: http.RequestMethod, body?: Object, token?: string): Promise<T> {
+    this.ensureBaseUrl();
+    const client = http.createHttp();
+    const headers: Record<string, string> = { 'Accept': 'application/json' };
+    if (body !== undefined) headers['Content-Type'] = 'application/json';
+    if (token !== undefined && token.length > 0) headers['Authorization'] = 'JWT ' + token;
+    const options: http.HttpRequestOptions = {
+      method: method, header: headers, connectTimeout: 10000, readTimeout: 20000
+    };
+    if (body !== undefined) options.extraData = JSON.stringify(body);
+    try {
+      const response = await client.request(this.baseUrl + path, options);
+      const raw = response.result.toString();
+      if (response.responseCode < 200 || response.responseCode >= 300) {
+        if (response.responseCode === 401) throw new ApiClientError(401, '登录状态已失效。');
+        let message = '请求失败（HTTP ' + response.responseCode.toString() + '）。';
+        try {
+          const payload = JSON.parse(raw) as ApiErrorEnvelope;
+          if (payload.error?.message !== undefined) message = payload.error.message;
+        } catch (_error) {}
+        throw new ApiClientError(response.responseCode, message);
+      }
+      return (JSON.parse(raw) as ApiEnvelope<T>).data;
+    } finally {
+      client.destroy();
+    }
+  }
+}
