@@ -107,7 +107,9 @@ final class AppModel: ObservableObject {
     }
 
     func courseDetail(courseID: Int) async throws -> CourseDetailPayload {
-        try await api.courseDetail(courseID: courseID, token: accessToken)
+        let result = try await api.courseDetail(courseID: courseID, token: accessToken)
+        if let token = accessToken { try? await api.recordMemberRecentView(targetType: "courses", targetID: String(courseID), token: token) }
+        return result
     }
 
     func enroll(courseID: Int) async throws -> CourseDetailPayload {
@@ -232,7 +234,9 @@ final class AppModel: ObservableObject {
     }
 
     func communityPostDetail(postID: Int) async throws -> CommunityPostDetail {
-        try await api.communityPostDetail(postID: postID, token: accessToken)
+        let result = try await api.communityPostDetail(postID: postID, token: accessToken)
+        if let token = accessToken { try? await api.recordMemberRecentView(targetType: "community-posts", targetID: String(postID), token: token) }
+        return result
     }
 
     func communityLikeState(postID: Int) async throws -> CommunityLikeState {
