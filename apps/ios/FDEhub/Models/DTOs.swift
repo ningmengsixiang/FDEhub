@@ -91,7 +91,7 @@ indirect enum JSONValue: Decodable {
 
     init(from decoder: Decoder) throws {
         let single = try decoder.singleValueContainer()
-        if single.decodeNil() {
+        if (try? single.decodeNil()) == true {
             self = .null
         } else if let value = try? single.decode(Bool.self) {
             self = .bool(value)
