@@ -10,6 +10,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var myCourses: [MyCourse] = []
     @Published private(set) var isLoading = false
     @Published var errorMessage: String?
+    @Published var infoMessage: String?
     @Published var isShowingLogin = false
 
     private let api = APIClient()
@@ -36,6 +37,58 @@ final class AppModel: ObservableObject {
             displayName = result.user.displayName ?? "FDEhub 会员"
             isShowingLogin = false
             await loadInitialData()
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func register(email: String, password: String, displayName: String) async {
+        isLoading = true
+        errorMessage = nil
+        infoMessage = nil
+        defer { isLoading = false }
+        do {
+            let result = try await api.register(email: email, password: password, displayName: displayName)
+            infoMessage = result.message ?? "如果邮箱符合注册条件，系统会发送验证邮件。"
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func requestPasswordReset(email: String) async {
+        isLoading = true
+        errorMessage = nil
+        infoMessage = nil
+        defer { isLoading = false }
+        do {
+            let result = try await api.requestPasswordReset(email: email)
+            infoMessage = result.message ?? "如果邮箱符合条件，系统会发送密码重置邮件。"
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func verifyEmail(token: String) async {
+        isLoading = true
+        errorMessage = nil
+        infoMessage = nil
+        defer { isLoading = false }
+        do {
+            _ = try await api.verifyEmail(token: token)
+            infoMessage = "邮箱验证成功，可以使用邮箱和密码登录。"
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    func resetPassword(token: String, password: String) async {
+        isLoading = true
+        errorMessage = nil
+        infoMessage = nil
+        defer { isLoading = false }
+        do {
+            let result = try await api.resetPassword(token: token, password: password)
+            infoMessage = result.message ?? "密码已重置，请使用新密码重新登录。"
         } catch {
             errorMessage = error.localizedDescription
         }
