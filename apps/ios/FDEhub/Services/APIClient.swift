@@ -65,6 +65,43 @@ final class APIClient {
         try await send(path: "/api/v1/courses/\(courseID)/enroll", method: "POST", body: EmptyRequest(), token: token)
     }
 
+    func myCourses(token: String) async throws -> [MyCourse] {
+        let payload: MyCoursesPayload = try await send(
+            path: "/api/v1/me/courses",
+            method: "GET",
+            body: Optional<String>.none,
+            token: token
+        )
+        return payload.items
+    }
+
+    func lessonProgress(courseID: Int, lessonID: Int, token: String) async throws -> LessonProgress {
+        try await send(
+            path: "/api/v1/courses/\(courseID)/lessons/\(lessonID)/progress",
+            method: "GET",
+            body: Optional<String>.none,
+            token: token
+        )
+    }
+
+    func saveVideoProgress(courseID: Int, lessonID: Int, positionSeconds: Double, token: String) async throws -> LessonProgress {
+        try await send(
+            path: "/api/v1/courses/\(courseID)/lessons/\(lessonID)/progress",
+            method: "PUT",
+            body: ProgressRequest(positionSeconds: positionSeconds),
+            token: token
+        )
+    }
+
+    func completeLesson(courseID: Int, lessonID: Int, token: String) async throws -> LessonProgress {
+        try await send(
+            path: "/api/v1/courses/\(courseID)/lessons/\(lessonID)/complete",
+            method: "POST",
+            body: EmptyRequest(),
+            token: token
+        )
+    }
+
     func communityPosts(token: String?) async throws -> [CommunityPost] {
         let payload: CommunityFeedPayload = try await send(path: "/api/v1/community/posts?page=1&pageSize=12", method: "GET", body: Optional<String>.none, token: token)
         return payload.items
@@ -128,6 +165,10 @@ private extension URL {
 private struct LoginRequest: Encodable {
     let email: String
     let password: String
+}
+
+private struct ProgressRequest: Encodable {
+    let positionSeconds: Double
 }
 
 private struct EmptyRequest: Encodable {}
