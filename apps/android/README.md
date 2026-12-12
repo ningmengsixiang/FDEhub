@@ -1,28 +1,37 @@
-# FDEhub Android
+# FDEhub Android 原生客户端
 
-Native Android client scaffold using Kotlin and Jetpack Compose. It shares the /api/v1 service with Web and iOS.
+**技术栈：** Kotlin + Jetpack Compose + Android Keystore；共享 FDEhub `/api/v1` 服务与会员身份。
 
-## Build
+## 构建
 
-Requirements: JDK 17, Android Gradle Plugin 9.5.0, Compose compiler plugin 2.4.10 (AGP built-in Kotlin), Gradle 9.8.2, and Android SDK Platform 37.2.
+要求 JDK 17、Android Gradle Plugin 9.5.0、Gradle 9.8.2、Android SDK Platform 37.2。
 
-    gradle :app:assembleDebug
+```bash
+gradle :app:assembleDebug
+```
 
-The Android Emulator uses http://10.0.2.2:3000 in Debug. For another environment:
+Android Emulator Debug 默认访问 `http://10.0.2.2:3000`。其他环境通过 `-PfdehubApiBaseUrl=https://your-api-origin.example` 注入；Release 必须使用 HTTPS。
 
-    gradle -PfdehubApiBaseUrl=https://your-api-origin.example :app:assembleDebug
+## 安全
 
-Release builds require the HTTPS API origin to be set explicitly:
+- 访问令牌使用 Android Keystore 保护的 AES/GCM 加密存储。
+- 请求使用 `Authorization: JWT`，不依赖 Web Cookie。
+- 明文 HTTP 仅在 Debug manifest 中开放；Release 强制 HTTPS。
+- 不嵌入 Payload、数据库、SMTP、Redis 或对象存储凭证。
 
-    gradle -PfdehubApiBaseUrl=https://your-production-api-origin :app:assembleRelease
+## 当前功能
 
-## Security
+- 游客浏览首页、公开课程、课程详情、预览课时及公开社区推荐流。
+- 邮箱注册、邮箱验证令牌提交、登录、忘记密码、重置密码；注册要求二次密码确认及主动同意条款。
+- 免费课程报名、我的课程、章节/课时目录；视频使用系统 VideoView，支持服务端进度恢复、15 秒自动保存和退出补存；图文/外部课时可标记完成。
+- 社区推荐/关注动态流、动态详情、点赞/取消点赞、评论提交、本人待审核评论撤回、举报帖子。
+- 原生投稿支持实践分享、技术讨论、案例复盘、资源分享四种类型，提交后进入服务端审核队列。
+- 所有会员、课程、社区状态均来自共享服务端，不建立本地第二套业务数据。
 
-- Member access tokens are encrypted with an AES/GCM key held by Android Keystore.
-- Requests use Authorization: JWT access token and do not rely on Web cookies.
-- Cleartext traffic is enabled only in the Debug manifest; release requests require HTTPS.
-- No Payload, database, SMTP, Redis, or object-storage credentials are embedded in the app.
+## 仍需完成
 
-## Current scope
-
-The app opens in guest mode so visitors can browse the public course catalogue, course details, chapter/lesson lists, preview lessons, and public community feed without signing in. Joining a free course prompts for member login. Enrolled members can open My Courses, play HTTPS video lessons with the system VideoView, resume from the last saved position, automatically save playback progress, and mark article/external lessons complete. Learning records are read from the shared server API, so they are common to Web and iOS. Registration/email verification/password reset, profile editing, post interactions, bookmarks, offline support, accessibility QA, and store release setup remain subsequent implementation items.
+- 社区图片/附件上传、富文本编辑、投稿草稿修改与重新提交。
+- 个人资料、关注成员、收藏、最近浏览管理页面。
+- 评论举报、作者关注状态在详情页的完整交互。
+- VoiceOver/TalkBack 等无障碍、离线与推送策略、真实设备回归、生产 API 联调、签名及商店发布。
+- 当前 GitHub CI 的 APK assemble 不是设备安装/真机验收。
