@@ -47,7 +47,7 @@
 
 ## 4. 工程运行
 
-Android 固定使用稳定版本 AGP 9.5.0、Kotlin 2.4.10、Gradle 9.8.2 与 Android SDK 36；CI 不依赖预览版 SDK/插件。
+Android 固定使用稳定版本 AGP 9.5.0、Gradle 9.8.2 与 Android SDK 36；使用 AGP 9 内置 Kotlin 支持（由 Compose compiler plugin 2.4.10 对齐 KGP），不再应用 org.jetbrains.kotlin.android；CI 不依赖预览版 SDK/插件。
 
 ### iOS
 
