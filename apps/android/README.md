@@ -25,4 +25,4 @@ Release builds require the HTTPS API origin to be set explicitly:
 
 ## Current scope
 
-The scaffold includes email/password sign-in, encrypted token storage, a shared API client, and Home, Community, Courses, and My navigation areas. Profile editing, lesson playback/progress, author follow, comments, reporting, bookmarks, offline support, and store release setup remain subsequent implementation items.
+The app opens in guest mode so visitors can browse the public course catalogue, course details, chapter/lesson lists, preview lessons, and public community feed without signing in. Joining a free course prompts for member login. Article preview text and HTTPS external lesson links are supported; native video playback, course progress, profile editing, post interactions, bookmarks, offline support, and store release setup remain subsequent implementation items.
