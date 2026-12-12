@@ -27,6 +27,15 @@ describe('validateLexicalDocument', () => {
     expect(validateLexicalDocument({ root: { type: 'root', children: [link] } }).valid).toBe(false)
   })
 
+  it('extracts code-highlight text and rejects excessive quote nesting', () => {
+    const code = { type: 'code-highlight', version: 1, text: 'const x = 1' }
+    const result = validateLexicalDocument({ root: { type: 'root', children: [{ type: 'code', children: [code] }] } })
+    expect(result.valid).toBe(true)
+    expect(result.plainText).toBe('const x = 1')
+    const nestedQuote = { type: 'quote', children: [{ type: 'quote', children: [{ type: 'quote', children: [paragraph('deep')] }] }] }
+    expect(validateLexicalDocument({ root: { type: 'root', children: [nestedQuote] } }).valid).toBe(false)
+  })
+
   it('rejects unsupported heading levels and excessive nesting', () => {
     expect(validateLexicalDocument({ root: { type: 'root', children: [{ type: 'heading', tag: 'h1', children: [] }] } }).valid).toBe(false)
     let nested: Record<string, unknown> = paragraph('deep')
