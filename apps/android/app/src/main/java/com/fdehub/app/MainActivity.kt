@@ -16,6 +16,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.fdehub.app.data.ApiClient
+import com.fdehub.app.data.ApiException
 import com.fdehub.app.data.CommunityPostItem
 import com.fdehub.app.data.CourseItem
 import com.fdehub.app.data.SecureTokenStore
@@ -56,14 +57,34 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
                 posts = api.communityPosts(token)
                 error = null
             } catch (exception: Exception) {
-                error = exception.message ?: "暂时无法加载内容。"
+                val currentToken = token
+                if ((exception as? ApiException)?.status == 401 && currentToken != null) {
+                    try {
+                        val refreshed = api.refresh(currentToken)
+                        tokenStore.write(refreshed.first)
+                        token = refreshed.first
+                        displayName = refreshed.second
+                        courses = api.courses(refreshed.first)
+                        posts = api.communityPosts(refreshed.first)
+                        error = null
+                    } catch (_: Exception) {
+                        tokenStore.clear()
+                        token = null
+                        courses = emptyList()
+                        posts = emptyList()
+                        displayName = "FDEhub 会员"
+                        error = "登录状态已过期，请重新登录。"
+                    }
+                } else {
+                    error = exception.message ?: "暂时无法加载内容。"
+                }
             } finally {
                 loading = false
             }
         }
     }
 
-    LaunchedEffect(token) {
+    LaunchedEffect(Unit) {
         if (token != null) loadContent()
     }
 
@@ -107,6 +128,7 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
                                 token = result.first
                                 displayName = result.second
                                 password = ""
+                                loadContent()
                             } catch (exception: Exception) {
                                 error = exception.message ?: "登录失败。"
                             } finally {
