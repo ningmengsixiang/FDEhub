@@ -5,6 +5,7 @@ plugins {
 }
 
 val configuredApiBaseUrl = providers.gradleProperty("fdehubApiBaseUrl").orNull
+val selectedApiBaseUrl = configuredApiBaseUrl ?: "http://10.0.2.2:3000"
 
 android {
     namespace = "com.fdehub.app"
@@ -16,18 +17,11 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0.0"
-        buildConfigField(
-            "String",
-            "API_BASE_URL",
-            "\"\${configuredApiBaseUrl ?: "http://10.0.2.2:3000"}\""
-        )
-        manifestPlaceholders["allowCleartext"] = "false"
+        buildConfigField("String", "API_BASE_URL", "\"" + selectedApiBaseUrl + "\"")
     }
 
     buildTypes {
-        debug {
-            manifestPlaceholders["allowCleartext"] = "true"
-        }
+        debug { }
         release {
             isMinifyEnabled = true
             proguardFiles(
@@ -67,11 +61,10 @@ dependencies {
 
 tasks.configureEach {
     if (name.contains("Release", ignoreCase = true) &&
-        name.contains("assemble", ignoreCase = true) &&
         configuredApiBaseUrl.isNullOrBlank()
     ) {
         doFirst {
-            throw GradleException("Set -PfdehubApiBaseUrl=https://your-production-api-origin before building a Release APK.")
+            throw GradleException("Set -PfdehubApiBaseUrl=https://your-production-api-origin before creating a Release build.")
         }
     }
 }
