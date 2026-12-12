@@ -414,6 +414,7 @@ struct Index {
   }
 
   private async loadCommunityFeed(feed: 'recommended' | 'following'): Promise<void> {
+    this.communityFeedType = feed;
     if (feed === 'following' && this.token.length === 0) {
       this.loginVisible = true;
       this.errorMessage = '登录后可以查看关注成员的动态。';
@@ -443,15 +444,19 @@ struct Index {
     }
     this.loading = true;
     try {
-      this.selectedAuthorFollowState = await this.withSession((token: string) =>
-        followState.following
-          ? this.api.unfollowCommunityMember(followState.member.id, token)
-          : this.api.followCommunityMember(followState.member.id, token)
-      );
-      if (this.communityFeedType === 'following' && !this.selectedAuthorFollowState.following) {
+      const memberId = followState.member.id;
+      await this.withSession(async (token: string) => {
+        if (followState.following) {
+          await this.api.unfollowCommunityMember(memberId, token);
+        } else {
+          await this.api.followCommunityMember(memberId, token);
+        }
+        this.selectedAuthorFollowState = await this.api.communityMemberFollowState(memberId, token);
+      });
+      if (this.communityFeedType === 'following' && !this.selectedAuthorFollowState?.following) {
         await this.loadCommunityFeed('following');
       }
-      this.infoMessage = this.selectedAuthorFollowState.following ? '已关注这位工程师。' : '已取消关注。';
+      this.infoMessage = this.selectedAuthorFollowState?.following ? '已关注这位工程师。' : '已取消关注。';
     } catch (error) {
       this.errorMessage = this.messageOf(error, '关注操作失败，请稍后重试。');
     } finally {
