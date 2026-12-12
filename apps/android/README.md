@@ -4,7 +4,7 @@ Native Android client scaffold using Kotlin and Jetpack Compose. It shares the /
 
 ## Build
 
-Requirements: JDK 17 and Android SDK Platform 37.
+Requirements: JDK 17 and Android SDK Platform 36.
 
     gradle :app:assembleDebug
 
