@@ -156,6 +156,7 @@ struct Index {
       this.password = '';
       this.loginVisible = false;
       await this.loadContent();
+      if (this.tab === 3) await this.loadPersonalCenter();
     } catch (error) {
       this.errorMessage = this.messageOf(error, '登录失败，请检查邮箱和密码。');
     } finally { this.loading = false; }
@@ -249,6 +250,10 @@ struct Index {
   }
 
   private async toggleBookmark(targetType: MemberContentType, targetId: number, current: boolean): Promise<void> {
+    if (!Number.isSafeInteger(targetId) || targetId <= 0) {
+      this.errorMessage = '收藏目标无效，请刷新内容后重试。';
+      return;
+    }
     if (this.token.length === 0) {
       this.loginVisible = true;
       this.errorMessage = '登录后可以收藏内容。';
