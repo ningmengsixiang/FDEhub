@@ -469,10 +469,12 @@ struct Index {
               if (this.selectedLesson.videoAsset?.url !== undefined) {
                 Video({ src: this.selectedLesson.videoAsset.url, controller: this.videoController })
                   .width('100%').height(230).controls(true).autoPlay(false)
-                  .onStart(() => {
+                  .onPrepared(() => {
+                    // Huawei's Video guidance requires seeking after preparation completes.
                     if (this.savedPosition > 0) this.videoController.setCurrentTime(this.savedPosition);
                   })
-                  .onUpdate((event) => this.onVideoUpdate(event.time));
+                  .onUpdate((event) => this.onVideoUpdate(event.time))
+                  .onFinish(() => this.finishLesson());
                 Text('播放进度每 15 秒自动保存，退出时也会尝试同步。').fontSize(11).fontColor(MUTED);
               } else {
                 this.EmptyState('视频暂不可播放', '该课程尚未配置可用的视频资源。');
