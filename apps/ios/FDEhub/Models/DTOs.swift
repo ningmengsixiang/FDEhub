@@ -368,3 +368,74 @@ struct MemberContentTargetRequest: Encodable {
     let targetType: String
     let targetId: String
 }
+
+struct MemberCommunitySubmission: Decodable, Identifiable {
+    let id: Int
+    let postType: String
+    let title: String
+    let topic: String
+    let summary: String
+    let status: String
+    let moderationNote: String?
+    let createdAt: String
+}
+
+struct EditableCommunityPost: Decodable {
+    let id: Int
+    let postType: String
+    let title: String
+    let topic: String
+    let summary: String
+    let bodyText: String
+    let status: String
+    let moderationNote: String?
+}
+
+struct CommunityPostSubmissionResult: Decodable {
+    let id: Int
+    let slug: String?
+    let status: String
+    let message: String?
+}
+
+struct CommunityPostSubmissionInput: Encodable {
+    let postType: String
+    let title: String
+    let topic: String
+    let summary: String
+    let body: CommunityPostBody
+}
+
+struct CommunityPostBody: Encodable {
+    let root: CommunityPostRoot
+    init(text: String) {
+        root = CommunityPostRoot(text: text)
+    }
+}
+struct CommunityPostRoot: Encodable {
+    let type = "root"
+    let children: [CommunityPostParagraph]
+    let direction = "ltr"
+    let format = ""
+    let indent = 0
+    let version = 1
+    init(text: String) { children = [CommunityPostParagraph(text: text)] }
+}
+struct CommunityPostParagraph: Encodable {
+    let type = "paragraph"
+    let children: [CommunityPostTextNode]
+    let direction = "ltr"
+    let format = ""
+    let indent = 0
+    let version = 1
+    init(text: String) { children = [CommunityPostTextNode(text: text)] }
+}
+struct CommunityPostTextNode: Encodable {
+    let type = "text"
+    let text: String
+    let detail = 0
+    let format = 0
+    let mode = "normal"
+    let style = ""
+    let version = 1
+}
