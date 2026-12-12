@@ -314,6 +314,7 @@ struct Index {
       this.communityLiked = false;
       this.communityLikeCount = 0;
       this.communityComments = [];
+      this.selectedPostBookmarked = false;
       return;
     }
 
@@ -324,6 +325,18 @@ struct Index {
     this.communityLiked = results[0].liked;
     this.communityLikeCount = results[0].likeCount;
     this.communityComments = results[1].items;
+    if (this.token.length > 0) {
+      try {
+        const bookmarks = await this.withSession((accessToken: string) =>
+          this.api.memberBookmarks(accessToken, 'community-posts', postId)
+        );
+        this.selectedPostBookmarked = bookmarks.bookmarked;
+      } catch (_error) {
+        this.selectedPostBookmarked = false;
+      }
+    } else {
+      this.selectedPostBookmarked = false;
+    }
   }
 
   private async openPost(post: CommunityPost): Promise<void> {
@@ -336,6 +349,11 @@ struct Index {
     this.errorMessage = '';
     try {
       await this.reloadCommunityPost(post.id);
+      if (post.status === 'published' && this.token.length > 0) {
+        try {
+          await this.withSession((token: string) => this.api.recordRecentView('community-posts', post.id, token));
+        } catch (_error) {}
+      }
     } catch (error) {
       this.errorMessage = this.messageOf(error, '暂时无法加载社区动态。');
     } finally {
@@ -491,7 +509,22 @@ struct Index {
           this.detail = await this.withSession((token: string) => this.api.courseDetail(course.id, token));
         } catch (retryError) { this.errorMessage = this.messageOf(retryError, '加载课程详情失败。'); }
       } else { this.errorMessage = this.messageOf(error, '加载课程详情失败。'); }
-    } finally { this.loading = false; }
+    } finally {
+      this.loading = false;
+      if (this.token.length > 0) {
+        try {
+          const saved = await this.withSession((token: string) =>
+            this.api.memberBookmarks(token, 'courses', course.id)
+          );
+          this.selectedCourseBookmarked = saved.bookmarked;
+          await this.withSession((token: string) => this.api.recordRecentView('courses', course.id, token));
+        } catch (_error) {
+          this.selectedCourseBookmarked = false;
+        }
+      } else {
+        this.selectedCourseBookmarked = false;
+      }
+    }
   }
 
   private async joinCourse(): Promise<void> {
@@ -1007,7 +1040,12 @@ struct Index {
       Text(symbol).fontSize(19).fontColor(this.tab === index ? GOLD : MUTED);
       Text(label).fontSize(11).fontColor(this.tab === index ? GOLD : MUTED);
     }.layoutWeight(1).height('100%').justifyContent(FlexAlign.Center)
-      .onClick(() => { this.tab = index; this.errorMessage = ''; this.infoMessage = ''; });
+      .onClick(() => {
+        this.tab = index;
+        this.errorMessage = '';
+        this.infoMessage = '';
+        if (index === 3 && this.token.length > 0) this.loadPersonalCenter();
+      });
   }
 
   build() {
