@@ -30,7 +30,10 @@
 | 社区推荐流 | API 接入 | API 接入 |
 | 退出登录 | API 接入并清理本地凭据 | API 接入并清理本地凭据 |
 | Token 单次刷新与 401 恢复 | 已接入一次刷新；失败清理会话 | 已接入一次刷新；失败清理会话 |
-| 注册、验证、找回密码界面 | 待实现 | 待实现 |
+| 邮箱注册（密码确认、条款同意） | 已接入共享 API | 已接入共享 API |
+| 邮箱验证令牌提交 | 已接入共享 API | 已接入共享 API |
+| 忘记密码邮件申请 | 已接入共享 API | 已接入共享 API |
+| 重置密码令牌提交与二次确认 | 已接入共享 API | 已接入共享 API |
 | 我的课程列表与课程完成度 | 已接入 /api/v1/me/courses | 已接入 /api/v1/me/courses |
 | 视频进度读取、断点续播和自动保存 | 已接入（15 秒自动保存） | 已接入（15 秒自动保存） |
 | 图文/外部课时完成状态 | 已接入 | 已接入 |
@@ -41,7 +44,11 @@
 
 ## 3. API 与认证约束
 
+- 注册：POST /api/v1/members/register，字段 email、password、displayName、acceptedTerms=true；客户端要求密码 12–128 位、显示名称 2–80 字、二次确认一致并主动同意条款。注册仅返回受理状态，不视为已激活。
+- 邮箱验证：POST /api/v1/auth/verify-email，提交邮件令牌；成功后使用邮箱密码登录。
 - 登录：POST /api/v1/auth/login，请求字段为 email、password；响应 data 内包含 accessToken、tokenType、expiresAt、user。
+- 找回密码：POST /api/v1/auth/forgot-password，客户端只显示服务端统一模糊响应，不推断邮箱是否存在。
+- 重置密码：POST /api/v1/auth/reset-password，提交重置令牌与新密码；完成后返回登录流程，按服务端策略重新登录。
 - 会员 API 使用 Authorization: JWT <accessToken>；原生请求不依赖 Web HttpOnly Cookie。
 - 401 处理最多尝试一次刷新；刷新失败后清除 Keychain/Keystore 凭据并回到登录页。
 - 视频进度使用 PUT /api/v1/courses/{courseId}/lessons/{lessonId}/progress；课时完成使用 POST /api/v1/courses/{courseId}/lessons/{lessonId}/complete；我的课程使用 GET /api/v1/me/courses。
@@ -72,4 +79,4 @@ Android Emulator Debug 默认访问 http://10.0.2.2:3000。发布构建必须显
 
 ## 5. 不代表已经交付
 
-本次已具备访客课程发现、免费报名、我的课程、原生课时播放/完成与学习进度同步的首批业务闭环，但不代表完整 V1.0 应用已交付。商店上架前仍需实现注册/邮箱验证/找回密码、社区互动、会员资料、隐私与数据删除、无障碍、离线与推送策略、真实设备回归、生产环境联调、签名、商店资料及发布流水线。
+本次已具备访客课程发现、免费报名、我的课程、原生课时播放/完成、学习进度同步，以及邮箱注册/验证/找回密码基础流程。但不代表完整 V1.0 应用已交付。商店上架前仍需实现并验证社区互动、会员资料、隐私与数据删除、无障碍、离线与推送策略、真实设备回归、生产环境联调、签名、商店资料及发布流水线。
