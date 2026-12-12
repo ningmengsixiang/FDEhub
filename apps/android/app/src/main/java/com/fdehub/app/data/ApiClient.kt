@@ -52,6 +52,27 @@ data class CourseDetailItem(
     val lessons: List<CourseLessonItem>
 )
 
+data class MyCourseItem(
+    val enrollmentId: String,
+    val status: String,
+    val enrolledAt: String?,
+    val completedAt: String?,
+    val lastViewedAt: String?,
+    val course: CourseItem,
+    val totalLessons: Int,
+    val completedLessons: Int,
+    val progressPercent: Int
+)
+
+data class LessonProgressItem(
+    val positionSeconds: Double,
+    val durationSeconds: Double,
+    val progressPercent: Double,
+    val completedAt: String?,
+    val lastViewedAt: String?,
+    val courseCompleted: Boolean?
+)
+
 class ApiException(val status: Int, message: String) : Exception(message)
 
 class ApiClient {
@@ -137,6 +158,65 @@ class ApiClient {
     suspend fun enroll(courseId: String, token: String): JSONObject =
         post("/api/v1/courses/$courseId/enroll", JSONObject(), token)
 
+    suspend fun myCourses(token: String): List<MyCourseItem> = withContext(Dispatchers.IO) {
+        val items = get("/api/v1/me/courses", token).optJSONArray("items")
+            ?: return@withContext emptyList()
+        (0 until items.length()).map { index ->
+            val item = items.getJSONObject(index)
+            val courseJson = item.optJSONObject("course") ?: JSONObject()
+            val course = CourseItem(
+                id = courseJson.optString("id"),
+                title = courseJson.optString("title"),
+                summary = courseJson.optString("summary").takeOptional(),
+                instructorName = courseJson.optString("instructorName").takeOptional(),
+                level = courseJson.optString("level").takeOptional(),
+                durationMinutes = courseJson.optInt("durationMinutes").takeIf { it > 0 }
+            )
+            MyCourseItem(
+                enrollmentId = item.optString("enrollmentId"),
+                status = item.optString("status"),
+                enrolledAt = item.optString("enrolledAt").takeOptional(),
+                completedAt = item.optString("completedAt").takeOptional(),
+                lastViewedAt = item.optString("lastViewedAt").takeOptional(),
+                course = course,
+                totalLessons = item.optInt("totalLessons"),
+                completedLessons = item.optInt("completedLessons"),
+                progressPercent = item.optInt("progressPercent")
+            )
+        }
+    }
+
+    suspend fun lessonProgress(courseId: String, lessonId: String, token: String): LessonProgressItem =
+        parseProgress(get("/api/v1/courses/$courseId/lessons/$lessonId/progress", token))
+
+    suspend fun saveVideoProgress(
+        courseId: String,
+        lessonId: String,
+        positionSeconds: Double,
+        token: String
+    ): LessonProgressItem = parseProgress(
+        put(
+            "/api/v1/courses/$courseId/lessons/$lessonId/progress",
+            JSONObject().put("positionSeconds", positionSeconds.coerceAtLeast(0.0)),
+            token
+        )
+    )
+
+    suspend fun completeLesson(courseId: String, lessonId: String, token: String): LessonProgressItem =
+        parseProgress(post("/api/v1/courses/$courseId/lessons/$lessonId/complete", JSONObject(), token))
+
+    private fun parseProgress(payload: JSONObject) = LessonProgressItem(
+        positionSeconds = payload.optDouble("positionSeconds", 0.0),
+        durationSeconds = payload.optDouble("durationSeconds", 0.0),
+        progressPercent = payload.optDouble("progressPercent", 0.0),
+        completedAt = payload.optString("completedAt").takeOptional(),
+        lastViewedAt = payload.optString("lastViewedAt").takeOptional(),
+        courseCompleted = if (payload.has("courseCompleted")) payload.optBoolean("courseCompleted") else null
+    )
+
+    private fun String.takeOptional(): String? =
+        takeIf { it.isNotBlank() && it != "null" }
+
     suspend fun communityPosts(token: String?): List<CommunityPostItem> = withContext(Dispatchers.IO) {
         val items = get("/api/v1/community/posts?page=1&pageSize=12", token).optJSONArray("items")
             ?: return@withContext emptyList()
@@ -185,6 +265,9 @@ class ApiClient {
 
     private suspend fun post(path: String, body: JSONObject, token: String?): JSONObject =
         request(path, "POST", body, token)
+
+    private suspend fun put(path: String, body: JSONObject, token: String?): JSONObject =
+        request(path, "PUT", body, token)
 
     private suspend fun request(
         path: String,
