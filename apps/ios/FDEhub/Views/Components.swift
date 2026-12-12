@@ -83,7 +83,7 @@ struct EmptyContentView: View {
     }
 }
 
-private func sectionTitle(_ title: String, subtitle: String) -> some View {
+func sectionTitle(_ title: String, subtitle: String) -> some View {
     VStack(alignment: .leading, spacing: 4) {
         Text(title).font(.title3.bold()).foregroundStyle(.white)
         Text(subtitle).font(.caption).foregroundStyle(FDEhubTheme.muted)
