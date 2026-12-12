@@ -69,11 +69,11 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
     }
     fun toggleLike() {
         val post = selected ?: return
-        if (token == null) { onSignIn(); return }
+        val activeToken = token ?: run { onSignIn(); return }
         scope.launch {
             busy = true
             try {
-                val result = api.setCommunityLike(post.id, !liked, token)
+                val result = api.setCommunityLike(post.id, !liked, activeToken)
                 liked = result.optBoolean("liked", !liked); likes = result.optInt("likeCount", likes)
             } catch (e: Exception) { error = e.message ?: "点赞失败。" }
             finally { busy = false }
@@ -81,12 +81,12 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
     }
     fun sendComment() {
         val post = selected ?: return
-        if (token == null) { onSignIn(); return }
+        val activeToken = token ?: run { onSignIn(); return }
         if (draft.trim().length !in 2..2000) { error = "评论需要 2–2000 个字符。"; return }
         scope.launch {
             busy = true
             try {
-                api.addCommunityComment(post.id, draft.trim(), token); draft = ""
+                api.addCommunityComment(post.id, draft.trim(), activeToken); draft = ""
                 notice = "评论已提交，审核通过后公开。"
                 val list = api.communityComments(post.id, token).optJSONArray("items") ?: JSONArray()
                 comments = (0 until list.length()).mapNotNull { list.optJSONObject(it) }
@@ -95,7 +95,7 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
         }
     }
     fun sendPost() {
-        if (token == null) { onSignIn(); return }
+        val activeToken = token ?: run { onSignIn(); return }
         val t = title.trim(); val tp = topic.trim(); val s = summary.trim(); val b = body.trim()
         if (t.length !in 8..120 || tp.length !in 2..80 || s.length !in 20..500 || b.length !in 20..12000) {
             error = "请检查标题、话题、摘要和正文长度要求。"; return
@@ -109,10 +109,10 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
         scope.launch {
             busy = true
             try {
-                val result = api.createCommunityPost(type, t, tp, s, lexical, token)
+                val result = api.createCommunityPost(type, t, tp, s, lexical, activeToken)
                 composer = false; notice = "投稿已提交，状态：${result.optString("status", "pending")}。审核通过后公开。"
                 title = ""; topic = ""; summary = ""; body = ""
-                rows = api.communityPosts(token, feed); onRefresh()
+                rows = api.communityPosts(activeToken, feed); onRefresh()
             } catch (e: Exception) { error = e.message ?: "投稿提交失败。" }
             finally { busy = false }
         }
