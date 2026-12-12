@@ -299,3 +299,61 @@ struct ReportRequest: Encodable {
     let reason: String
     let description: String?
 }
+
+
+struct MemberProfile: Decodable {
+    let id: Int
+    let email: String
+    let displayName: String
+    let jobTitle: String?
+    let bio: String?
+    let focusAreas: [String]?
+    let createdAt: String?
+}
+
+struct MemberProfileMutation: Decodable {
+    let id: Int
+    let displayName: String
+    let jobTitle: String?
+    let bio: String?
+    let focusAreas: [String]?
+}
+
+struct MemberProfileUpdateRequest: Encodable {
+    let displayName: String
+    let jobTitle: String
+    let bio: String
+    let focusAreas: [String]
+}
+
+struct MemberContentItem: Decodable, Identifiable {
+    let id: Int
+    let targetType: String
+    let targetId: String
+    let title: String
+    let summary: String?
+    let slug: String?
+    let href: String?
+    let savedAt: String?
+    let viewedAt: String?
+}
+
+struct MemberContentListPayload: Decodable {
+    let items: [MemberContentItem]
+    let total: Int?
+    let bookmarked: Bool?
+}
+
+struct MemberFollow: Decodable, Identifiable {
+    let id: Int
+    let displayName: String
+    let jobTitle: String?
+    let bio: String?
+    let followedAt: String?
+}
+
+struct MemberFollowListPayload: Decodable {
+    let type: String?
+    let items: [MemberFollow]
+    let total: Int?
+}
