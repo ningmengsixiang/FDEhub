@@ -71,10 +71,13 @@ GitHub 托管 Runner 当前不预装 DevEco Studio / HarmonyOS SDK，因此仓�
 - GET /api/v1/me/bookmarks；POST /api/v1/me/bookmarks；DELETE /api/v1/me/bookmarks
 - GET /api/v1/me/recent-views；POST /api/v1/me/recent-views；DELETE /api/v1/me/recent-views
 - GET /api/v1/me/community-posts
+- POST /api/v1/me/community-posts（保存本人草稿）
+- GET /api/v1/me/community-posts/{postId}（读取本人可编辑草稿）
+- PATCH /api/v1/me/community-posts/{postId}（重新提交审核）
 - GET /api/v1/community/posts?feed=following
 - GET /api/v1/community/members/{memberId}/follow；POST /api/v1/community/members/{memberId}/follow；DELETE /api/v1/community/members/{memberId}/follow
 - GET /api/v1/me/follows?type=following
 
 ## 上线前待完成
 
-社区图片/附件上传、富文本编辑、投稿修改/重新提交、邮件验证/重置链接自动深链、验证邮件重新发送、正式用户协议和隐私政策正文/链接及同意记录审计、离线缓存、推送通知、无障碍和大屏适配、正式签名、AppGallery 提审，以及目标版本模拟器和真机回归仍需继续完成。密码重置后客户端要求用户重新登录。
+社区图片/附件上传、原生富文本工具栏、邮件验证/重置链接自动深链、验证邮件重新发送、正式用户协议和隐私政策正文/链接及同意记录审计、离线缓存、推送通知、无障碍和大屏适配、正式签名、AppGallery 提审，以及目标版本模拟器和真机回归仍需继续完成。密码重置后客户端要求用户重新登录。
