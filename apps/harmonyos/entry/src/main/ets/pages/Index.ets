@@ -552,7 +552,7 @@ struct Index {
     };
     this.loading = true;
     try {
-      const result = await this.withSession((token: string) => this.api.createCommunityDraft(input, token));
+      await this.withSession((token: string) => this.api.createCommunityDraft(input, token));
       this.newPostVisible = false;
       this.infoMessage = '草稿已保存。你可以在“我的社区投稿”中继续编辑并提交审核。';
       this.editingCommunitySubmissionId = 0;
