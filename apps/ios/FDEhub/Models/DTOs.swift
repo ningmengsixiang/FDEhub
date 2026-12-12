@@ -210,3 +210,27 @@ struct CommunityPost: Decodable, Identifiable {
     let topic: String?
     let author: Author?
 }
+
+
+struct AccountActionPayload: Decodable {
+    let accepted: Bool?
+    let message: String?
+}
+
+struct EmailVerificationPayload: Decodable {
+    let verified: Bool
+}
+
+struct RegistrationRequest: Encodable {
+    let email: String
+    let password: String
+    let displayName: String
+    let acceptedTerms: Bool
+}
+
+struct EmailRequest: Encodable { let email: String }
+struct TokenRequest: Encodable { let token: String }
+struct PasswordResetRequest: Encodable {
+    let token: String
+    let password: String
+}
