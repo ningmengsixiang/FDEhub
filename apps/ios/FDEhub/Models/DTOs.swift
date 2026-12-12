@@ -37,6 +37,126 @@ struct Course: Decodable, Identifiable {
     let isFree: Bool?
 }
 
+struct CourseDetailPayload: Decodable {
+    let course: CourseDetailInfo
+    let enrolled: Bool
+    let sections: [CourseSection]
+    let lessons: [CourseLesson]
+}
+
+struct CourseDetailInfo: Decodable {
+    let id: Int
+    let title: String
+    let summary: String?
+    let instructorName: String?
+    let level: String?
+    let durationMinutes: Int?
+    let isFree: Bool?
+}
+
+struct CourseSection: Decodable, Identifiable {
+    let id: Int
+    let title: String
+    let description: String?
+    let sortOrder: Int?
+}
+
+struct CourseLesson: Decodable, Identifiable {
+    let id: Int
+    let sectionId: Int?
+    let title: String
+    let summary: String?
+    let lessonType: String
+    let durationSeconds: Double?
+    let isPreview: Bool
+    let videoAsset: JSONValue?
+    let articleBody: JSONValue?
+    let externalUrl: String?
+}
+
+struct EnrollmentPayload: Decodable {
+    let enrollmentId: Int?
+    let courseId: Int
+    let status: String
+    let alreadyEnrolled: Bool
+}
+
+indirect enum JSONValue: Decodable {
+    case object([String: JSONValue])
+    case array([JSONValue])
+    case string(String)
+    case number(Double)
+    case bool(Bool)
+    case null
+
+    init(from decoder: Decoder) throws {
+        let single = try decoder.singleValueContainer()
+        if single.decodeNil() {
+            self = .null
+        } else if let value = try? single.decode(Bool.self) {
+            self = .bool(value)
+        } else if let value = try? single.decode(String.self) {
+            self = .string(value)
+        } else if let value = try? single.decode(Double.self) {
+            self = .number(value)
+        } else if let values = try? decoder.container(keyedBy: DynamicCodingKey.self) {
+            var object: [String: JSONValue] = [:]
+            for key in values.allKeys {
+                object[key.stringValue] = try values.decode(JSONValue.self, forKey: key)
+            }
+            self = .object(object)
+        } else if var values = try? decoder.unkeyedContainer() {
+            var array: [JSONValue] = []
+            while !values.isAtEnd {
+                array.append(try values.decode(JSONValue.self))
+            }
+            self = .array(array)
+        } else {
+            throw DecodingError.dataCorruptedError(in: single, debugDescription: "Unsupported JSON value.")
+        }
+    }
+
+    var stringValue: String? {
+        if case .string(let value) = self { return value }
+        return nil
+    }
+
+    var plainText: String {
+        switch self {
+        case .string(let value):
+            return value
+        case .array(let values):
+            return values.map(\.plainText).joined(separator: "\n")
+        case .object(let object):
+            let ownText = object["text"]?.stringValue ?? ""
+            let childrenText = object["children"]?.plainText ?? ""
+            return ownText + childrenText
+        default:
+            return ""
+        }
+    }
+
+    func string(for key: String) -> String? {
+        guard case .object(let object) = self else { return nil }
+        return object[key]?.stringValue
+    }
+}
+
+private struct DynamicCodingKey: CodingKey {
+    let stringValue: String
+    let intValue: Int?
+
+    init?(stringValue: String) {
+        self.stringValue = stringValue
+        self.intValue = nil
+    }
+
+    init?(intValue: Int) {
+        self.stringValue = String(intValue)
+        self.intValue = intValue
+    }
+}
+
 struct CommunityFeedPayload: Decodable {
     let items: [CommunityPost]
 }
