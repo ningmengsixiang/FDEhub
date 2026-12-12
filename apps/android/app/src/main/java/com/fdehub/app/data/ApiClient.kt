@@ -1,0 +1,127 @@
+package com.fdehub.app.data
+
+import com.fdehub.app.BuildConfig
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+
+data class CourseItem(
+    val id: String,
+    val title: String,
+    val summary: String?,
+    val instructorName: String?,
+    val level: String?,
+    val durationMinutes: Int?
+)
+
+data class CommunityPostItem(
+    val id: String,
+    val title: String,
+    val summary: String?,
+    val topic: String?,
+    val authorName: String?
+)
+
+class ApiException(val status: Int, message: String) : Exception(message)
+
+class ApiClient {
+    private val baseUrl: String = BuildConfig.API_BASE_URL.trimEnd('/')
+
+    suspend fun login(email: String, password: String): Pair<String, String> {
+        val payload = post(
+            "/api/v1/auth/login",
+            JSONObject().put("email", email).put("password", password),
+            null
+        )
+        val user = payload.optJSONObject("user") ?: JSONObject()
+        return payload.getString("accessToken") to user.optString("displayName", "FDEhub 会员")
+    }
+
+    suspend fun logout(token: String) {
+        post("/api/v1/auth/logout", JSONObject(), token)
+    }
+
+    suspend fun courses(token: String?): List<CourseItem> = withContext(Dispatchers.IO) {
+        val items = get("/api/v1/courses", token).optJSONArray("items") ?: return@withContext emptyList()
+        (0 until items.length()).map { index ->
+            val item = items.getJSONObject(index)
+            CourseItem(
+                id = item.optString("id"),
+                title = item.optString("title"),
+                summary = item.optString("summary").takeIf(String::isNotBlank),
+                instructorName = item.optString("instructorName").takeIf(String::isNotBlank),
+                level = item.optString("level").takeIf(String::isNotBlank),
+                durationMinutes = item.optInt("durationMinutes").takeIf { it > 0 }
+            )
+        }
+    }
+
+    suspend fun communityPosts(token: String?): List<CommunityPostItem> = withContext(Dispatchers.IO) {
+        val items = get("/api/v1/community/posts?page=1&pageSize=12", token).optJSONArray("items")
+            ?: return@withContext emptyList()
+        (0 until items.length()).map { index ->
+            val item = items.getJSONObject(index)
+            val author = item.optJSONObject("author")
+            CommunityPostItem(
+                id = item.optString("id"),
+                title = item.optString("title"),
+                summary = item.optString("summary").takeIf(String::isNotBlank),
+                topic = item.optString("topic").takeIf(String::isNotBlank),
+                authorName = author?.optString("displayName")?.takeIf(String::isNotBlank)
+            )
+        }
+    }
+
+    private suspend fun get(path: String, token: String?): JSONObject =
+        request(path, "GET", null, token)
+
+    private suspend fun post(path: String, body: JSONObject, token: String?): JSONObject =
+        request(path, "POST", body, token)
+
+    private suspend fun request(
+        path: String,
+        method: String,
+        body: JSONObject?,
+        token: String?
+    ): JSONObject = withContext(Dispatchers.IO) {
+        val url = URL(baseUrl + path)
+        val localDebug = BuildConfig.DEBUG &&
+            (url.host == "10.0.2.2" || url.host == "localhost" || url.host == "127.0.0.1")
+        require(url.protocol == "https" || localDebug) {
+            "Release API requests must use HTTPS."
+        }
+
+        val connection = (url.openConnection() as HttpURLConnection).apply {
+            requestMethod = method
+            connectTimeout = 10_000
+            readTimeout = 20_000
+            setRequestProperty("Accept", "application/json")
+            token?.let { setRequestProperty("Authorization", "JWT " + it) }
+            if (body != null) {
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+            }
+        }
+
+        try {
+            if (body != null) {
+                connection.outputStream.use { output ->
+                    output.write(body.toString().toByteArray(Charsets.UTF_8))
+                }
+            }
+            val status = connection.responseCode
+            val stream = if (status in 200..299) connection.inputStream else connection.errorStream
+            val text = stream?.bufferedReader()?.use { it.readText() }.orEmpty()
+            val root = runCatching { JSONObject(text) }.getOrElse { JSONObject() }
+            if (status !in 200..299) {
+                val error = root.optJSONObject("error")
+                throw ApiException(status, error?.optString("message") ?: "Request failed (HTTP " + status + ").")
+            }
+            root.optJSONObject("data") ?: throw ApiException(status, "Invalid API response envelope.")
+        } finally {
+            connection.disconnect()
+        }
+    }
+}
