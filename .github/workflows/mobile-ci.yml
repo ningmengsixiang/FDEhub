@@ -40,15 +40,14 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
-      - name: Install Android SDK packages
-        run: |
-          echo "ANDROID_SDK_ROOT=$ANDROID_HOME" >> "$GITHUB_ENV"
-          sdkmanager --version
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager "platforms;android-37" "build-tools;37.0.0"
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: ''
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: "9.8.2"
+      - name: Install Android SDK Platform 37
+        run: sdkmanager "platforms;android-37" "build-tools;37.0.0"
       - name: Assemble Android Debug APK
         working-directory: apps/android
         run: gradle --no-daemon :app:assembleDebug
