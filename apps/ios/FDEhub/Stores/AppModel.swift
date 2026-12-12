@@ -9,6 +9,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var posts: [CommunityPost] = []
     @Published private(set) var isLoading = false
     @Published var errorMessage: String?
+    @Published var isShowingLogin = false
 
     private let api = APIClient()
     private let sessionStore = SessionStore()
@@ -19,6 +20,10 @@ final class AppModel: ObservableObject {
 
     var isAuthenticated: Bool { accessToken != nil }
 
+    func requestLogin() {
+        isShowingLogin = true
+    }
+
     func signIn(email: String, password: String) async {
         isLoading = true
         errorMessage = nil
@@ -28,6 +33,7 @@ final class AppModel: ObservableObject {
             try sessionStore.saveToken(result.accessToken)
             accessToken = result.accessToken
             displayName = result.user.displayName ?? "FDEhub 会员"
+            isShowingLogin = false
             await loadInitialData()
         } catch {
             errorMessage = error.localizedDescription
@@ -40,6 +46,19 @@ final class AppModel: ObservableObject {
         }
         clearLocalSession()
         errorMessage = nil
+    }
+
+    func courseDetail(courseID: Int) async throws -> CourseDetailPayload {
+        try await api.courseDetail(courseID: courseID, token: accessToken)
+    }
+
+    func enroll(courseID: Int) async throws -> CourseDetailPayload {
+        guard let token = accessToken else {
+            requestLogin()
+            throw APIClientError.unauthorized
+        }
+        _ = try await api.enroll(courseID: courseID, token: token)
+        return try await api.courseDetail(courseID: courseID, token: token)
     }
 
     func loadInitialData() async {
