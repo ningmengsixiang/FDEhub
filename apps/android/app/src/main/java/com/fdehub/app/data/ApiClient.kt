@@ -75,6 +75,33 @@ data class LessonProgressItem(
 
 class ApiException(val status: Int, message: String) : Exception(message)
 
+data class MemberProfileItem(
+    val id: String,
+    val email: String,
+    val displayName: String,
+    val jobTitle: String?,
+    val bio: String?,
+    val focusAreas: List<String>
+)
+
+data class MemberContentItem(
+    val id: String,
+    val targetType: String,
+    val targetId: String,
+    val title: String,
+    val summary: String?,
+    val href: String?,
+    val timestamp: String?
+)
+
+data class FollowMemberItem(
+    val id: String,
+    val displayName: String,
+    val jobTitle: String?,
+    val bio: String?,
+    val followedAt: String?
+)
+
 class ApiClient {
     private val baseUrl: String = BuildConfig.API_BASE_URL.trimEnd('/')
 
@@ -120,6 +147,88 @@ class ApiClient {
     suspend fun logout(token: String) {
         post("/api/v1/auth/logout", JSONObject(), token)
     }
+
+    suspend fun memberProfile(token: String): MemberProfileItem {
+        val item = get("/api/v1/members/me", token)
+        return MemberProfileItem(
+            id = item.optString("id"),
+            email = item.optString("email"),
+            displayName = item.optString("displayName", "FDEhub 会员"),
+            jobTitle = item.optString("jobTitle").takeOptional(),
+            bio = item.optString("bio").takeOptional(),
+            focusAreas = item.optJSONArray("focusAreas").toStringList()
+        )
+    }
+
+    suspend fun updateMemberProfile(
+        displayName: String,
+        jobTitle: String,
+        bio: String,
+        focusAreas: List<String>,
+        token: String
+    ): MemberProfileItem {
+        val payload = JSONObject()
+            .put("displayName", displayName.trim())
+            .put("jobTitle", jobTitle.trim())
+            .put("bio", bio.trim())
+            .put("focusAreas", JSONArray(focusAreas))
+        val item = request("/api/v1/members/me", "PATCH", payload, token)
+        return MemberProfileItem(
+            id = item.optString("id"),
+            email = "",
+            displayName = item.optString("displayName", displayName),
+            jobTitle = item.optString("jobTitle").takeOptional(),
+            bio = item.optString("bio").takeOptional(),
+            focusAreas = item.optJSONArray("focusAreas").toStringList()
+        )
+    }
+
+    suspend fun memberBookmarks(token: String): List<MemberContentItem> =
+        get("/api/v1/me/bookmarks", token).optJSONArray("items").toContentItems("savedAt")
+
+    suspend fun removeMemberBookmark(targetType: String, targetId: String, token: String): JSONObject =
+        request(
+            "/api/v1/me/bookmarks",
+            "DELETE",
+            JSONObject().put("targetType", targetType).put("targetId", targetId),
+            token
+        )
+
+    suspend fun memberRecentViews(token: String): List<MemberContentItem> =
+        get("/api/v1/me/recent-views", token).optJSONArray("items").toContentItems("viewedAt")
+
+    suspend fun clearMemberRecentViews(token: String): JSONObject =
+        delete("/api/v1/me/recent-views", token)
+
+    suspend fun memberFollows(token: String): List<FollowMemberItem> =
+        get("/api/v1/me/follows?type=following&limit=100", token)
+            .optJSONArray("items").toObjectList().map { item ->
+                FollowMemberItem(
+                    id = item.optString("id"),
+                    displayName = item.optString("displayName", "FDEhub 会员"),
+                    jobTitle = item.optString("jobTitle").takeOptional(),
+                    bio = item.optString("bio").takeOptional(),
+                    followedAt = item.optString("followedAt").takeOptional()
+                )
+            }
+
+    private fun JSONArray?.toStringList(): List<String> {
+        if (this == null) return emptyList()
+        return (0 until length()).mapNotNull { optString(it).takeIf(String::isNotBlank) }
+    }
+
+    private fun JSONArray?.toContentItems(timestampField: String): List<MemberContentItem> =
+        toObjectList().map { item ->
+            MemberContentItem(
+                id = item.optString("id"),
+                targetType = item.optString("targetType"),
+                targetId = item.optString("targetId"),
+                title = item.optString("title", "未命名内容"),
+                summary = item.optString("summary").takeOptional(),
+                href = item.optString("href").takeOptional(),
+                timestamp = item.optString(timestampField).takeOptional()
+            )
+        }
 
     suspend fun courses(token: String?): List<CourseItem> = withContext(Dispatchers.IO) {
         val items = get("/api/v1/courses", token).optJSONArray("items") ?: return@withContext emptyList()
@@ -338,6 +447,10 @@ class ApiClient {
 
     private suspend fun put(path: String, body: JSONObject, token: String?): JSONObject =
         request(path, "PUT", body, token)
+
+    private suspend fun patch(path: String, body: JSONObject, token: String?): JSONObject =
+        request(path, "PATCH", body, token)
+
 
     private suspend fun delete(path: String, token: String?): JSONObject =
         request(path, "DELETE", null, token)
