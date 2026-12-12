@@ -148,7 +148,7 @@ fun ProfileHubContent(
                                 TextButton(onClick = onRefreshLearning, enabled = !loading) { Text(if (loading) "刷新中…" else "刷新") }
                             }
                         }
-                        if (myCourses.isEmpty()) item { EmptyCard("还没有加入课程", "V1.0 所有课程免费，进入课程中心开始学习。") }
+                        if (myCourses.isEmpty()) item { ProfileEmptyCard("还没有加入课程", "V1.0 所有课程免费，进入课程中心开始学习。") }
                         items(myCourses, key = { it.enrollmentId }) { item ->
                             Card(onClick = onOpenCourses) {
                                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -169,7 +169,7 @@ fun ProfileHubContent(
                             Text("我的收藏", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Text("收藏仅展示当前仍然公开的内容。", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        if (bookmarks.isEmpty() && !busy) item { EmptyCard("还没有收藏", "在课程、案例、资源和社区内容中收藏有价值的资料。") }
+                        if (bookmarks.isEmpty() && !busy) item { ProfileEmptyCard("还没有收藏", "在课程、案例、资源和社区内容中收藏有价值的资料。") }
                         items(bookmarks, key = { it.id }) { item ->
                             ContentRecordCard(item, trailing = {
                                 TextButton(onClick = {
@@ -203,12 +203,12 @@ fun ProfileHubContent(
                                 }, enabled = recentViews.isNotEmpty() && !busy) { Text("清空") }
                             }
                         }
-                        if (recentViews.isEmpty() && !busy) item { EmptyCard("暂无浏览记录", "你最近查看的公开课程、案例和社区内容会显示在这里。") }
+                        if (recentViews.isEmpty() && !busy) item { ProfileEmptyCard("暂无浏览记录", "你最近查看的公开课程、案例和社区内容会显示在这里。") }
                         items(recentViews, key = { it.id }) { ContentRecordCard(it) }
                     }
                     "关注" -> {
                         item { Text("我关注的成员", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
-                        if (follows.isEmpty() && !busy) item { EmptyCard("还没有关注成员", "在社区动态中关注优秀的 FDE 实践者。") }
+                        if (follows.isEmpty() && !busy) item { ProfileEmptyCard("还没有关注成员", "在社区动态中关注优秀的 FDE 实践者。") }
                         items(follows, key = { it.id }) { member ->
                             Card {
                                 Row(Modifier.fillMaxWidth().padding(14.dp), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -317,6 +317,16 @@ private fun ContentRecordCard(item: MemberContentItem, trailing: (@Composable ()
                 Text(item.targetType, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
             }
             trailing?.invoke()
+        }
+    }
+}
+
+@Composable
+private fun ProfileEmptyCard(title: String, message: String) {
+    Card {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium)
+            Text(message, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
