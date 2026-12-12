@@ -9,7 +9,7 @@
 - 产品文档基线：`0.3.0`（产品与生产工程文档见 `docs/`）
 - 设计原型：保留 `prototype/`，首页黑金主题及明暗模式供体验验证
 - 生产应用：Next.js 16 + Payload CMS 3 + PostgreSQL 工程基础已入库
-- 阶段状态：Production Foundation；前台业务页面、会员/社区/咨询/订阅流程已接入 Payload API；PostgreSQL 初始迁移已生成并纳入版本控制。仍需配置生产 SMTP/S3、进程外限流、文件扫描和备份恢复后才能正式上线
+- 阶段状态：Production Foundation；前台业务页面、会员/社区/咨询/订阅流程已接入 Payload API；PostgreSQL 初始迁移已生成并纳入版本控制。仍需配置生产 SMTP/S3、Upstash Redis REST 限流、文件扫描和备份恢复等上线条件后才能正式上线
 
 ## 设计与技术决策
 
@@ -61,7 +61,7 @@
 - `/consulting` — 企业合作咨询表单
 - `/login`、`/register`、`/dashboard` — 会员登录、注册和个人资料工作台
 - `/subscription/confirm`、`/subscription/unsubscribe` — 邮件双重确认和退订操作页
-- 全站统一黑金日/夜主题、正式 FDEhub 日/夜 Logo、动态 sitemap 与 robots 规则
+- 全站统一黑金日/夜主题、正式 FDEhub 日/夜 Logo、运行时动态 sitemap（CMS 查询缓存 1 小时）与 robots 规则
 
 ## 生产应用工程
 
@@ -100,10 +100,10 @@ python3 -m http.server 4173 --directory prototype
 
 1. HTML 原型是产品视觉与交互验证稿；其 LocalStorage 演示数据与生产 CMS/数据库完全隔离。
 2. 原型内搜索、筛选、主题切换、社区发帖和咨询提交仍是浏览器演示逻辑；生产 API 在 `/api/v1` 提供独立的数据入口。
-3. 根目录应用使用固定版本的 Next.js、Payload、React 与 `@material/web`；当前尚未提交 npm lockfile，生产部署前必须生成并提交。Next 16 项目当前通过 `--webpack` 使用 Payload 配置 alias，相关脚本已统一。
+3. 根目录应用已提交 `package-lock.json`；CI 和 Docker 构建均使用 `npm ci`，依赖变更必须同步更新锁文件并通过审计。Next 16 项目当前通过 `--webpack` 使用 Payload 配置 alias，相关脚本已统一。
 4. 生产 CMS 认证与会员认证采用不同 collection，角色和资源访问范围由服务端控制。
 5. 不得将模拟案例伪装为真实客户案例。任何正式案例须标记授权、脱敏与来源。
-6. 上线前还需完成进程外限流、自动化文件扫描、隐私/投稿协议、生产 SMTP、S3、备份恢复和安全审计。
+6. 生产限流已接入 Upstash Redis REST，缺少配置或 Redis 不可用时写接口失败关闭；Payload 内置 API 同样启用明确的 CSRF/CORS 来源白名单。上线前仍须配置 Upstash 凭证、生产 SMTP/S3、自动化文件扫描、隐私/投稿协议、备份恢复和安全审计。
 7. 初始 PostgreSQL schema migration 位于 `src/migrations/`；CI 在构建前执行 `npm run payload:migrate`。后续 Collection 字段变化需通过 `npm run payload:migrate:create` 生成新迁移并提交。
 
 ## 官方参考

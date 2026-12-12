@@ -140,7 +140,10 @@ export async function getPublicDetail(
   const clauses: Where[] = [{ slug: { equals: slug } }]
 
   if (section === 'community') {
-    clauses.push({ status: { equals: 'published' } })
+    clauses.push(
+      { status: { equals: 'published' } },
+      { publishedAt: { less_than_equal: new Date().toISOString() } },
+    )
   } else {
     clauses.push(
       { _status: { equals: 'published' } },

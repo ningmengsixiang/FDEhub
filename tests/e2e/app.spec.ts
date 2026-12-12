@@ -47,6 +47,26 @@ test('day and night themes can be switched on production pages', async ({ page }
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
 })
 
+test('primary navigation exposes four product areas and a working tools submenu', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/community')
+
+  const navigation = page.getByRole('navigation', { name: '主导航' })
+  await expect(navigation.getByRole('link')).toHaveCount(3)
+  await expect(navigation.getByRole('link', { name: '首页', exact: true })).toBeVisible()
+  await expect(navigation.getByRole('link', { name: '社区', exact: true })).toBeVisible()
+  await expect(navigation.getByRole('link', { name: '我的', exact: true })).toBeVisible()
+
+  const toolsMenu = navigation.locator('details.nav-dropdown')
+  await expect(toolsMenu.locator('summary')).toHaveText('工具')
+  await expect(toolsMenu.getByRole('link')).toHaveCount(0)
+  await toolsMenu.locator('summary').click()
+  await expect(toolsMenu.getByRole('link', { name: 'FDE 学院' })).toBeVisible()
+  await expect(toolsMenu.getByRole('link', { name: '工程实践' })).toBeVisible()
+  await expect(toolsMenu.getByRole('link', { name: '交付中心' })).toBeVisible()
+  await expect(toolsMenu.getByRole('link', { name: '资源中心' })).toBeVisible()
+})
+
 test('mobile navigation opens and mapped pages do not overflow horizontally', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/community')
@@ -55,7 +75,13 @@ test('mobile navigation opens and mapped pages do not overflow horizontally', as
   await expect(menuButton).toBeVisible()
   await menuButton.click()
   await expect(page.locator('.mobile-nav')).toHaveClass(/open/)
-  await page.getByRole('link', { name: '工程实践' }).last().click()
+  const mobileNavigation = page.getByRole('navigation', { name: '移动端导航' })
+  await expect(mobileNavigation.getByRole('link')).toHaveCount(3)
+  const toolsMenu = mobileNavigation.locator('details.mobile-nav-tools')
+  await expect(toolsMenu.locator('summary')).toHaveText('工具')
+  await toolsMenu.locator('summary').click()
+  await expect(toolsMenu.getByRole('link', { name: '工程实践' })).toBeVisible()
+  await toolsMenu.getByRole('link', { name: '工程实践' }).click()
   await expect(page).toHaveURL(/\/engineering$/)
   for (const route of ['/', '/academy', '/community', '/dashboard']) {
     await page.goto(route)
@@ -105,4 +131,25 @@ test('health endpoint returns a healthy service response', async ({ request }) =
     status: 'ok',
     service: 'fdehub-web',
   })
+})
+
+
+test('member password recovery pages protect reset tokens from referrer leakage', async ({ page }) => {
+  await page.goto('/login')
+  await expect(page.getByRole('link', { name: '忘记密码？' })).toBeVisible()
+
+  await page.goto('/forgot-password')
+  await expect(page.getByRole('heading', { name: '发送重置邮件' })).toBeVisible()
+  await expect(page.getByLabel('注册邮箱')).toBeVisible()
+
+  await page.goto('/reset-password')
+  await expect(page.getByText('重置链接缺少有效令牌，请重新申请密码重置邮件。')).toBeVisible()
+  await expect(page.getByRole('textbox', { name: '新密码', exact: true })).toHaveCount(0)
+
+  await page.goto('/reset-password?token=e2e-one-time-reset-token-with-sufficient-length')
+  await expect(page.getByRole('heading', { name: '重置会员密码' })).toBeVisible()
+  await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer')
+  await expect(page.getByRole('textbox', { name: '新密码', exact: true })).toBeVisible()
+  await expect(page).toHaveURL(/reset-password$/)
+  await expect(page).not.toHaveURL(/token=/)
 })

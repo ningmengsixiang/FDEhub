@@ -39,10 +39,18 @@ export const Media: CollectionConfig = {
   hooks: {
     afterChange: [auditAfterChange],
     beforeChange: [
-      ({ data, operation, req }) => {
+      ({ data, operation, req, originalDoc }) => {
         if (operation === 'create' && req.user?.collection === 'users') {
           data.uploadedBy = req.user.id
         }
+
+        const isPublic = data.isPublic ?? originalDoc?.isPublic ?? false
+        const scanStatus = data.scanStatus ?? originalDoc?.scanStatus ?? 'pending'
+        const securityReviewedAt = data.securityReviewedAt ?? originalDoc?.securityReviewedAt
+        if (isPublic && (scanStatus !== 'clean' || !securityReviewedAt)) {
+          throw new Error('Public media requires a clean security scan and a completed security review.')
+        }
+
         return data
       },
     ],

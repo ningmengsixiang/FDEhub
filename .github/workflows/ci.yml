@@ -39,7 +39,52 @@ jobs:
         with:
           node-version-file: .nvmrc
       - name: Install dependencies
-        run: npm install --include=dev
+        run: npm ci --include=dev
+      - name: Dependency security audit
+        run: |
+          npm audit --audit-level=low --json > npm-audit.json
+          node -e "const a=require('./npm-audit.json'); console.log(JSON.stringify({metadata:a.metadata?.vulnerabilities, vulnerabilities:Object.entries(a.vulnerabilities||{}).map(([name,v])=>({name,severity:v.severity,isDirect:v.isDirect,range:v.range,fixAvailable:v.fixAvailable,via:(v.via||[]).map(x=>typeof x==='string'?x:{name:x.name,title:x.title,url:x.url,range:x.range})}))},null,2))"
+      - name: Upload dependency audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fdehub-dependency-audit
+          path: |
+            npm-audit.json
+            package-lock.json
+          if-no-files-found: ignore
+      - name: Validate OpenAPI specifications
+        run: |
+          ruby -rpsych <<'RUBY'
+          files = %w[docs/phase-b/openapi.yaml docs/phase-c/openapi.yaml]
+
+          files.each do |file|
+            document = Psych.parse_file(file)
+            abort "#{file}: empty YAML document" unless document&.root
+
+            duplicates = []
+            walk = lambda do |node, path|
+              case node
+              when Psych::Nodes::Mapping
+                seen = {}
+                node.children.each_slice(2) do |key_node, value_node|
+                  key = key_node.respond_to?(:value) ? key_node.value : key_node.class.name
+                  duplicates << "#{path}.#{key}" if seen.key?(key)
+                  seen[key] = true
+                  walk.call(value_node, "#{path}.#{key}")
+                end
+              when Psych::Nodes::Sequence
+                node.children.each_with_index do |child, index|
+                  walk.call(child, "#{path}[#{index}]")
+                end
+              end
+            end
+
+            walk.call(document.root, "$")
+            abort "#{file}: duplicate mapping keys: #{duplicates.join(', ')}" unless duplicates.empty?
+            puts "#{file}: YAML syntax and mapping keys OK"
+          end
+          RUBY
       - name: Apply database migrations
         run: npm run payload:migrate
       - name: Lint
@@ -54,3 +99,7 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Browser smoke tests
         run: npm run test:e2e
+      - name: Validate Docker Compose config
+        run: docker compose config --quiet
+      - name: Docker image build
+        run: docker build --secret id=payload_secret,env=PAYLOAD_SECRET --tag fdehub:ci .

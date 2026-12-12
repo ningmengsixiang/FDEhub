@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server'
+import { isSameOriginMutation } from '@/server/request-security'
 import { z } from 'zod'
 import { apiFailure, apiSuccess } from '@/server/api-response'
 import { getPayloadClient } from '@/server/get-payload'
@@ -11,6 +12,9 @@ const verifySchema = z.object({
 }).strict()
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginMutation(request)) {
+    return apiFailure(request.headers, 403, 'ORIGIN_NOT_ALLOWED', 'Request origin is not allowed.')
+  }
   if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) {
     return apiFailure(request.headers, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json.')
   }
@@ -18,7 +22,10 @@ export async function POST(request: NextRequest) {
   const ip = request.headers.get('x-real-ip') ||
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     'unknown-client'
-  const rate = checkRateLimit('member-verify-email:' + ip, 10, 60_000)
+  const rate = await checkRateLimit('member-verify-email:' + ip, 10, 60_000)
+  if (rate.unavailable) {
+    return apiFailure(request.headers, 503, 'RATE_LIMIT_UNAVAILABLE', 'Email verification is temporarily unavailable.')
+  }
   if (!rate.allowed) {
     return apiFailure(
       request.headers,

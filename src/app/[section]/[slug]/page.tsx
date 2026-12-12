@@ -5,6 +5,8 @@ import { LexicalRenderer } from '@/components/LexicalRenderer'
 import { PrototypeResourceActions } from '@/components/PrototypeResourceActions'
 import { MemberContentActions } from '@/components/MemberContentActions'
 import type { MemberContentType } from '@/server/member-content-types'
+import { CommunityEngagementPanel } from '@/components/CommunityEngagementPanel'
+import { CommunityAuthorFollowButton } from '@/components/CommunityAuthorFollowButton'
 import { SiteShell } from '@/components/SiteShell'
 import { getPublicDetail, type PublicSection } from '@/server/public-detail'
 
@@ -68,6 +70,13 @@ export default async function PublicDetailPage({ params }: PageArgs) {
     academy: 'content', engineering: 'playbooks', delivery: 'cases', resources: 'resources', community: 'community-posts',
   }
   const canSaveMemberContent = /^[1-9]\d{0,9}$/.test(String(item.id))
+  const communityAuthor = item.author && typeof item.author === 'object'
+    ? item.author as Record<string, unknown>
+    : null
+  const communityAuthorIDValue = communityAuthor?.id ?? item.author
+  const communityAuthorID = /^[1-9]\d{0,9}$/.test(String(communityAuthorIDValue ?? ''))
+    ? String(communityAuthorIDValue)
+    : null
   const publishedDate = item.publishedAt
     ? new Date(item.publishedAt).toLocaleDateString('zh-CN')
     : undefined
@@ -187,6 +196,20 @@ export default async function PublicDetailPage({ params }: PageArgs) {
           ) : (
             <div className="article-body"><LexicalRenderer data={item.body} /></div>
           )}
+          {section === 'community' && communityAuthorID ? (
+            <CommunityAuthorFollowButton
+              memberId={communityAuthorID}
+              returnTo={`/community/${encodeURIComponent(item.slug || page.slug)}`}
+              initialDisplayName={typeof communityAuthor?.displayName === 'string' ? communityAuthor.displayName : undefined}
+              initialJobTitle={typeof communityAuthor?.jobTitle === 'string' ? communityAuthor.jobTitle : undefined}
+            />
+          ) : null}
+          {section === 'community' && /^[1-9]\d{0,9}$/.test(String(item.id)) ? (
+            <CommunityEngagementPanel
+              postId={String(item.id)}
+              returnTo={`/community/${encodeURIComponent(item.slug || page.slug)}`}
+            />
+          ) : null}
           <div className="action-row detail-footer">
             <Link className="site-button" href={backHref}>← 返回{sectionLabels[section]}</Link>
             {section === 'engineering' ? <Link className="site-button site-button-primary" href="/community/submit">分享你的实践</Link> : null}

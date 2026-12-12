@@ -132,6 +132,11 @@ export function AuthForm({ mode, redirectTo = '/dashboard' }: Props) {
             </button>
             {message ? <p className={`form-status form-status-${error ? 'error' : 'success'}`} role="status">{message}</p> : null}
           </form>
+          {!isRegister ? (
+            <p className="auth-switch"><Link href="/forgot-password">忘记密码？</Link></p>
+          ) : (
+            <p className="auth-switch"><Link href="/verify-email">已经收到验证令牌？验证邮箱</Link></p>
+          )}
           <p className="auth-switch">
             {isRegister ? '已经有账号？' : '还没有账号？'}{' '}
             <Link href={isRegister ? '/login' : '/register'}>{isRegister ? '直接登录' : '注册成为会员'}</Link>

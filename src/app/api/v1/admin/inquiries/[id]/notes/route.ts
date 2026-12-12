@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { z } from 'zod'
 import { getPayloadClient } from '@/server/get-payload'
+import { isSameOriginMutation } from '@/server/request-security'
 
 export const dynamic = 'force-dynamic'
 
@@ -8,6 +9,12 @@ type RouteArgs = { params: Promise<{ id: string }> }
 const schema = z.object({ note: z.string().trim().min(3).max(5000) })
 
 export async function POST(request: NextRequest, { params }: RouteArgs) {
+  if (!isSameOriginMutation(request)) {
+    return NextResponse.json({ error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } }, { status: 403 })
+  }
+  if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) {
+    return NextResponse.json({ error: { code: 'UNSUPPORTED_MEDIA_TYPE', message: 'Content-Type must be application/json.' } }, { status: 415 })
+  }
   const inquiryID = Number((await params).id)
   if (!Number.isSafeInteger(inquiryID) || inquiryID <= 0) {
     return NextResponse.json(

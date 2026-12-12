@@ -4,6 +4,7 @@ import type { Where } from 'payload'
 import { getPayloadClient } from '@/server/get-payload'
 import { checkRateLimit } from '@/server/rate-limit'
 import { createOneTimeToken, hashOneTimeToken } from '@/server/tokens'
+import { isSameOriginMutation } from '@/server/request-security'
 
 export const dynamic = 'force-dynamic'
 
@@ -12,20 +13,8 @@ const schema = z.object({
   consent: z.literal(true),
 })
 
-function originAllowed(request: NextRequest): boolean {
-  const origin = request.headers.get('origin')
-  if (!origin) return true
-  try {
-    const host = new URL(origin).host
-    const allowed = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin).host
-    return host === request.nextUrl.host || host === allowed
-  } catch {
-    return false
-  }
-}
-
 export async function POST(request: NextRequest) {
-  if (!originAllowed(request)) {
+  if (!isSameOriginMutation(request)) {
     return NextResponse.json(
       { error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } },
       { status: 403 },
@@ -47,7 +36,13 @@ export async function POST(request: NextRequest) {
   const ip = request.headers.get('x-real-ip') ||
     request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
     'unknown-client'
-  const rate = checkRateLimit('subscription:' + ip, 5, 60_000)
+  const rate = await checkRateLimit('subscription:' + ip, 5, 60_000)
+  if (rate.unavailable) {
+    return NextResponse.json(
+      { error: { code: 'RATE_LIMIT_UNAVAILABLE', message: 'Subscription is temporarily unavailable.' } },
+      { status: 503 },
+    )
+  }
   if (!rate.allowed) {
     return NextResponse.json(
       { error: { code: 'RATE_LIMITED', message: 'Please try again later.' } },

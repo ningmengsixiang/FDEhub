@@ -2,12 +2,16 @@ import { NextRequest } from 'next/server'
 import type { Where } from 'payload'
 import { apiFailure, apiSuccess } from '@/server/api-response'
 import { getActiveMember } from '@/server/member-session'
+import { isSameOriginMutation } from '@/server/request-security'
 
 export const dynamic = 'force-dynamic'
 
 type Context = { params: Promise<{ courseId: string }> }
 
 export async function POST(request: NextRequest, context: Context) {
+  if (!isSameOriginMutation(request)) {
+    return apiFailure(request.headers, 403, 'ORIGIN_NOT_ALLOWED', 'Request origin is not allowed.')
+  }
   const session = await getActiveMember(request).catch(() => null)
   if (!session) return apiFailure(request.headers, 401, 'AUTH_REQUIRED', 'Sign in with an active member account.')
   const { courseId: rawId } = await context.params

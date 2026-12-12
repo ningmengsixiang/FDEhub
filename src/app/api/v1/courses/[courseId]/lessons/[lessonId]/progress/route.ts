@@ -3,6 +3,7 @@ import type { Where } from 'payload'
 import { z } from 'zod'
 import { apiFailure, apiSuccess } from '@/server/api-response'
 import { getActiveMember } from '@/server/member-session'
+import { isSameOriginMutation } from '@/server/request-security'
 import { calculateLessonProgress, isCourseComplete, isLessonComplete } from '@/server/learning-progress'
 
 export const dynamic = 'force-dynamic'
@@ -51,6 +52,9 @@ export async function GET(request: NextRequest, context: Context) {
 }
 
 export async function PUT(request: NextRequest, context: Context) {
+  if (!isSameOriginMutation(request)) {
+    return apiFailure(request.headers, 403, 'ORIGIN_NOT_ALLOWED', 'Request origin is not allowed.')
+  }
   if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) return apiFailure(request.headers, 415, 'UNSUPPORTED_MEDIA_TYPE', 'Content-Type must be application/json.')
   let body: unknown
   try {

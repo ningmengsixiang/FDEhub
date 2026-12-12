@@ -13,16 +13,21 @@ export const CommunityPosts: CollectionConfig = {
   access: {
     read: ({ req }) => {
       if (canReviewContent(req.user)) return true
+      const publicWhere: Where = {
+        and: [
+          { status: { equals: 'published' } },
+          { publishedAt: { less_than_equal: new Date().toISOString() } },
+        ],
+      }
       if (isMember(req.user)) {
         const memberWhere: Where = {
           or: [
-            { status: { equals: 'published' } },
+            publicWhere,
             { author: { equals: req.user?.id } },
           ],
         }
         return memberWhere
       }
-      const publicWhere: Where = { status: { equals: 'published' } }
       return publicWhere
     },
     create: ({ req }) => isMember(req.user),
@@ -94,7 +99,7 @@ export const CommunityPosts: CollectionConfig = {
       }
       if (operation === 'create' && isMember(req.user)) {
         data.author = req.user?.id
-        data.status = 'in_review'
+        if (!data.status) data.status = 'in_review'
       }
       if (data.status === 'published' && !data.publishedAt) data.publishedAt = new Date().toISOString()
       return data

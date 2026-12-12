@@ -3,6 +3,7 @@ import type { Where } from 'payload'
 import { z } from 'zod'
 import { getPayloadClient } from '@/server/get-payload'
 import { getActiveMember } from '@/server/member-session'
+import { isSameOriginMutation } from '@/server/request-security'
 import { checkRateLimit } from '@/server/rate-limit'
 
 export const dynamic = 'force-dynamic'
@@ -31,12 +32,92 @@ export async function GET(request: NextRequest) {
   try {
     const session = await getActiveMember(request).catch(() => null)
     const payload = session?.payload || await getPayloadClient()
-    const user = session?.user || null
-    const page = Math.max(1, Math.min(10000, Number(request.nextUrl.searchParams.get('page') || 1)))
-    const limit = Math.max(1, Math.min(30, Number(request.nextUrl.searchParams.get('pageSize') || 12)))
-    const where: Where = user?.collection === 'members' && user.status === 'active'
-      ? { or: [{ status: { equals: 'published' } }, { author: { equals: user.id } }] }
-      : { status: { equals: 'published' } }
+    const feed = request.nextUrl.searchParams.get('feed') || 'recommended'
+    if (feed !== 'recommended' && feed !== 'following') {
+      return NextResponse.json({ error: { code: 'VALIDATION_ERROR', message: 'Feed must be recommended or following.' } }, { status: 422 })
+    }
+    if (feed === 'following' && !session) {
+      return NextResponse.json({ error: { code: 'AUTH_REQUIRED', message: 'Sign in to view your following feed.' } }, { status: 401 })
+    }
+
+    const rawPage = Number(request.nextUrl.searchParams.get('page') || 1)
+    const rawLimit = Number(request.nextUrl.searchParams.get('pageSize') || 12)
+    const page = Number.isSafeInteger(rawPage) ? Math.max(1, Math.min(10000, rawPage)) : 1
+    const limit = Number.isSafeInteger(rawLimit) ? Math.max(1, Math.min(30, rawLimit)) : 12
+    const query = (request.nextUrl.searchParams.get('q') || '').trim().slice(0, 100)
+
+    let where: Where
+    if (feed === 'following' && session) {
+      const follows = await payload.find({
+        collection: 'member-follows',
+        where: { follower: { equals: session.user.id } },
+        page: 1,
+        limit: 1000,
+        depth: 0,
+        overrideAccess: false,
+        user: session.user,
+      })
+      const followedIDs = [...new Set(follows.docs
+        .map((record) => record.followed)
+        .filter((id): id is number => typeof id === 'number'))]
+
+      if (!followedIDs.length) {
+        return NextResponse.json({
+          data: { feed, items: [], pagination: { page, pageSize: limit, total: 0, totalPages: 0 } },
+        })
+      }
+
+      const activeMembers = await payload.find({
+        collection: 'members',
+        where: { and: [{ id: { in: followedIDs } }, { status: { equals: 'active' } }] },
+        page: 1,
+        limit: 1000,
+        depth: 0,
+        overrideAccess: true,
+      })
+      const activeIDs = activeMembers.docs.map((member) => member.id)
+      if (!activeIDs.length) {
+        return NextResponse.json({
+          data: { feed, items: [], pagination: { page, pageSize: limit, total: 0, totalPages: 0 } },
+        })
+      }
+
+      const clauses: Where[] = [
+        { status: { equals: 'published' } },
+        { publishedAt: { less_than_equal: new Date().toISOString() } },
+        { author: { in: activeIDs } },
+      ]
+      if (query) {
+        clauses.push({
+          or: ['title', 'summary', 'topic'].map((field) => ({ [field]: { like: query } })),
+        })
+      }
+      where = { and: clauses }
+    } else {
+      const publiclyVisiblePost: Where = {
+        and: [
+          { status: { equals: 'published' } },
+          { publishedAt: { less_than_equal: new Date().toISOString() } },
+        ],
+      }
+      const ownUnpublishedPost: Where | null = session
+        ? {
+            and: [
+              { author: { equals: session.user.id } },
+              { status: { in: ['draft', 'in_review', 'revision_requested', 'rejected'] } },
+            ],
+          }
+        : null
+      const clauses: Where[] = [
+        { or: ownUnpublishedPost ? [publiclyVisiblePost, ownUnpublishedPost] : [publiclyVisiblePost] },
+      ]
+      if (query) {
+        clauses.push({
+          or: ['title', 'summary', 'topic'].map((field) => ({ [field]: { like: query } })),
+        })
+      }
+      where = { and: clauses }
+    }
 
     const result = await payload.find({
       collection: 'community-posts',
@@ -46,44 +127,44 @@ export async function GET(request: NextRequest) {
       sort: '-publishedAt',
       depth: 1,
       overrideAccess: false,
-      user: user || undefined,
+      user: session?.user || undefined,
     })
 
     return NextResponse.json({
-      data: result.docs.map((post) => {
-        const author = typeof post.author === 'object' && post.author !== null
-          ? post.author as unknown as Record<string, unknown>
-          : null
-        const authorID = author?.id ?? post.author
-        const isOwnPost = user?.collection === 'members' &&
-          String(authorID) === String(user.id)
-        return {
-          id: post.id,
-          slug: post.slug,
-          postType: post.postType,
-          title: post.title,
-          topic: post.topic,
-          summary: post.summary,
-          author: author
-            ? {
-                id: author.id,
-                displayName: author.displayName,
-                jobTitle: author.jobTitle,
-              }
-            : { id: post.author },
-          status: post.status,
-          publishedAt: post.publishedAt,
-          ...(isOwnPost ? { moderationNote: post.moderationNote } : {}),
-        }
-      }),
-      pagination: {
-        page: result.page,
-        pageSize: result.limit,
-        total: result.totalDocs,
-        totalPages: result.totalPages,
+      data: {
+        feed,
+        items: result.docs.map((post) => {
+          const author = typeof post.author === 'object' && post.author !== null
+            ? post.author as unknown as Record<string, unknown>
+            : null
+          const authorID = author?.id ?? post.author
+          const isOwnPost = session?.user.collection === 'members' &&
+            String(authorID) === String(session.user.id)
+          return {
+            id: post.id,
+            slug: post.slug,
+            postType: post.postType,
+            title: post.title,
+            topic: post.topic,
+            summary: post.summary,
+            author: author
+              ? { id: author.id, displayName: author.displayName, jobTitle: author.jobTitle }
+              : { id: post.author },
+            status: post.status,
+            publishedAt: post.publishedAt,
+            ...(isOwnPost ? { moderationNote: post.moderationNote } : {}),
+          }
+        }),
+        pagination: {
+          page: result.page,
+          pageSize: result.limit,
+          total: result.totalDocs,
+          totalPages: result.totalPages,
+        },
       },
     })
-  } catch {
+  } catch (error) {
+    console.error('Community feed failed', { name: error instanceof Error ? error.name : 'UnknownError' })
     return NextResponse.json(
       { error: { code: 'COMMUNITY_UNAVAILABLE', message: 'Community posts are temporarily unavailable.' } },
       { status: 503 },
@@ -99,23 +180,11 @@ export async function POST(request: NextRequest) {
     )
   }
 
-  const origin = request.headers.get('origin')
-  if (origin) {
-    try {
-      const originHost = new URL(origin).host
-      const allowedHost = new URL(process.env.NEXT_PUBLIC_SITE_URL || request.nextUrl.origin).host
-      if (originHost !== request.nextUrl.host && originHost !== allowedHost) {
-        return NextResponse.json(
-          { error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } },
-          { status: 403 },
-        )
-      }
-    } catch {
-      return NextResponse.json(
-        { error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } },
-        { status: 403 },
-      )
-    }
+  if (!isSameOriginMutation(request)) {
+    return NextResponse.json(
+      { error: { code: 'ORIGIN_NOT_ALLOWED', message: 'Request origin is not allowed.' } },
+      { status: 403 },
+    )
   }
 
   const contentLength = Number(request.headers.get('content-length') || 0)
@@ -161,8 +230,14 @@ export async function POST(request: NextRequest) {
     }
     const { payload, user } = session
 
-    const rate = checkRateLimit('community-post:' + String(user.id), 5, 60 * 60 * 1000)
-    if (!rate.allowed) {
+    const rate = await checkRateLimit('community-post:' + String(user.id), 5, 60 * 60 * 1000)
+    if (rate.unavailable) {
+    return NextResponse.json(
+      { error: { code: 'RATE_LIMIT_UNAVAILABLE', message: 'Rate limiting is temporarily unavailable.' } },
+      { status: 503 },
+    )
+  }
+  if (!rate.allowed) {
       return NextResponse.json(
         { error: { code: 'RATE_LIMITED', message: 'Please wait before submitting another contribution.' } },
         { status: 429, headers: { 'Retry-After': String(Math.ceil((rate.resetAt - Date.now()) / 1000)) } },

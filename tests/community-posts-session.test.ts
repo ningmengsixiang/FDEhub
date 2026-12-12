@@ -56,7 +56,7 @@ describe('community routes use the shared cookie-aware member session', () => {
         topic: 'AI Agent',
         summary: 'Pending moderation post.',
         author: { id: 7, displayName: 'FDE Member', jobTitle: 'Engineer' },
-        status: 'pending',
+        status: 'in_review',
         moderationNote: 'Please add more detail.',
         publishedAt: null,
       }],
@@ -78,13 +78,26 @@ describe('community routes use the shared cookie-aware member session', () => {
     expect(getActiveMember).toHaveBeenCalledWith(request)
     expect(find).toHaveBeenCalledWith(expect.objectContaining({
       collection: 'community-posts',
-      where: { or: [{ status: { equals: 'published' } }, { author: { equals: 7 } }] },
+      where: {
+        and: [{
+          or: [
+            { and: [
+              { status: { equals: 'published' } },
+              { publishedAt: { less_than_equal: expect.any(String) } },
+            ] },
+            { and: [
+              { author: { equals: 7 } },
+              { status: { in: ['draft', 'in_review', 'revision_requested', 'rejected'] } },
+            ] },
+          ],
+        }],
+      },
       user: activeUser,
       overrideAccess: false,
     }))
-    expect(result.data[0]).toMatchObject({
+    expect(result.data.items[0]).toMatchObject({
       id: 44,
-      status: 'pending',
+      status: 'in_review',
       moderationNote: 'Please add more detail.',
     })
   })

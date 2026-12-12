@@ -3,6 +3,7 @@ import type { Payload, Where } from 'payload'
 import { z } from 'zod'
 import { apiFailure, apiSuccess } from '@/server/api-response'
 import { getActiveMember } from '@/server/member-session'
+import { isSameOriginMutation } from '@/server/request-security'
 import { findPublicMemberContent, resolvePublicMemberContent, type PublicMemberContent } from '@/server/member-content'
 import { getMemberContentHref, isMemberContentType, MEMBER_CONTENT_TYPES, type MemberContentType } from '@/server/member-content-types'
 
@@ -70,6 +71,9 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (!isSameOriginMutation(request)) {
+    return apiFailure(request.headers, 403, 'ORIGIN_NOT_ALLOWED', 'Request origin is not allowed.')
+  }
   const session = await getActiveMember(request).catch(() => null)
   if (!session) return apiFailure(request.headers, 401, 'AUTH_REQUIRED', 'Sign in with an active member account.')
   if (!request.headers.get('content-type')?.toLowerCase().includes('application/json')) {
@@ -170,6 +174,9 @@ export async function POST(request: NextRequest) {
 
 
 export async function DELETE(request: NextRequest) {
+  if (!isSameOriginMutation(request)) {
+    return apiFailure(request.headers, 403, 'ORIGIN_NOT_ALLOWED', 'Request origin is not allowed.')
+  }
   const session = await getActiveMember(request).catch(() => null)
   if (!session) return apiFailure(request.headers, 401, 'AUTH_REQUIRED', 'Sign in with an active member account.')
 

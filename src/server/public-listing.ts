@@ -20,7 +20,8 @@ export type PublicListingItem = {
   caseKind?: string
   versionLabel?: string
   publishedAt?: string
-  author?: unknown
+  authorId?: string | number
+  authorName?: string
   tags?: unknown[]
 }
 
@@ -34,7 +35,10 @@ export async function listPublicItems(
 ): Promise<PublicListingItem[]> {
   const payload = await getPayloadClient()
   const clauses: Where[] = collection === 'community-posts'
-    ? [{ status: { equals: 'published' } }]
+    ? [
+        { status: { equals: 'published' } },
+        { publishedAt: { less_than_equal: new Date().toISOString() } },
+      ]
     : [
         { _status: { equals: 'published' } },
         { editorialStatus: { equals: 'published' } },
@@ -80,6 +84,10 @@ export async function listPublicItems(
 
   return result.docs.map((doc) => {
     const value = doc as unknown as Record<string, unknown>
+    const author = value.author && typeof value.author === 'object'
+      ? value.author as Record<string, unknown>
+      : null
+    const authorID = author?.id ?? value.author
     return {
       id: value.id as string | number,
       title: text(value.title) || 'Untitled',
@@ -92,7 +100,8 @@ export async function listPublicItems(
       caseKind: text(value.caseKind),
       versionLabel: text(value.versionLabel),
       publishedAt: text(value.publishedAt),
-      author: value.author,
+      ...(typeof authorID === 'string' || typeof authorID === 'number' ? { authorId: authorID } : {}),
+      ...(author && typeof author.displayName === 'string' ? { authorName: author.displayName } : {}),
       tags: Array.isArray(value.tags) ? value.tags : [],
     }
   })

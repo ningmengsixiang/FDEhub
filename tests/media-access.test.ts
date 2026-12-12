@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { courseAwareMediaReadAccess } from '../src/access/media-access'
+import { Media } from '../src/collections/Media'
 
 async function runAccess(user: unknown, responses: unknown[]) {
   const find = vi.fn()
@@ -14,6 +15,41 @@ async function runAccess(user: unknown, responses: unknown[]) {
 }
 
 describe('course-aware media access', () => {
+  it('restricts staff authors to clean public media and their own clean uploads', async () => {
+    const { result, find } = await runAccess(
+      { id: 7, collection: 'users', role: 'author' },
+      [],
+    )
+
+    expect(result).toEqual({
+      or: [
+        {
+          and: [
+            { isPublic: { equals: true } },
+            { scanStatus: { equals: 'clean' } },
+          ],
+        },
+        {
+          and: [
+            { uploadedBy: { equals: 7 } },
+            { scanStatus: { equals: 'clean' } },
+          ],
+        },
+      ],
+    })
+    expect(find).not.toHaveBeenCalled()
+  })
+
+  it('allows reviewers to inspect pending media for manual review', async () => {
+    const { result, find } = await runAccess(
+      { id: 2, collection: 'users', role: 'reviewer' },
+      [],
+    )
+
+    expect(result).toBe(true)
+    expect(find).not.toHaveBeenCalled()
+  })
+
   it('allows visitors to read video assets for preview lessons in published courses only', async () => {
     const { result, find } = await runAccess(null, [
       { docs: [{ id: 201, course: 12, isPreview: true, videoAsset: 501 }] },
@@ -92,5 +128,56 @@ describe('course-aware media access', () => {
     )
 
     expect(result).toEqual({ and: [{ isPublic: { equals: true } }, { scanStatus: { equals: 'clean' } }] })
+  })
+})
+
+describe('media publication safety gate', () => {
+  const beforeChange = Media.hooks?.beforeChange?.[0] as unknown as (args: {
+    data: Record<string, unknown>
+    operation: 'create' | 'update'
+    req: { user?: { id: number; collection: string } }
+    originalDoc?: Record<string, unknown>
+  }) => Record<string, unknown>
+
+  it('rejects making pending media public', () => {
+    expect(() => beforeChange({
+      data: { isPublic: true, scanStatus: 'pending' },
+      operation: 'create',
+      req: { user: { id: 1, collection: 'users' } },
+    })).toThrow('Public media requires a clean security scan and a completed security review.')
+  })
+
+  it('rejects making unreviewed clean media public', () => {
+    expect(() => beforeChange({
+      data: { isPublic: true, scanStatus: 'clean' },
+      operation: 'create',
+      req: { user: { id: 1, collection: 'users' } },
+    })).toThrow('Public media requires a clean security scan and a completed security review.')
+  })
+
+  it('allows publication only after a clean scan and security review timestamp', () => {
+    const data = {
+      isPublic: true,
+      scanStatus: 'clean',
+      securityReviewedAt: '2026-12-11T00:00:00.000Z',
+    }
+    expect(beforeChange({
+      data,
+      operation: 'create',
+      req: { user: { id: 1, collection: 'users' } },
+    })).toEqual(expect.objectContaining(data))
+  })
+
+  it('requires unpublishing before a reviewed public file can return to pending', () => {
+    expect(() => beforeChange({
+      data: { scanStatus: 'pending' },
+      operation: 'update',
+      req: { user: { id: 1, collection: 'users' } },
+      originalDoc: {
+        isPublic: true,
+        scanStatus: 'clean',
+        securityReviewedAt: '2026-12-11T00:00:00.000Z',
+      },
+    })).toThrow('Public media requires a clean security scan and a completed security review.')
   })
 })

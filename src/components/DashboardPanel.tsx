@@ -6,6 +6,7 @@ import { MemberProfileEditor } from './MemberProfileEditor'
 import { MemberActivityPanel } from './MemberActivityPanel'
 import { MemberLibraryPanel } from './MemberLibraryPanel'
 import { MemberInquiryPanel } from './MemberInquiryPanel'
+import { MemberFollowPanel } from './MemberFollowPanel'
 import { useEffect, useState } from 'react'
 
 type Profile = {
@@ -94,6 +95,7 @@ export function DashboardPanel() {
 
       <MemberActivityPanel />
       <MemberInquiryPanel />
+      <MemberFollowPanel />
 
       <div className="dashboard-actions">
         <Link className="site-button site-button-primary" href="/community">进入社区</Link>
