@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: fdehub-mobile-ci-\${{ github.ref }}
+  group: fdehub-mobile-ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
