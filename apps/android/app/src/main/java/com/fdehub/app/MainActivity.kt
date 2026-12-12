@@ -586,11 +586,12 @@ private fun LessonContentDialog(
     onDismiss: () -> Unit,
     onLearningDataChanged: () -> Unit
 ) {
-    val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
     val scope = rememberCoroutineScope()
     var progress by remember(lesson.id) { mutableStateOf<LessonProgressItem?>(null) }
     var videoView by remember(lesson.id) { mutableStateOf<VideoView?>(null) }
+    var initialProgressLoaded by remember(lesson.id) { mutableStateOf(false) }
+    var resumeApplied by remember(lesson.id) { mutableStateOf(false) }
     var completing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val videoUrl = lesson.videoUrl?.takeIf { it.startsWith("https://", ignoreCase = true) }
@@ -602,14 +603,15 @@ private fun LessonContentDialog(
                 .onSuccess { progress = it }
                 .onFailure { error = it.message ?: "学习记录读取失败。" }
         }
+        initialProgressLoaded = true
     }
 
-    LaunchedEffect(videoView, progress?.positionSeconds) {
+    LaunchedEffect(videoView, progress?.positionSeconds, initialProgressLoaded) {
         val view = videoView ?: return@LaunchedEffect
+        if (!initialProgressLoaded || resumeApplied) return@LaunchedEffect
         val position = progress?.positionSeconds ?: 0.0
-        if (position > 1.0 && !view.isPlaying) {
-            view.seekTo((position * 1000).toInt())
-        }
+        if (position > 1.0) view.seekTo((position * 1000).toInt())
+        resumeApplied = true
     }
 
     LaunchedEffect(videoView, token, isEnrolled, lesson.id) {
@@ -698,12 +700,22 @@ private fun LessonContentDialog(
                                             val mediaController = MediaController(viewContext)
                                             mediaController.setAnchorView(this)
                                             setMediaController(mediaController)
-                                            setVideoURI(Uri.parse(videoUrl))
-                                            setOnPreparedListener { player ->
-                                                val resume = progress?.positionSeconds ?: 0.0
-                                                if (resume > 1.0) seekTo((resume * 1000).toInt())
-                                                player.start()
+                                            setOnPreparedListener { player -> player.start() }
+                                            setOnCompletionListener { player ->
+                                                if (isEnrolled && token != null && lesson.durationSeconds > 0.0) {
+                                                    scope.launch {
+                                                        runCatching {
+                                                            api.saveVideoProgress(courseId, lesson.id, lesson.durationSeconds, token)
+                                                        }.onSuccess {
+                                                            progress = it
+                                                            onLearningDataChanged()
+                                                        }.onFailure {
+                                                            error = it.message ?: "视频完成状态保存失败。"
+                                                        }
+                                                    }
+                                                }
                                             }
+                                            setVideoURI(Uri.parse(videoUrl))
                                             videoView = this
                                         }
                                     },
