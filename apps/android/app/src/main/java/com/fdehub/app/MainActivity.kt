@@ -577,31 +577,202 @@ private fun LessonRow(lesson: CourseLessonItem, canOpen: Boolean, onClick: () ->
 }
 
 @Composable
-private fun LessonContentDialog(lesson: CourseLessonItem, onDismiss: () -> Unit) {
+private fun LessonContentDialog(
+    lesson: CourseLessonItem,
+    courseId: String,
+    isEnrolled: Boolean,
+    token: String?,
+    api: ApiClient,
+    onDismiss: () -> Unit,
+    onLearningDataChanged: () -> Unit
+) {
+    val context = LocalContext.current
     val uriHandler = LocalUriHandler.current
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(lesson.title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                lesson.summary?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                when (lesson.lessonType) {
-                    "article" -> Text(lesson.articleText?.takeIf(String::isNotBlank) ?: "本课时暂无可显示的正文。")
-                    "external" -> Text("这是一个外部课程课时。")
-                    "video" -> Text("这是一个视频课时，可通过下方链接打开。")
+    val scope = rememberCoroutineScope()
+    var progress by remember(lesson.id) { mutableStateOf<LessonProgressItem?>(null) }
+    var videoView by remember(lesson.id) { mutableStateOf<VideoView?>(null) }
+    var completing by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val videoUrl = lesson.videoUrl?.takeIf { it.startsWith("https://", ignoreCase = true) }
+    val isComplete = progress?.completedAt != null || (progress?.progressPercent ?: 0.0) >= 90.0
+
+    LaunchedEffect(lesson.id, token, isEnrolled) {
+        if (isEnrolled && token != null) {
+            runCatching { api.lessonProgress(courseId, lesson.id, token) }
+                .onSuccess { progress = it }
+                .onFailure { error = it.message ?: "学习记录读取失败。" }
+        }
+    }
+
+    LaunchedEffect(videoView, progress?.positionSeconds) {
+        val view = videoView ?: return@LaunchedEffect
+        val position = progress?.positionSeconds ?: 0.0
+        if (position > 1.0 && !view.isPlaying) {
+            view.seekTo((position * 1000).toInt())
+        }
+    }
+
+    LaunchedEffect(videoView, token, isEnrolled, lesson.id) {
+        if (!isEnrolled || token == null || lesson.lessonType != "video") return@LaunchedEffect
+        while (isActive) {
+            delay(15_000)
+            val view = videoView ?: continue
+            if (!view.isPlaying) continue
+            val position = (view.currentPosition / 1000.0).coerceAtLeast(0.0)
+            if (position <= 0.0) continue
+            runCatching { api.saveVideoProgress(courseId, lesson.id, position, token) }
+                .onSuccess {
+                    progress = it
+                    if (it.completedAt != null || it.courseCompleted == true) onLearningDataChanged()
                 }
-                val target = when (lesson.lessonType) {
-                    "external" -> lesson.externalUrl
-                    "video" -> lesson.videoUrl
-                    else -> null
-                }
-                if (!target.isNullOrBlank() && target.startsWith("https://", ignoreCase = true)) {
-                    TextButton(onClick = { uriHandler.openUri(target) }) { Text("打开学习内容") }
-                }
+                .onFailure { error = it.message ?: "学习进度保存失败。" }
+        }
+    }
+
+    fun closeLesson() {
+        val view = videoView
+        if (isEnrolled && token != null && lesson.lessonType == "video" && view != null && view.currentPosition > 0) {
+            val position = (view.currentPosition / 1000.0).coerceAtLeast(0.0)
+            view.pause()
+            scope.launch {
+                runCatching { api.saveVideoProgress(courseId, lesson.id, position, token) }
+                    .onSuccess {
+                        progress = it
+                        if (it.completedAt != null || it.courseCompleted == true) onLearningDataChanged()
+                    }
+                onDismiss()
             }
-        },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } }
-    )
+        } else {
+            view?.pause()
+            onDismiss()
+        }
+    }
+
+    DisposableEffect(videoView) {
+        onDispose { videoView?.pause() }
+    }
+
+    Dialog(
+        onDismissRequest = { closeLesson() },
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxWidth(0.96f).fillMaxHeight(0.9f),
+            shape = RoundedCornerShape(22.dp),
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        lesson.title,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    TextButton(onClick = { closeLesson() }) { Text("关闭") }
+                }
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    lesson.summary?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+
+                    when (lesson.lessonType) {
+                        "article" -> Text(lesson.articleText?.takeIf(String::isNotBlank) ?: "本课时暂无可显示的正文。")
+                        "external" -> {
+                            Text("这是一个外部课程课时。打开外部学习内容后，可返回此处标记完成。")
+                            val target = lesson.externalUrl?.takeIf { it.startsWith("https://", ignoreCase = true) }
+                            if (target != null) {
+                                OutlinedButton(onClick = { uriHandler.openUri(target) }) { Text("打开外部课程") }
+                            }
+                        }
+                        "video" -> {
+                            if (videoUrl != null) {
+                                AndroidView(
+                                    modifier = Modifier.fillMaxWidth().height(230.dp),
+                                    factory = { viewContext ->
+                                        VideoView(viewContext).apply {
+                                            val mediaController = MediaController(viewContext)
+                                            mediaController.setAnchorView(this)
+                                            setMediaController(mediaController)
+                                            setVideoURI(Uri.parse(videoUrl))
+                                            setOnPreparedListener { player ->
+                                                val resume = progress?.positionSeconds ?: 0.0
+                                                if (resume > 1.0) seekTo((resume * 1000).toInt())
+                                                player.start()
+                                            }
+                                            videoView = this
+                                        }
+                                    },
+                                    update = { view -> videoView = view }
+                                )
+                            } else {
+                                EmptyCard("视频暂不可用", "当前课时没有可播放的 HTTPS 视频地址。")
+                            }
+                            progress?.let { saved ->
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    Row(
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Text("学习进度", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall)
+                                        Text(saved.progressPercent.toInt().toString() + "%", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelSmall)
+                                    }
+                                    LinearProgressIndicator(
+                                        progress = { (saved.progressPercent / 100.0).toFloat().coerceIn(0f, 1f) },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (!isEnrolled) {
+                        Text(
+                            "当前为公开预览。加入课程后可保存学习进度。",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    } else if (lesson.lessonType != "video") {
+                        Button(
+                            onClick = {
+                                if (token != null) {
+                                    scope.launch {
+                                        completing = true
+                                        runCatching { api.completeLesson(courseId, lesson.id, token) }
+                                            .onSuccess {
+                                                progress = it
+                                                error = null
+                                                onLearningDataChanged()
+                                            }
+                                            .onFailure { error = it.message ?: "课时完成状态保存失败。" }
+                                        completing = false
+                                    }
+                                }
+                            },
+                            enabled = !completing && !isComplete,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            if (completing) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            else Text(if (isComplete) "已完成本课时" else "标记为已完成")
+                        }
+                    } else {
+                        Text(
+                            "系统每 15 秒自动保存播放进度，退出课时也会保存当前位置。",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+
+                    error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                }
+                Spacer(Modifier.height(12.dp))
+            }
+        }
+    }
 }
 
 @Composable
