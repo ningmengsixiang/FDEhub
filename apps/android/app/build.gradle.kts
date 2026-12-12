@@ -8,12 +8,16 @@ val selectedApiBaseUrl = configuredApiBaseUrl ?: "http://10.0.2.2:3000"
 
 android {
     namespace = "com.fdehub.app"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.fdehub.app"
         minSdk = 26
-        targetSdk = 36
+        targetSdk = 37
         versionCode = 1
         versionName = "1.0.0"
         buildConfigField("String", "API_BASE_URL", "\"" + selectedApiBaseUrl + "\"")
