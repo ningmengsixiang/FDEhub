@@ -423,6 +423,30 @@ class ApiClient {
         token
     )
 
+    suspend fun myCommunityPosts(token: String): List<JSONObject> =
+        get("/api/v1/me/community-posts", token).optJSONArray("items").toObjectList()
+
+    suspend fun createCommunityDraft(
+        postType: String, title: String, topic: String, summary: String, body: JSONObject, token: String
+    ): JSONObject = post(
+        "/api/v1/me/community-posts",
+        JSONObject().put("postType", postType).put("title", title).put("topic", topic)
+            .put("summary", summary).put("body", body),
+        token
+    )
+
+    suspend fun editableCommunityPost(postId: String, token: String): JSONObject =
+        get("/api/v1/me/community-posts/$postId", token)
+
+    suspend fun resubmitCommunityPost(
+        postId: String, postType: String, title: String, topic: String, summary: String, body: JSONObject, token: String
+    ): JSONObject = patch(
+        "/api/v1/me/community-posts/$postId",
+        JSONObject().put("postType", postType).put("title", title).put("topic", topic)
+            .put("summary", summary).put("body", body),
+        token
+    )
+
     private fun JSONArray?.toObjectList(): List<JSONObject> {
         if (this == null) return emptyList()
         return (0 until length()).mapNotNull { index -> optJSONObject(index) }
