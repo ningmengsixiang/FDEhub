@@ -71,8 +71,8 @@
 
 ## 5. 仍需完成的共同工作
 
-1. 社区投稿图片/附件上传与原生富文本编辑仍未交付。当前仓库没有会员专用媒体上传 API；Media Collection 的上传创建权限目前只允许后台 author/editorial 角色，不能让普通会员直接上传。已新增 `docs/mobile/05-media-upload-security.md` 安全契约与 `docs/mobile/06-native-rich-text-editor.md` 富文本规范。下一步必须先实现会员媒体所有权、文件大小/MIME/真实文件签名校验、隔离存储与安全扫描状态流，再开放上传接口。
-2. 社区投稿本人编辑接口已在 Web 后端实现：GET/PATCH /api/v1/me/community-posts/{postId}，仅允许本人 draft 或 revision_requested 状态；PATCH 后转入 in_review。iOS、Android、HarmonyOS 尚未接入投稿编辑 UI，且新投稿接口当前直接进入审核队列，尚无会员草稿创建 API。
+1. 社区投稿图片/附件上传与原生富文本编辑仍未交付。服务端已实现 Lexical 节点/字段白名单、危险链接协议、嵌套深度、节点数和纯文本长度校验；三端原生富文本工具栏及共享 fixtures 仍待完成。当前仓库没有会员专用媒体上传 API；Media Collection 的上传创建权限目前只允许后台 author/editorial 角色，不能让普通会员直接上传。已新增 `docs/mobile/05-media-upload-security.md` 安全契约与 `docs/mobile/06-native-rich-text-editor.md` 富文本规范。下一步必须先实现会员媒体所有权、文件大小/MIME/真实文件签名校验、隔离存储与安全扫描状态流，再开放上传接口。
+
 3. 服务端已补齐会员投稿草稿创建 API（POST /api/v1/me/community-posts）、本人草稿/修改请求编辑 API（GET/PATCH /api/v1/me/community-posts/{postId}）和本人投稿状态列表；编辑读取返回完整 Lexical JSON，PATCH 后转入 in_review。iOS、Android、HarmonyOS 均已接入草稿保存、编辑读取和重新提交审核。注意：当前原生编辑器仅构造单段 Lexical paragraph，不等于支持完整富文本工具栏。
 4. 会员协议与隐私政策正文、同意版本/时间服务端审计、隐私数据导出/删除流程。
 5. 会员验证邮件已使用 FDEhub 中文品牌模板，并通过 NEXT_PUBLIC_SITE_URL 生成 Web HTTPS 验证链接；密码重置邮件也使用站点 HTTPS 路径。三端原生深链尚未配置。验证邮件重发 API 尚未实现；需先确认 Payload 3.94.2 的原生验证邮件发送能力和令牌更新语义，再设计防账户枚举、会员/IP 双维度限流。
