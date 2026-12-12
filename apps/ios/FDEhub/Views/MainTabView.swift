@@ -1,4 +1,5 @@
 import SwiftUI
+import AVKit
 
 struct MainTabView: View {
     var body: some View {
@@ -69,18 +70,86 @@ struct HomeView: View {
 
 struct CourseView: View {
     @EnvironmentObject private var model: AppModel
+    @State private var selectedView = 0
 
     var body: some View {
         NavigationStack {
-            Group {
-                if model.courses.isEmpty {
-                    EmptyContentView(title: "课程正在准备中", message: "发布的免费课程会显示在这里。")
+            VStack(spacing: 12) {
+                Picker("课程范围", selection: $selectedView) {
+                    Text("发现课程").tag(0)
+                    Text("我的课程").tag(1)
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+
+                if selectedView == 0 {
+                    if model.courses.isEmpty {
+                        EmptyContentView(title: "课程正在准备中", message: "发布的免费课程会显示在这里。")
+                    } else {
+                        List(model.courses) { course in
+                            NavigationLink {
+                                CourseDetailView(course: course)
+                            } label: {
+                                CourseCard(course: course)
+                            }
+                            .listRowBackground(FDEhubTheme.background)
+                        }
+                        .scrollContentBackground(.hidden)
+                    }
+                } else if !model.isAuthenticated {
+                    VStack(spacing: 14) {
+                        EmptyContentView(title: "登录查看我的课程", message: "加入的课程和学习进度会自动同步到这里。")
+                        Button { model.requestLogin() } label: {
+                            Text("登录 / 注册")
+                                .fontWeight(.bold)
+                                .padding(.horizontal, 28)
+                                .padding(.vertical, 12)
+                                .background(FDEhubTheme.gold)
+                                .foregroundStyle(.black)
+                                .clipShape(RoundedRectangle(cornerRadius: 12))
+                        }
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .background(FDEhubTheme.background)
+                } else if model.myCourses.isEmpty {
+                    EmptyContentView(title: "还没有加入课程", message: "选择一门免费课程，开始你的 FDE 学习。")
                 } else {
-                    List(model.courses) { course in
+                    List(model.myCourses) { item in
+                        let course = Course(
+                            id: item.course.id,
+                            title: item.course.title,
+                            summary: item.course.summary,
+                            instructorName: item.course.instructorName,
+                            level: item.course.level,
+                            durationMinutes: item.course.durationMinutes,
+                            isFree: true
+                        )
                         NavigationLink {
                             CourseDetailView(course: course)
                         } label: {
-                            CourseCard(course: course)
+                            VStack(alignment: .leading, spacing: 9) {
+                                HStack {
+                                    Text(item.course.title)
+                                        .font(.headline)
+                                        .foregroundStyle(.white)
+                                    Spacer()
+                                    Text(item.status == "completed" ? "已完成" : "学习中")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(FDEhubTheme.gold)
+                                }
+                                HStack {
+                                    Text("\(item.completedLessons)/\(item.totalLessons) 课时")
+                                    Spacer()
+                                    Text("\(item.progressPercent)%")
+                                        .monospacedDigit()
+                                }
+                                .font(.caption)
+                                .foregroundStyle(FDEhubTheme.muted)
+                                ProgressView(value: Double(item.progressPercent), total: 100)
+                                    .tint(FDEhubTheme.gold)
+                            }
+                            .padding(.vertical, 6)
                         }
                         .listRowBackground(FDEhubTheme.background)
                     }
@@ -88,11 +157,12 @@ struct CourseView: View {
                 }
             }
             .background(FDEhubTheme.background)
-            .navigationTitle("免费课程")
+            .navigationTitle(selectedView == 0 ? "免费课程" : "我的课程")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     Button { Task { await model.loadInitialData() } } label: {
                         Image(systemName: "arrow.clockwise")
+                            .foregroundStyle(FDEhubTheme.gold)
                     }
                 }
             }
@@ -220,7 +290,7 @@ struct CourseDetailView: View {
     private func lessonRow(_ lesson: CourseLesson, enrolled: Bool) -> some View {
         if enrolled || lesson.isPreview {
             NavigationLink {
-                CourseLessonView(lesson: lesson)
+                CourseLessonView(lesson: lesson, courseID: course.id, isEnrolled: enrolled)
             } label: {
                 HStack(spacing: 12) {
                     Image(systemName: lesson.lessonType == "video" ? "play.rectangle" : lesson.lessonType == "external" ? "link" : "doc.text")
@@ -284,7 +354,26 @@ struct CourseDetailView: View {
 }
 
 struct CourseLessonView: View {
+    @EnvironmentObject private var model: AppModel
     let lesson: CourseLesson
+    let courseID: Int
+    let isEnrolled: Bool
+
+    @State private var progress: LessonProgress?
+    @State private var player: AVPlayer?
+    @State private var isCompleting = false
+    @State private var errorMessage: String?
+
+    private var videoURL: URL? {
+        guard let raw = lesson.videoAsset?.string(for: "url"),
+              let url = URL(string: raw),
+              url.scheme?.lowercased() == "https" else { return nil }
+        return url
+    }
+
+    private var isComplete: Bool {
+        (progress?.completedAt != nil) || (progress?.progressPercent ?? 0) >= 90
+    }
 
     var body: some View {
         ScrollView {
@@ -295,6 +384,7 @@ struct CourseLessonView: View {
                 if let summary = lesson.summary {
                     Text(summary).foregroundStyle(FDEhubTheme.muted)
                 }
+
                 if lesson.lessonType == "article" {
                     let articleText = lesson.articleBody?.plainText ?? ""
                     Text(articleText.isEmpty ? "本课时暂无可显示的正文。" : articleText)
@@ -310,16 +400,60 @@ struct CourseLessonView: View {
                     Link("打开外部课程", destination: url)
                         .fontWeight(.semibold)
                         .foregroundStyle(FDEhubTheme.gold)
-                } else if lesson.lessonType == "video",
-                          let videoURL = lesson.videoAsset?.string(for: "url"),
-                          let url = URL(string: videoURL),
-                          url.scheme?.lowercased() == "https" {
-                    Link("打开课程视频", destination: url)
-                        .fontWeight(.semibold)
-                        .foregroundStyle(FDEhubTheme.gold)
+                } else if lesson.lessonType == "video", let player {
+                    VideoPlayer(player: player)
+                        .frame(height: 230)
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                } else if lesson.lessonType == "video" {
+                    EmptyContentView(title: "视频暂不可用", message: "当前课时没有可播放的 HTTPS 视频地址。")
+                        .frame(minHeight: 150)
                 } else {
                     Text("该课时内容暂不可用，请联系课程管理员。")
                         .foregroundStyle(FDEhubTheme.muted)
+                }
+
+                if lesson.lessonType == "video", let progress {
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text("学习进度")
+                            Spacer()
+                            Text("\(Int(progress.progressPercent.rounded()))%")
+                                .monospacedDigit()
+                        }
+                        .font(.caption)
+                        .foregroundStyle(FDEhubTheme.muted)
+                        ProgressView(value: progress.progressPercent, total: 100)
+                            .tint(FDEhubTheme.gold)
+                    }
+                }
+
+                if isEnrolled && lesson.lessonType != "video" {
+                    Button {
+                        Task { await markComplete() }
+                    } label: {
+                        HStack {
+                            if isCompleting { ProgressView().tint(.black) }
+                            Image(systemName: isComplete ? "checkmark.circle.fill" : "checkmark.circle")
+                            Text(isComplete ? "已完成本课时" : "标记为已完成")
+                                .fontWeight(.semibold)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(isComplete ? FDEhubTheme.surface : FDEhubTheme.gold)
+                        .foregroundStyle(isComplete ? FDEhubTheme.gold : .black)
+                        .clipShape(RoundedRectangle(cornerRadius: 13))
+                    }
+                    .disabled(isCompleting || isComplete)
+                } else if !isEnrolled {
+                    Text("当前为公开预览。加入课程后可保存学习进度。")
+                        .font(.caption)
+                        .foregroundStyle(FDEhubTheme.muted)
+                }
+
+                if let errorMessage {
+                    Text(errorMessage)
+                        .font(.footnote)
+                        .foregroundStyle(FDEhubTheme.danger)
                 }
             }
             .padding(20)
@@ -327,6 +461,80 @@ struct CourseLessonView: View {
         .background(FDEhubTheme.background)
         .navigationTitle("课时内容")
         .navigationBarTitleDisplayMode(.inline)
+        .task {
+            await loadLesson()
+            await saveProgressWhilePlaying()
+        }
+        .onDisappear {
+            guard isEnrolled, lesson.lessonType == "video", let player else { return }
+            let position = max(0, player.currentTime().seconds)
+            player.pause()
+            Task {
+                do {
+                    progress = try await model.saveVideoProgress(
+                        courseID: courseID,
+                        lessonID: lesson.id,
+                        positionSeconds: position
+                    )
+                } catch {
+                    // Keep the most recent on-screen position; the server remains the source of truth.
+                }
+            }
+        }
+    }
+
+    private func loadLesson() async {
+        if isEnrolled {
+            do {
+                progress = try await model.lessonProgress(courseID: courseID, lessonID: lesson.id)
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+
+        guard lesson.lessonType == "video", let url = videoURL else { return }
+        let videoPlayer = AVPlayer(url: url)
+        if let position = progress?.positionSeconds, position > 1 {
+            _ = await videoPlayer.seek(
+                to: CMTime(seconds: position, preferredTimescale: 600),
+                toleranceBefore: .zero,
+                toleranceAfter: .zero
+            )
+        }
+        player = videoPlayer
+    }
+
+    private func saveProgressWhilePlaying() async {
+        guard isEnrolled, lesson.lessonType == "video" else { return }
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(15))
+            guard !Task.isCancelled, let player, player.timeControlStatus == .playing else {
+                if Task.isCancelled { return }
+                continue
+            }
+            let position = max(0, player.currentTime().seconds)
+            guard position > 0 else { continue }
+            do {
+                progress = try await model.saveVideoProgress(
+                    courseID: courseID,
+                    lessonID: lesson.id,
+                    positionSeconds: position
+                )
+            } catch {
+                errorMessage = error.localizedDescription
+            }
+        }
+    }
+
+    private func markComplete() async {
+        isCompleting = true
+        defer { isCompleting = false }
+        do {
+            progress = try await model.completeLesson(courseID: courseID, lessonID: lesson.id)
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
     }
 }
 
