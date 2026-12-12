@@ -717,7 +717,8 @@ struct CommunityPostDetailView: View {
             async let commentsResult = model.communityComments(postID: post.id)
             detail = try await detailResult
             likeState = try await likeResult
-            comments = try await commentsResult.items
+            let loadedComments = try await commentsResult
+            comments = loadedComments.items
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
