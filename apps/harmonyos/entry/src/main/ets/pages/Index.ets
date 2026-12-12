@@ -1463,7 +1463,7 @@ struct Index {
   private LoginOverlay() {
     Stack({ alignContent: Alignment.Center }) {
       Column().width('100%').height('100%').backgroundColor('#CC000000')
-        .onClick(() => this.loginVisible = false);
+        .onClick(() => { this.loginVisible = false; this.pendingCommunityFeed = null; });
       Column({ space: 14 }) {
         Text('欢迎回到 FDEhub').fontSize(21).fontWeight(FontWeight.Bold).fontColor(WHITE);
         Text('使用现有 FDEhub 邮箱账号登录，多端共用学习记录。').fontSize(12).fontColor(MUTED);
