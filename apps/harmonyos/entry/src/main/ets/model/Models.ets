@@ -212,7 +212,7 @@ export interface MemberRegistrationInput {
   displayName: string;
   jobTitle?: string;
   acceptedTerms: true;
-  website: string;
+  website?: string;
 }
 
 export interface AuthAcceptedResult {
