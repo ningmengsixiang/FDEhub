@@ -540,15 +540,34 @@ struct CourseLessonView: View {
 
 struct CommunityView: View {
     @EnvironmentObject private var model: AppModel
+    @State private var selectedFeed = "recommended"
 
     var body: some View {
         NavigationStack {
-            Group {
-                if model.posts.isEmpty {
-                    EmptyContentView(title: "社区动态", message: "目前还没有公开发布的社区内容。")
+            VStack(spacing: 12) {
+                Picker("动态范围", selection: $selectedFeed) {
+                    Text("推荐").tag("recommended")
+                    Text("我的关注").tag("following")
+                }
+                .pickerStyle(.segmented)
+                .padding(.horizontal, 16)
+                .padding(.top, 10)
+
+                if selectedFeed == "following" && !model.isAuthenticated {
+                    EmptyContentView(title: "登录查看关注动态", message: "关注 FDE 工程师后，这里会展示他们发布的公开实践。")
+                    Button("登录 / 注册") { model.requestLogin() }
+                        .buttonStyle(.borderedProminent)
+                        .tint(FDEhubTheme.gold)
+                } else if model.posts.isEmpty {
+                    EmptyContentView(title: "社区动态", message: selectedFeed == "following" ? "你关注的成员暂时没有公开动态。" : "目前还没有公开发布的社区内容。")
                 } else {
                     List(model.posts) { post in
-                        PostCard(post: post).listRowBackground(FDEhubTheme.background)
+                        NavigationLink {
+                            CommunityPostDetailView(post: post)
+                        } label: {
+                            PostCard(post: post)
+                        }
+                        .listRowBackground(FDEhubTheme.background)
                     }
                     .scrollContentBackground(.hidden)
                 }
@@ -557,12 +576,200 @@ struct CommunityView: View {
             .navigationTitle("社区")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { Task { await model.loadInitialData() } } label: {
-                        Image(systemName: "arrow.clockwise")
+                    Button { Task { await model.loadCommunityPosts(feed: selectedFeed) } } label: {
+                        Image(systemName: "arrow.clockwise").foregroundStyle(FDEhubTheme.gold)
                     }
                 }
             }
+            .task(id: selectedFeed) {
+                await model.loadCommunityPosts(feed: selectedFeed)
+            }
         }
+    }
+}
+
+struct CommunityPostDetailView: View {
+    @EnvironmentObject private var model: AppModel
+    let post: CommunityPost
+
+    @State private var detail: CommunityPostDetail?
+    @State private var likeState: CommunityLikeState?
+    @State private var comments: [CommunityComment] = []
+    @State private var commentText = ""
+    @State private var isLoading = true
+    @State private var isSubmitting = false
+    @State private var isFollowing = false
+    @State private var message: String?
+    @State private var errorMessage: String?
+    @State private var showReportConfirmation = false
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                if isLoading {
+                    ProgressView().tint(FDEhubTheme.gold).frame(maxWidth: .infinity)
+                }
+                if let detail {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(detail.topic ?? "社区分享")
+                            .font(.caption.weight(.bold))
+                            .foregroundStyle(FDEhubTheme.gold)
+                        Text(detail.title)
+                            .font(.title2.bold())
+                            .foregroundStyle(.white)
+                        Text(detail.author.displayName ?? "FDEhub 会员")
+                            .font(.caption)
+                            .foregroundStyle(FDEhubTheme.muted)
+                        Text(detail.body?.plainText ?? detail.summary ?? "暂无正文")
+                            .foregroundStyle(.white)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if let job = detail.author.jobTitle {
+                            Text(job).font(.caption).foregroundStyle(FDEhubTheme.muted)
+                        }
+                    }
+                    .padding(18)
+                    .background(FDEhubTheme.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+
+                    HStack(spacing: 18) {
+                        Button {
+                            Task { await toggleLike() }
+                        } label: {
+                            Label("\(likeState?.likeCount ?? 0)", systemImage: likeState?.liked == true ? "heart.fill" : "heart")
+                                .foregroundStyle(FDEhubTheme.gold)
+                        }
+                        .disabled(isSubmitting)
+                        Button("举报") { showReportConfirmation = true }
+                            .foregroundStyle(FDEhubTheme.muted)
+                        if let authorID = detail.author.id, model.isAuthenticated {
+                            Button(isFollowing ? "已关注" : "关注作者") {
+                                Task { await toggleFollow(memberID: authorID) }
+                            }
+                            .foregroundStyle(FDEhubTheme.gold)
+                        }
+                    }
+
+                    Divider().overlay(FDEhubTheme.muted.opacity(0.35))
+                    Text("评论（\(comments.count)）").font(.headline).foregroundStyle(.white)
+                    if model.isAuthenticated {
+                        HStack {
+                            TextField("写下你的评论（2–2000 字）", text: $commentText, axis: .vertical)
+                                .textFieldStyle(.roundedBorder)
+                            Button("发送") { Task { await submitComment() } }
+                                .disabled(isSubmitting || commentText.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
+                                .tint(FDEhubTheme.gold)
+                        }
+                    } else {
+                        Button("登录后参与评论") { model.requestLogin() }
+                            .foregroundStyle(FDEhubTheme.gold)
+                    }
+                    ForEach(comments) { comment in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack {
+                                Text(comment.member.displayName ?? "会员")
+                                    .font(.subheadline.weight(.semibold)).foregroundStyle(.white)
+                                Spacer()
+                                if comment.status == "pending" {
+                                    Text("审核中").font(.caption).foregroundStyle(FDEhubTheme.gold)
+                                }
+                            }
+                            Text(comment.body).font(.subheadline).foregroundStyle(FDEhubTheme.muted)
+                            if comment.status == "pending" {
+                                Button("撤回待审评论") {
+                                    Task { await withdrawComment(comment.id) }
+                                }
+                                .font(.caption).foregroundStyle(FDEhubTheme.danger)
+                            }
+                        }
+                        .padding(12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(FDEhubTheme.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+                } else if !isLoading {
+                    EmptyContentView(title: "动态暂不可用", message: errorMessage ?? "请稍后重试。")
+                }
+                if let message { Text(message).font(.footnote).foregroundStyle(FDEhubTheme.gold) }
+                if let errorMessage { Text(errorMessage).font(.footnote).foregroundStyle(FDEhubTheme.danger) }
+            }
+            .padding(18)
+        }
+        .background(FDEhubTheme.background)
+        .navigationTitle("动态详情")
+        .navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("举报这条动态", isPresented: $showReportConfirmation) {
+            Button("提交举报", role: .destructive) {
+                Task { await reportPost() }
+            }
+            Button("取消", role: .cancel) {}
+        } message: {
+            Text("举报将提交给社区审核人员处理。")
+        }
+        .task { await loadDetail() }
+    }
+
+    private func loadDetail() async {
+        isLoading = true
+        defer { isLoading = false }
+        do {
+            async let detailResult = model.communityPostDetail(postID: post.id)
+            async let likeResult = model.communityLikeState(postID: post.id)
+            async let commentsResult = model.communityComments(postID: post.id)
+            detail = try await detailResult
+            likeState = try await likeResult
+            comments = try await commentsResult.items
+            errorMessage = nil
+        } catch {
+            errorMessage = error.localizedDescription
+        }
+    }
+
+    private func toggleLike() async {
+        guard model.isAuthenticated else { model.requestLogin(); return }
+        guard let current = likeState else { return }
+        isSubmitting = true
+        defer { isSubmitting = false }
+        do {
+            let result = try await model.setCommunityLike(postID: post.id, liked: !current.liked)
+            likeState = CommunityLikeState(postId: post.id, liked: result.liked, likeCount: result.likeCount)
+            errorMessage = nil
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    private func submitComment() async {
+        isSubmitting = true
+        defer { isSubmitting = false }
+        do {
+            let result = try await model.addCommunityComment(postID: post.id, body: commentText)
+            commentText = ""
+            message = result.message ?? "评论已提交，审核通过后公开。"
+            comments = try await model.communityComments(postID: post.id).items
+            errorMessage = nil
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    private func withdrawComment(_ id: Int) async {
+        do {
+            _ = try await model.withdrawCommunityComment(commentID: id)
+            comments = try await model.communityComments(postID: post.id).items
+            message = "已撤回待审核评论。"
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    private func reportPost() async {
+        do {
+            _ = try await model.reportCommunityPost(postID: post.id)
+            message = "举报已提交，感谢你帮助维护社区环境。"
+            errorMessage = nil
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    private func toggleFollow(memberID: Int) async {
+        do {
+            let result = try await model.setMemberFollow(memberID: memberID, following: !isFollowing)
+            isFollowing = result.following
+            message = result.following ? "已关注作者。" : "已取消关注。"
+        } catch { errorMessage = error.localizedDescription }
     }
 }
 
