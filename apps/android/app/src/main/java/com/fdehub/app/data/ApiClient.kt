@@ -39,6 +39,12 @@ class ApiClient {
         return payload.getString("accessToken") to user.optString("displayName", "FDEhub 会员")
     }
 
+    suspend fun refresh(token: String): Pair<String, String> {
+        val payload = post("/api/v1/auth/refresh", JSONObject(), token)
+        val user = payload.optJSONObject("user") ?: JSONObject()
+        return payload.getString("accessToken") to user.optString("displayName", "FDEhub 会员")
+    }
+
     suspend fun logout(token: String) {
         post("/api/v1/auth/logout", JSONObject(), token)
     }
