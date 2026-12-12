@@ -1,6 +1,6 @@
 import { http } from '@kit.NetworkKit';
 import { FDEHUB_API_BASE_URL } from '../config/ApiConfig';
-import { AuthPayload, CommunityPost, CommunityPostDetail, CommunityLikeState, CommunityCommentsPayload, CommunityCommentCreateResult, CommunityReportResult, Course, CourseDetail, LessonProgress, MyCourse, MemberProfile, MemberProfileUpdate, MemberContentType, MemberBookmarksPayload, MemberRecentViewsPayload, MemberCommunitySubmissionsPayload, CreateCommunityPostInput, CreateCommunityPostResult, CommunityFollowState, CommunityFollowListPayload, CommunityFollowMutationResult, MemberRegistrationInput, AuthAcceptedResult, EmailVerificationResult } from '../model/Models';
+import { AuthPayload, CommunityPost, CommunityPostDetail, CommunityLikeState, CommunityCommentsPayload, CommunityCommentCreateResult, CommunityReportResult, Course, CourseDetail, LessonProgress, MyCourse, MemberProfile, MemberProfileUpdate, MemberContentType, MemberBookmarksPayload, MemberRecentViewsPayload, MemberCommunitySubmissionsPayload, EditableCommunityPost, CreateCommunityPostInput, CreateCommunityPostResult, CommunityFollowState, CommunityFollowListPayload, CommunityFollowMutationResult, MemberRegistrationInput, AuthAcceptedResult, EmailVerificationResult } from '../model/Models';
 
 interface ApiEnvelope<T> { data: T; }
 interface ApiErrorEnvelope { error?: { code?: string; message?: string }; }
@@ -242,6 +242,30 @@ export class ApiClient {
       '/api/v1/me/community-posts',
       http.RequestMethod.GET,
       undefined,
+      token
+    );
+  }
+  async createCommunityDraft(input: CreateCommunityPostInput, token: string): Promise<CreateCommunityPostResult> {
+    return this.send<CreateCommunityPostResult>(
+      '/api/v1/me/community-posts',
+      http.RequestMethod.POST,
+      input as Object,
+      token
+    );
+  }
+  async editableCommunityPost(postId: number, token: string): Promise<EditableCommunityPost> {
+    return this.send<EditableCommunityPost>(
+      '/api/v1/me/community-posts/' + postId.toString(),
+      http.RequestMethod.GET,
+      undefined,
+      token
+    );
+  }
+  async resubmitCommunityPost(postId: number, input: CreateCommunityPostInput, token: string): Promise<CreateCommunityPostResult> {
+    return this.send<CreateCommunityPostResult>(
+      '/api/v1/me/community-posts/' + postId.toString(),
+      http.RequestMethod.PATCH,
+      input as Object,
       token
     );
   }
