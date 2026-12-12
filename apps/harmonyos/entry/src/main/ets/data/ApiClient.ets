@@ -63,6 +63,44 @@ export class ApiClient {
     return result.items;
   }
 
+
+  async communityPostDetail(postId: number, token?: string): Promise<CommunityPostDetail> {
+    return this.send<CommunityPostDetail>('/api/v1/community/posts/' + postId.toString(), http.RequestMethod.GET, undefined, token);
+  }
+  async communityLikeState(postId: number, token?: string): Promise<CommunityLikeState> {
+    return this.send<CommunityLikeState>('/api/v1/community/posts/' + postId.toString() + '/like', http.RequestMethod.GET, undefined, token);
+  }
+  async likeCommunityPost(postId: number, token: string): Promise<{ liked: boolean; likeCount: number }> {
+    return this.send<{ liked: boolean; likeCount: number }>(
+      '/api/v1/community/posts/' + postId.toString() + '/like', http.RequestMethod.POST, {}, token);
+  }
+  async unlikeCommunityPost(postId: number, token: string): Promise<{ liked: boolean; likeCount: number }> {
+    return this.send<{ liked: boolean; likeCount: number }>(
+      '/api/v1/community/posts/' + postId.toString() + '/like', http.RequestMethod.DELETE, undefined, token);
+  }
+  async communityComments(postId: number, token?: string): Promise<CommunityCommentsPayload> {
+    return this.send<CommunityCommentsPayload>(
+      '/api/v1/community/posts/' + postId.toString() + '/comments', http.RequestMethod.GET, undefined, token);
+  }
+  async createCommunityComment(postId: number, body: string, token: string): Promise<CommunityCommentCreateResult> {
+    return this.send<CommunityCommentCreateResult>(
+      '/api/v1/community/posts/' + postId.toString() + '/comments',
+      http.RequestMethod.POST, { body: body }, token);
+  }
+  async reportCommunityPost(
+    postId: number,
+    reason: string,
+    description: string,
+    token: string
+  ): Promise<CommunityReportResult> {
+    return this.send<CommunityReportResult>(
+      '/api/v1/community/reports',
+      http.RequestMethod.POST,
+      { targetType: 'post', targetId: postId.toString(), reason: reason, description: description },
+      token
+    );
+  }
+
   private async send<T>(path: string, method: http.RequestMethod, body?: Object, token?: string): Promise<T> {
     this.ensureBaseUrl();
     const client = http.createHttp();
