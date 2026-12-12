@@ -285,6 +285,24 @@ class ApiClient {
         if (following) post("/api/v1/community/members/$memberId/follow", JSONObject(), token)
         else delete("/api/v1/community/members/$memberId/follow", token)
 
+    suspend fun createCommunityPost(
+        postType: String,
+        title: String,
+        topic: String,
+        summary: String,
+        body: JSONObject,
+        token: String
+    ): JSONObject = post(
+        "/api/v1/community/posts",
+        JSONObject()
+            .put("postType", postType)
+            .put("title", title)
+            .put("topic", topic)
+            .put("summary", summary)
+            .put("body", body),
+        token
+    )
+
     private fun JSONArray?.toObjectList(): List<JSONObject> {
         if (this == null) return emptyList()
         return (0 until length()).mapNotNull { index -> optJSONObject(index) }
