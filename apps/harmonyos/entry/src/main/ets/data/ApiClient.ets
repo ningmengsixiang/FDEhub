@@ -1,6 +1,6 @@
 import { http } from '@kit.NetworkKit';
 import { FDEHUB_API_BASE_URL } from '../config/ApiConfig';
-import { AuthPayload, CommunityPost, CommunityPostDetail, CommunityLikeState, CommunityCommentsPayload, CommunityCommentCreateResult, CommunityReportResult, Course, CourseDetail, LessonProgress, MyCourse, MemberProfile, MemberProfileUpdate, MemberContentType, MemberBookmarksPayload, MemberRecentViewsPayload, MemberCommunitySubmissionsPayload, CreateCommunityPostInput, CreateCommunityPostResult, CommunityFollowState, CommunityFollowListPayload } from '../model/Models';
+import { AuthPayload, CommunityPost, CommunityPostDetail, CommunityLikeState, CommunityCommentsPayload, CommunityCommentCreateResult, CommunityReportResult, Course, CourseDetail, LessonProgress, MyCourse, MemberProfile, MemberProfileUpdate, MemberContentType, MemberBookmarksPayload, MemberRecentViewsPayload, MemberCommunitySubmissionsPayload, CreateCommunityPostInput, CreateCommunityPostResult, CommunityFollowState, CommunityFollowListPayload, CommunityFollowMutationResult } from '../model/Models';
 
 interface ApiEnvelope<T> { data: T; }
 interface ApiErrorEnvelope { error?: { code?: string; message?: string }; }
@@ -77,16 +77,16 @@ export class ApiClient {
       token
     );
   }
-  async followCommunityMember(memberId: number, token: string): Promise<CommunityFollowState> {
-    return this.send<CommunityFollowState>(
+  async followCommunityMember(memberId: number, token: string): Promise<CommunityFollowMutationResult> {
+    return this.send<CommunityFollowMutationResult>(
       '/api/v1/community/members/' + memberId.toString() + '/follow',
       http.RequestMethod.POST,
       {},
       token
     );
   }
-  async unfollowCommunityMember(memberId: number, token: string): Promise<CommunityFollowState> {
-    return this.send<CommunityFollowState>(
+  async unfollowCommunityMember(memberId: number, token: string): Promise<CommunityFollowMutationResult> {
+    return this.send<CommunityFollowMutationResult>(
       '/api/v1/community/members/' + memberId.toString() + '/follow',
       http.RequestMethod.DELETE,
       undefined,
