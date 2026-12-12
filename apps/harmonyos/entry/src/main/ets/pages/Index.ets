@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { Course, CourseDetail, CourseLesson, CommunityPost, CommunityPostDetail, CommunityComment, MyCourse } from '../model/Models';
+import { Course, CourseDetail, CourseLesson, CommunityPost, CommunityPostDetail, CommunityComment, MyCourse, MemberProfile, MemberContentRecord, MemberCommunitySubmission, MemberContentType } from '../model/Models';
 import { ApiClient, ApiClientError } from '../data/ApiClient';
 import { SecureTokenStore } from '../security/SecureTokenStore';
 import { articlePlainText } from '../utils/ArticleText';
@@ -44,6 +44,17 @@ struct Index {
   @State courses: Course[] = [];
   @State posts: CommunityPost[] = [];
   @State myCourses: MyCourse[] = [];
+  @State memberProfile: MemberProfile | null = null;
+  @State editingProfile: boolean = false;
+  @State profileDisplayName: string = '';
+  @State profileJobTitle: string = '';
+  @State profileBio: string = '';
+  @State profileFocusAreas: string[] = [];
+  @State savedBookmarks: MemberContentRecord[] = [];
+  @State recentViews: MemberContentRecord[] = [];
+  @State myCommunitySubmissions: MemberCommunitySubmission[] = [];
+  @State selectedCourseBookmarked: boolean = false;
+  @State selectedPostBookmarked: boolean = false;
   @State selectedPost: CommunityPost | null = null;
   @State selectedPostDetail: CommunityPostDetail | null = null;
   @State communityLikeCount: number = 0;
@@ -156,7 +167,140 @@ struct Index {
     this.token = '';
     this.displayName = 'FDEhub 访客';
     this.myCourses = [];
+    this.memberProfile = null;
+    this.savedBookmarks = [];
+    this.recentViews = [];
+    this.myCommunitySubmissions = [];
+    this.editingProfile = false;
     this.infoMessage = '已安全退出登录。';
+  }
+
+  private async loadPersonalCenter(): Promise<void> {
+    if (this.token.length === 0) return;
+    try {
+      const results = await this.withSession((token: string) => Promise.all([
+        this.api.memberProfile(token),
+        this.api.memberBookmarks(token),
+        this.api.memberRecentViews(token),
+        this.api.myCommunityPosts(token)
+      ]));
+      this.memberProfile = results[0];
+      this.profileDisplayName = results[0].displayName ?? '';
+      this.profileJobTitle = results[0].jobTitle ?? '';
+      this.profileBio = results[0].bio ?? '';
+      this.profileFocusAreas = results[0].focusAreas ?? [];
+      this.savedBookmarks = results[1].items;
+      this.recentViews = results[2].items;
+      this.myCommunitySubmissions = results[3].items;
+      this.displayName = results[0].displayName ?? 'FDEhub 会员';
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '无法加载个人中心数据。');
+    }
+  }
+
+  private toggleProfileFocus(value: string): void {
+    if (this.profileFocusAreas.includes(value)) {
+      this.profileFocusAreas = this.profileFocusAreas.filter((item: string) => item !== value);
+    } else if (this.profileFocusAreas.length < 5) {
+      this.profileFocusAreas = [...this.profileFocusAreas, value];
+    } else {
+      this.errorMessage = '最多选择 5 个关注方向。';
+    }
+  }
+
+  private async saveMemberProfile(): Promise<void> {
+    if (this.profileDisplayName.trim().length < 2 || this.profileDisplayName.trim().length > 80) {
+      this.errorMessage = '显示名称需要填写 2–80 个字符。';
+      return;
+    }
+    if (this.profileJobTitle.trim().length > 120 || this.profileBio.trim().length > 600) {
+      this.errorMessage = '职位最多 120 字，个人简介最多 600 字。';
+      return;
+    }
+    this.loading = true;
+    try {
+      const profile = await this.withSession((token: string) => this.api.updateMemberProfile({
+        displayName: this.profileDisplayName.trim(),
+        jobTitle: this.profileJobTitle.trim(),
+        bio: this.profileBio.trim(),
+        focusAreas: this.profileFocusAreas
+      }, token));
+      this.memberProfile = profile;
+      this.displayName = profile.displayName ?? 'FDEhub 会员';
+      this.editingProfile = false;
+      this.infoMessage = '个人资料已保存。';
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '保存个人资料失败。');
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private async refreshSavedBookmarks(): Promise<void> {
+    if (this.token.length === 0) {
+      this.savedBookmarks = [];
+      return;
+    }
+    const result = await this.withSession((token: string) => this.api.memberBookmarks(token));
+    this.savedBookmarks = result.items;
+  }
+
+  private async toggleBookmark(targetType: MemberContentType, targetId: number, current: boolean): Promise<void> {
+    if (this.token.length === 0) {
+      this.loginVisible = true;
+      this.errorMessage = '登录后可以收藏内容。';
+      return;
+    }
+    this.loading = true;
+    try {
+      await this.withSession(async (token: string) => {
+        if (current) {
+          await this.api.removeBookmark(targetType, targetId, token);
+        } else {
+          await this.api.addBookmark(targetType, targetId, token);
+        }
+      });
+      if (targetType === 'courses') this.selectedCourseBookmarked = !current;
+      if (targetType === 'community-posts') this.selectedPostBookmarked = !current;
+      await this.refreshSavedBookmarks();
+      this.infoMessage = current ? '已取消收藏。' : '已加入收藏。';
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '收藏操作失败。');
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private async clearRecentHistory(): Promise<void> {
+    if (this.token.length === 0) return;
+    this.loading = true;
+    try {
+      await this.withSession((token: string) => this.api.clearRecentViews(token));
+      this.recentViews = [];
+      this.infoMessage = '最近浏览记录已清除。';
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '清除最近浏览失败。');
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private async openMemberContent(item: MemberContentRecord): Promise<void> {
+    if (item.targetType === 'courses') {
+      const course = this.courses.find((value: Course) => value.id.toString() === item.targetId);
+      if (course !== undefined) {
+        await this.openCourse(course);
+      } else {
+        this.errorMessage = '当前课程列表中找不到这条收藏，请刷新后重试。';
+      }
+    } else if (item.targetType === 'community-posts') {
+      const postId = Number(item.targetId);
+      if (Number.isSafeInteger(postId) && postId > 0) {
+        await this.openPost({ id: postId, title: item.title, summary: item.summary, status: 'published' });
+      }
+    } else {
+      this.errorMessage = '此内容类型暂未接入鸿蒙原生阅读页。';
+    }
   }
 
   private async reloadCommunityPost(postId: number): Promise<void> {
