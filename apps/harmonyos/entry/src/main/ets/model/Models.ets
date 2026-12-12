@@ -155,6 +155,17 @@ export interface MemberCommunitySubmissionsPayload {
   pagination?: { page: number; pageSize: number; total: number; totalPages: number };
 }
 
+export interface EditableCommunityPost {
+  id: number;
+  postType: 'practice' | 'discussion' | 'case' | 'resource';
+  title: string;
+  topic: string;
+  summary: string;
+  bodyText: string;
+  status: 'draft' | 'revision_requested';
+  moderationNote?: string | null;
+}
+
 export interface CreateCommunityPostInput {
   postType: 'practice' | 'discussion' | 'case' | 'resource';
   title: string;
