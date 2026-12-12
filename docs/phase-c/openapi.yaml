@@ -268,3 +268,60 @@ paths:
         '401': { description: Active member authentication required }
         '422': { description: Invalid follow list type }
         '503': { description: Community service unavailable }
+  /me/community-posts:
+    get:
+      summary: List the current member own community contributions and moderation statuses
+      security: [{ PayloadJWT: [] }]
+      responses:
+        '200': { description: Own posts including drafts, in-review, revision-requested, rejected and published states }
+        '401': { description: Active member authentication required }
+        '503': { description: Community service unavailable }
+    post:
+      summary: Save a community contribution as a private draft
+      security: [{ PayloadJWT: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CommunityPostInput' }
+      responses:
+        '201': { description: Private draft created; response includes id, slug and draft status }
+        '400': { description: Invalid JSON }
+        '401': { description: Active member authentication required }
+        '403': { description: Cross-origin write rejected }
+        '413': { description: Request body exceeds the 36000-character limit }
+        '415': { description: Content-Type must be application/json }
+        '422': { description: Draft validation failed }
+        '429': { description: Member draft rate limit exceeded }
+        '503': { description: Draft service or shared rate limiter unavailable }
+  /me/community-posts/{postId}:
+    parameters:
+      - { name: postId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    get:
+      summary: Load an editable draft or revision-requested post owned by the current member
+      security: [{ PayloadJWT: [] }]
+      responses:
+        '200': { description: Editable post including full Lexical editor JSON and moderation note }
+        '400': { description: Invalid post ID }
+        '401': { description: Active member authentication required }
+        '404': { description: Post is not editable or not owned by the current member }
+        '503': { description: Community service unavailable }
+    patch:
+      summary: Resubmit an owned draft or revision-requested post for moderation
+      security: [{ PayloadJWT: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CommunityPostInput' }
+      responses:
+        '200': { description: Post updated and moved to in_review; moderation note cleared }
+        '400': { description: Invalid JSON or post ID }
+        '401': { description: Active member authentication required }
+        '403': { description: Cross-origin write rejected }
+        '404': { description: Post is not editable or not owned by the current member }
+        '413': { description: Request body exceeds the 36000-character limit }
+        '415': { description: Content-Type must be application/json }
+        '422': { description: Post validation failed }
+        '429': { description: Member edit rate limit exceeded }
+        '503': { description: Community service or shared rate limiter unavailable }
