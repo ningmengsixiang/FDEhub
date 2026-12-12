@@ -92,3 +92,80 @@ export interface CommunityReportResult {
   submitted: boolean;
   alreadySubmitted: boolean;
 }
+
+export type MemberContentType =
+  'content' | 'playbooks' | 'cases' | 'resources' | 'community-posts' | 'courses';
+
+export interface MemberProfile {
+  id: number;
+  email: string;
+  displayName?: string;
+  jobTitle?: string;
+  bio?: string;
+  focusAreas?: string[];
+  createdAt?: string;
+}
+
+export interface MemberProfileUpdate {
+  displayName?: string;
+  jobTitle?: string;
+  bio?: string;
+  focusAreas?: string[];
+}
+
+export interface MemberContentRecord {
+  id: number;
+  targetType: MemberContentType;
+  targetId: string;
+  title: string;
+  summary?: string;
+  slug?: string;
+  savedAt?: string;
+  viewedAt?: string;
+  href?: string;
+}
+
+export interface MemberBookmarksPayload {
+  items: MemberContentRecord[];
+  total: number;
+  bookmarked: boolean;
+}
+
+export interface MemberRecentViewsPayload {
+  items: MemberContentRecord[];
+  total: number;
+}
+
+export interface MemberCommunitySubmission {
+  id: number;
+  slug?: string;
+  postType: string;
+  title: string;
+  topic: string;
+  summary: string;
+  status: string;
+  moderationNote?: string | null;
+  publishedAt?: string | null;
+  createdAt: string;
+  updatedAt?: string;
+}
+
+export interface MemberCommunitySubmissionsPayload {
+  items: MemberCommunitySubmission[];
+  pagination?: { page: number; pageSize: number; total: number; totalPages: number };
+}
+
+export interface CreateCommunityPostInput {
+  postType: 'practice' | 'discussion' | 'case' | 'resource';
+  title: string;
+  topic: string;
+  summary: string;
+  body: Object;
+}
+
+export interface CreateCommunityPostResult {
+  id: number;
+  slug: string;
+  status: string;
+  message?: string;
+}
