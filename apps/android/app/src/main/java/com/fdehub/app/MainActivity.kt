@@ -123,6 +123,9 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
         selectedDetail = null
         detailLoading = true
         error = null
+        token?.let { activeToken ->
+            scope.launch { runCatching { api.recordMemberRecentView("courses", course.id, activeToken) } }
+        }
         scope.launch {
             try {
                 selectedDetail = api.courseDetail(course.id, token)
