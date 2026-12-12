@@ -1143,7 +1143,7 @@ private fun PostCard(post: CommunityPostItem) {
 }
 
 @Composable
-private fun EmptyCard(title: String, message: String) {
+fun EmptyCard(title: String, message: String) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
         Column(Modifier.fillMaxWidth().padding(20.dp)) {
             Text(title, style = MaterialTheme.typography.titleMedium)
