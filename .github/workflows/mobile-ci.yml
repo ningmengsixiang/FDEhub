@@ -47,7 +47,7 @@ jobs:
         with:
           gradle-version: "9.8.2"
       - name: Install Android SDK Platform 37.2
-        run: sdkmanager "platforms;android-37" "build-tools;36.0.0"
+        run: sdkmanager "platforms;android-37.2" "build-tools;36.0.0"
       - name: Assemble Android Debug APK
         working-directory: apps/android
         run: gradle --no-daemon :app:assembleDebug
