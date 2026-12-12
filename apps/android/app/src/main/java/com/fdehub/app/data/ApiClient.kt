@@ -194,6 +194,13 @@ class ApiClient {
             token
         )
 
+    suspend fun recordMemberRecentView(targetType: String, targetId: String, token: String): JSONObject =
+        post(
+            "/api/v1/me/recent-views",
+            JSONObject().put("targetType", targetType).put("targetId", targetId),
+            token
+        )
+
     suspend fun memberRecentViews(token: String): List<MemberContentItem> =
         get("/api/v1/me/recent-views", token).optJSONArray("items").toContentItems("viewedAt")
 
