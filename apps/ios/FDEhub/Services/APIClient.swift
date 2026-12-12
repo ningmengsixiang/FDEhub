@@ -230,6 +230,31 @@ final class APIClient {
         return payload.items
     }
 
+    func myCommunityPosts(token: String) async throws -> [MemberCommunitySubmission] {
+        let payload: MemberCommunitySubmissionsPayload = try await send(
+            path: "/api/v1/me/community-posts", method: "GET",
+            body: Optional<String>.none, token: token
+        )
+        return payload.items
+    }
+
+    func createCommunityDraft(input: CommunityPostSubmissionInput, token: String) async throws -> CommunityPostSubmissionResult {
+        try await send(path: "/api/v1/me/community-posts", method: "POST", body: input, token: token)
+    }
+
+    func createCommunityPost(input: CommunityPostSubmissionInput, token: String) async throws -> CommunityPostSubmissionResult {
+        try await send(path: "/api/v1/community/posts", method: "POST", body: input, token: token)
+    }
+
+    func editableCommunityPost(postID: Int, token: String) async throws -> EditableCommunityPost {
+        try await send(path: "/api/v1/me/community-posts/\(postID)", method: "GET",
+                       body: Optional<String>.none, token: token)
+    }
+
+    func resubmitCommunityPost(postID: Int, input: CommunityPostSubmissionInput, token: String) async throws -> CommunityPostSubmissionResult {
+        try await send(path: "/api/v1/me/community-posts/\(postID)", method: "PATCH", body: input, token: token)
+    }
+
     private func send<Value: Decodable, Body: Encodable>(
         path: String,
         method: String,
