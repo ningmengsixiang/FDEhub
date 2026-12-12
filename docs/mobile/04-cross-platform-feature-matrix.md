@@ -95,3 +95,22 @@
 ## 7. 多智能体协作约定
 
 将任务拆为 iOS、Android、HarmonyOS、Backend/API、QA 五个工作包。每个 Agent 只能在分配文件边界内修改；Coordinator 统一管理 DTO、接口契约、冲突解决、代码审查和跨端验收。若当前执行环境没有独立 Agent 调度能力，应如实标记为“按角色工作包并行编排”，不得声称已启动不存在的独立 Agent。
+
+
+## 会员中心跨端实现与验证边界（2026-12-12）
+
+| 能力 | iOS | Android | HarmonyOS NEXT |
+|---|---|---|---|
+| 个人资料读取 / 编辑 | 已接入 | 已接入 | 已接入 |
+| 我的课程与学习进度 | 已接入 | 已接入 | 已接入 |
+| 收藏列表 / 取消收藏 | 已接入 | 已接入 | 已接入 |
+| 最近浏览 / 清空 | 已接入 | 已接入 | 已接入 |
+| 关注成员 / 取消关注 | 已接入 | 已接入 | 已接入 |
+| 课程 / 社区详情收藏 | 已接入 | 已接入 | 已接入 |
+| 课程 / 社区详情最近浏览记录 | 已接入 | 已接入 | 已接入 |
+
+### 自动化验证边界
+- iOS Simulator Build 与 Android Debug APK Assemble 由 Native Mobile CI 执行。
+- HarmonyOS CI 执行工程文件结构、配置和 API 契约静态校验；GitHub Runner 未配置 DevEco Studio / HarmonyOS SDK，不把静态检查标记为 HAP 编译通过。
+- 三端均仍需 Staging API 联调、真实设备安装、弱网/异常状态、无障碍与发布签名验收。
+- Web TypeScript 检查排除 HarmonyOS Hvigor 工程配置目录；HarmonyOS 使用独立静态检查，避免将 DevEco 专属插件错误纳入 Next.js 编译范围。
