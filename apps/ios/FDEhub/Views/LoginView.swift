@@ -52,5 +52,11 @@ struct LoginView: View {
             }
             .padding(24)
         }
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                Button("关闭") { dismiss() }
+                    .foregroundStyle(FDEhubTheme.gold)
+            }
+        }
     }
 }
