@@ -62,6 +62,15 @@ const checks = [
   ['Video waits for progress before mounting', /lessonProgressLoaded/.test(page)],
   ['Video restores position after prepared event', /\.onPrepared/.test(page) && /setCurrentTime\(this\.savedPosition\)/.test(page)]
 ];
+  ['Member profile endpoints', /memberProfile/.test(api) && /updateMemberProfile/.test(api) && api.includes('/api/v1/members/me')],
+  ['Bookmark read and write endpoints', /memberBookmarks/.test(api) && /addBookmark/.test(api) && /removeBookmark/.test(api) && api.includes('/api/v1/me/bookmarks')],
+  ['Recent view read, write and clear endpoints', /memberRecentViews/.test(api) && /recordRecentView/.test(api) && /clearRecentViews/.test(api) && api.includes('/api/v1/me/recent-views')],
+  ['Own community submissions endpoint', /myCommunityPosts/.test(api) && api.includes('/api/v1/me/community-posts')],
+  ['Profile editing UI is rendered', /ProfilePage/.test(page) && /saveMemberProfile/.test(page) && /ProfileFocusOption/.test(page)],
+  ['Bookmark controls exist on course and community detail', /selectedCourseBookmarked/.test(page) && /selectedPostBookmarked/.test(page) && /toggleBookmark/.test(page)],
+  ['Recent view tracking and clearing UI exists', /recordRecentView/.test(page) && /clearRecentHistory/.test(page)],
+  ['Saved and recent content are rendered in personal center', /PersonalContentCard/.test(page) && /savedBookmarks/.test(page) && /recentViews/.test(page)],
+  ['Own community moderation states render in personal center', /myCommunitySubmissions/.test(page) && /moderationNote/.test(page)],
 const failed = checks.filter(([, passed]) => !passed);
 for (const [label, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + label);
 if (failed.length > 0) process.exit(1);
