@@ -43,6 +43,7 @@ struct Index {
   @State courseMode: number = 0;
   @State courses: Course[] = [];
   @State communityFeedType: 'recommended' | 'following' = 'recommended';
+  @State pendingCommunityFeed: 'recommended' | 'following' | null = null;
   @State selectedAuthorFollowState: CommunityFollowState | null = null;
   @State followingMembers: CommunityFollowMember[] = [];
   @State posts: CommunityPost[] = [];
@@ -169,7 +170,11 @@ struct Index {
       this.loginVisible = false;
       await this.loadContent();
       if (this.tab === 3) await this.loadPersonalCenter();
-      if (this.communityFeedType === 'following') await this.loadCommunityFeed('following');
+      if (this.pendingCommunityFeed !== null) {
+        const nextFeed = this.pendingCommunityFeed;
+        this.pendingCommunityFeed = null;
+        await this.loadCommunityFeed(nextFeed);
+      }
     } catch (error) {
       this.errorMessage = this.messageOf(error, '登录失败，请检查邮箱和密码。');
     } finally { this.loading = false; }
@@ -414,8 +419,8 @@ struct Index {
   }
 
   private async loadCommunityFeed(feed: 'recommended' | 'following'): Promise<void> {
-    this.communityFeedType = feed;
     if (feed === 'following' && this.token.length === 0) {
+      this.pendingCommunityFeed = feed;
       this.loginVisible = true;
       this.errorMessage = '登录后可以查看关注成员的动态。';
       return;
