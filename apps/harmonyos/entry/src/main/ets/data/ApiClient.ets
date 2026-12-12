@@ -1,6 +1,6 @@
 import { http } from '@kit.NetworkKit';
 import { FDEHUB_API_BASE_URL } from '../config/ApiConfig';
-import { AuthPayload, CommunityPost, CommunityPostDetail, CommunityLikeState, CommunityCommentsPayload, CommunityCommentCreateResult, CommunityReportResult, Course, CourseDetail, LessonProgress, MyCourse, MemberProfile, MemberProfileUpdate, MemberContentType, MemberBookmarksPayload, MemberRecentViewsPayload, MemberCommunitySubmissionsPayload, CreateCommunityPostInput, CreateCommunityPostResult, CommunityFollowState, CommunityFollowListPayload, CommunityFollowMutationResult } from '../model/Models';
+import { AuthPayload, CommunityPost, CommunityPostDetail, CommunityLikeState, CommunityCommentsPayload, CommunityCommentCreateResult, CommunityReportResult, Course, CourseDetail, LessonProgress, MyCourse, MemberProfile, MemberProfileUpdate, MemberContentType, MemberBookmarksPayload, MemberRecentViewsPayload, MemberCommunitySubmissionsPayload, CreateCommunityPostInput, CreateCommunityPostResult, CommunityFollowState, CommunityFollowListPayload, CommunityFollowMutationResult, MemberRegistrationInput, AuthAcceptedResult, EmailVerificationResult } from '../model/Models';
 
 interface ApiEnvelope<T> { data: T; }
 interface ApiErrorEnvelope { error?: { code?: string; message?: string }; }
@@ -24,6 +24,34 @@ export class ApiClient {
 
   async login(email: string, password: string): Promise<AuthPayload> {
     return this.send<AuthPayload>('/api/v1/auth/login', http.RequestMethod.POST, { email: email, password: password });
+  }
+  async registerMember(input: MemberRegistrationInput): Promise<AuthAcceptedResult> {
+    return this.send<AuthAcceptedResult>(
+      '/api/v1/members/register',
+      http.RequestMethod.POST,
+      input as Object
+    );
+  }
+  async verifyMemberEmail(token: string): Promise<EmailVerificationResult> {
+    return this.send<EmailVerificationResult>(
+      '/api/v1/auth/verify-email',
+      http.RequestMethod.POST,
+      { token: token }
+    );
+  }
+  async requestPasswordReset(email: string): Promise<AuthAcceptedResult> {
+    return this.send<AuthAcceptedResult>(
+      '/api/v1/auth/forgot-password',
+      http.RequestMethod.POST,
+      { email: email }
+    );
+  }
+  async resetMemberPassword(token: string, password: string): Promise<AuthAcceptedResult> {
+    return this.send<AuthAcceptedResult>(
+      '/api/v1/auth/reset-password',
+      http.RequestMethod.POST,
+      { token: token, password: password }
+    );
   }
   async refresh(token: string): Promise<AuthPayload> {
     return this.send<AuthPayload>('/api/v1/auth/refresh', http.RequestMethod.POST, {}, token);
