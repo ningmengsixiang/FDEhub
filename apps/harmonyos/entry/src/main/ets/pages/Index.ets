@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { Course, CourseDetail, CourseLesson, CommunityPost, CommunityPostDetail, CommunityComment, MyCourse, MemberProfile, MemberContentRecord, MemberCommunitySubmission, MemberContentType } from '../model/Models';
+import { Course, CourseDetail, CourseLesson, CommunityPost, CommunityPostDetail, CommunityComment, MyCourse, MemberProfile, MemberContentRecord, MemberCommunitySubmission, MemberContentType, CommunityFollowState, CommunityFollowMember } from '../model/Models';
 import { ApiClient, ApiClientError } from '../data/ApiClient';
 import { SecureTokenStore } from '../security/SecureTokenStore';
 import { articlePlainText } from '../utils/ArticleText';
@@ -42,6 +42,9 @@ struct Index {
   @State tab: number = 0;
   @State courseMode: number = 0;
   @State courses: Course[] = [];
+  @State communityFeedType: 'recommended' | 'following' = 'recommended';
+  @State selectedAuthorFollowState: CommunityFollowState | null = null;
+  @State followingMembers: CommunityFollowMember[] = [];
   @State posts: CommunityPost[] = [];
   @State myCourses: MyCourse[] = [];
   @State memberProfile: MemberProfile | null = null;
@@ -137,7 +140,10 @@ struct Index {
   private async loadContent(): Promise<void> {
     this.loading = true;
     try {
-      const publicData = await Promise.all([this.api.courses(), this.api.communityPosts()]);
+      const postsPromise = this.communityFeedType === 'following' && this.token.length > 0
+        ? this.withSession((token: string) => this.api.communityPosts('following', token))
+        : this.api.communityPosts('recommended', this.token.length > 0 ? this.token : undefined);
+      const publicData = await Promise.all([this.api.courses(), postsPromise]);
       this.courses = publicData[0];
       this.posts = publicData[1];
       this.myCourses = this.token.length > 0
@@ -163,6 +169,7 @@ struct Index {
       this.loginVisible = false;
       await this.loadContent();
       if (this.tab === 3) await this.loadPersonalCenter();
+      if (this.communityFeedType === 'following') await this.loadCommunityFeed('following');
     } catch (error) {
       this.errorMessage = this.messageOf(error, '登录失败，请检查邮箱和密码。');
     } finally { this.loading = false; }
@@ -192,7 +199,8 @@ struct Index {
         const bookmarks = await this.api.memberBookmarks(token);
         const recent = await this.api.memberRecentViews(token);
         const submissions = await this.api.myCommunityPosts(token);
-        return { profile: profile, bookmarks: bookmarks, recent: recent, submissions: submissions };
+        const follows = await this.api.myFollows(token, 'following');
+        return { profile: profile, bookmarks: bookmarks, recent: recent, submissions: submissions, follows: follows };
       });
       this.memberProfile = result.profile;
       this.profileDisplayName = result.profile.displayName ?? '';
@@ -202,6 +210,7 @@ struct Index {
       this.savedBookmarks = result.bookmarks.items;
       this.recentViews = result.recent.items;
       this.myCommunitySubmissions = result.submissions.items;
+      this.followingMembers = result.follows.items;
       this.displayName = result.profile.displayName ?? 'FDEhub 会员';
     } catch (error) {
       this.errorMessage = this.messageOf(error, '无法加载个人中心数据。');
@@ -404,6 +413,67 @@ struct Index {
     }
   }
 
+  private async loadCommunityFeed(feed: 'recommended' | 'following'): Promise<void> {
+    if (feed === 'following' && this.token.length === 0) {
+      this.loginVisible = true;
+      this.errorMessage = '登录后可以查看关注成员的动态。';
+      return;
+    }
+    this.loading = true;
+    this.errorMessage = '';
+    try {
+      this.posts = feed === 'following'
+        ? await this.withSession((token: string) => this.api.communityPosts('following', token))
+        : await this.api.communityPosts('recommended', this.token.length > 0 ? this.token : undefined);
+      this.communityFeedType = feed;
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '暂时无法加载社区动态。');
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private async toggleAuthorFollow(): Promise<void> {
+    const followState = this.selectedAuthorFollowState;
+    if (followState === null || followState.isSelf) return;
+    if (this.token.length === 0) {
+      this.loginVisible = true;
+      this.errorMessage = '登录后可以关注社区工程师。';
+      return;
+    }
+    this.loading = true;
+    try {
+      this.selectedAuthorFollowState = await this.withSession((token: string) =>
+        followState.following
+          ? this.api.unfollowCommunityMember(followState.member.id, token)
+          : this.api.followCommunityMember(followState.member.id, token)
+      );
+      if (this.communityFeedType === 'following' && !this.selectedAuthorFollowState.following) {
+        await this.loadCommunityFeed('following');
+      }
+      this.infoMessage = this.selectedAuthorFollowState.following ? '已关注这位工程师。' : '已取消关注。';
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '关注操作失败，请稍后重试。');
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private async unfollowFromList(memberId: number): Promise<void> {
+    if (this.token.length === 0) return;
+    this.loading = true;
+    try {
+      await this.withSession((token: string) => this.api.unfollowCommunityMember(memberId, token));
+      this.followingMembers = this.followingMembers.filter((item: CommunityFollowMember) => item.id !== memberId);
+      if (this.communityFeedType === 'following') await this.loadCommunityFeed('following');
+      this.infoMessage = '已取消关注。';
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '取消关注失败。');
+    } finally {
+      this.loading = false;
+    }
+  }
+
   private async reloadCommunityPost(postId: number): Promise<void> {
     const token = this.token.length > 0 ? this.token : undefined;
     const post = await this.api.communityPostDetail(postId, token);
@@ -416,6 +486,7 @@ struct Index {
       this.communityLikeCount = 0;
       this.communityComments = [];
       this.selectedPostBookmarked = false;
+      this.selectedAuthorFollowState = null;
       return;
     }
 
@@ -426,6 +497,16 @@ struct Index {
     this.communityLiked = results[0].liked;
     this.communityLikeCount = results[0].likeCount;
     this.communityComments = results[1].items;
+    const authorId = post.author?.id;
+    if (authorId !== undefined && Number.isSafeInteger(authorId) && authorId > 0) {
+      try {
+        this.selectedAuthorFollowState = await this.api.communityMemberFollowState(authorId, token);
+      } catch (_error) {
+        this.selectedAuthorFollowState = null;
+      }
+    } else {
+      this.selectedAuthorFollowState = null;
+    }
     if (this.token.length > 0) {
       try {
         const bookmarks = await this.withSession((accessToken: string) =>
