@@ -59,6 +59,12 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
     var displayName by remember { mutableStateOf("FDEhub 会员") }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var displayNameInput by remember { mutableStateOf("") }
+    var passwordConfirm by remember { mutableStateOf("") }
+    var accountToken by remember { mutableStateOf("") }
+    var acceptedTerms by remember { mutableStateOf(false) }
+    var authMode by remember { mutableStateOf("登录") }
+    var info by remember { mutableStateOf<String?>(null) }
     var courses by remember { mutableStateOf<List<CourseItem>>(emptyList()) }
     var posts by remember { mutableStateOf<List<CommunityPostItem>>(emptyList()) }
     var myCourses by remember { mutableStateOf<List<MyCourseItem>>(emptyList()) }
@@ -173,6 +179,53 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
         }
     }
 
+    fun submitAccountAction() {
+        scope.launch {
+            loading = true
+            error = null
+            info = null
+            try {
+                when (authMode) {
+                    "注册" -> {
+                        require(email.contains("@")) { "请输入有效的邮箱地址。" }
+                        require(displayNameInput.trim().length in 2..80) { "显示名称需要 2–80 个字符。" }
+                        require(password.length in 12..128) { "密码长度需要 12–128 个字符。" }
+                        require(password == passwordConfirm) { "两次输入的密码不一致。" }
+                        require(acceptedTerms) { "请先同意服务条款与隐私政策。" }
+                        info = api.register(email.trim(), password, displayNameInput.trim())
+                        password = ""
+                        passwordConfirm = ""
+                        authMode = "登录"
+                    }
+                    "找回密码" -> {
+                        require(email.contains("@")) { "请输入有效的邮箱地址。" }
+                        info = api.requestPasswordReset(email.trim())
+                        authMode = "登录"
+                    }
+                    "验证邮箱" -> {
+                        require(accountToken.length >= 32) { "请粘贴完整的邮箱验证令牌。" }
+                        api.verifyEmail(accountToken.trim())
+                        info = "邮箱验证成功，可以使用邮箱和密码登录。"
+                        authMode = "登录"
+                    }
+                    "重置密码" -> {
+                        require(accountToken.length >= 20) { "请粘贴完整的密码重置令牌。" }
+                        require(password.length in 12..128) { "密码长度需要 12–128 个字符。" }
+                        require(password == passwordConfirm) { "两次输入的密码不一致。" }
+                        info = api.resetPassword(accountToken.trim(), password)
+                        password = ""
+                        passwordConfirm = ""
+                        authMode = "登录"
+                    }
+                }
+            } catch (exception: Exception) {
+                error = exception.message ?: "操作失败，请稍后重试。"
+            } finally {
+                loading = false
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
         loadContent()
     }
@@ -255,14 +308,25 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
 
             if (showLogin) {
                 LoginDialog(
+                    mode = authMode,
                     email = email,
                     password = password,
+                    displayName = displayNameInput,
+                    passwordConfirm = passwordConfirm,
+                    accountToken = accountToken,
+                    acceptedTerms = acceptedTerms,
                     loading = loading,
                     error = error,
+                    info = info,
+                    onModeChange = { authMode = it; error = null; info = null },
                     onEmailChange = { email = it },
                     onPasswordChange = { password = it },
+                    onDisplayNameChange = { displayNameInput = it },
+                    onPasswordConfirmChange = { passwordConfirm = it },
+                    onTokenChange = { accountToken = it },
+                    onTermsChange = { acceptedTerms = it },
                     onDismiss = { showLogin = false },
-                    onSubmit = { submitLogin() }
+                    onSubmit = { if (authMode == "登录") submitLogin() else submitAccountAction() }
                 )
             }
 
@@ -789,47 +853,102 @@ private fun LessonContentDialog(
 
 @Composable
 private fun LoginDialog(
+    mode: String,
     email: String,
     password: String,
+    displayName: String,
+    passwordConfirm: String,
+    accountToken: String,
+    acceptedTerms: Boolean,
     loading: Boolean,
     error: String?,
+    info: String?,
+    onModeChange: (String) -> Unit,
     onEmailChange: (String) -> Unit,
     onPasswordChange: (String) -> Unit,
+    onDisplayNameChange: (String) -> Unit,
+    onPasswordConfirmChange: (String) -> Unit,
+    onTokenChange: (String) -> Unit,
+    onTermsChange: (Boolean) -> Unit,
     onDismiss: () -> Unit,
     onSubmit: () -> Unit
 ) {
+    val modes = listOf("登录", "注册", "验证邮箱", "找回密码", "重置密码")
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("登录 FDEhub") },
+        title = { Text(if (mode == "注册") "创建 FDEhub 账号" else "FDEhub 账号") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("登录后可加入免费课程并同步学习进度。", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = onEmailChange,
-                    label = { Text("邮箱") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = onPasswordChange,
-                    label = { Text("密码") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+            Column(
+                modifier = Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(9.dp)
+            ) {
+                Text("多端共用同一会员账号、课程和学习记录。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    modes.forEach { item ->
+                        TextButton(onClick = { onModeChange(item) }, contentPadding = PaddingValues(horizontal = 5.dp, vertical = 2.dp)) {
+                            Text(item, color = if (mode == item) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+                if (mode in listOf("登录", "注册", "找回密码")) {
+                    OutlinedTextField(
+                        value = email, onValueChange = onEmailChange, label = { Text("邮箱") },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        singleLine = true, modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (mode == "注册") {
+                    OutlinedTextField(value = displayName, onValueChange = onDisplayNameChange,
+                        label = { Text("显示名称（2–80 字）") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
+                if (mode == "验证邮箱" || mode == "重置密码") {
+                    OutlinedTextField(value = accountToken, onValueChange = onTokenChange,
+                        label = { Text(if (mode == "验证邮箱") "粘贴邮箱验证令牌" else "粘贴密码重置令牌") },
+                        singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
+                if (mode == "登录" || mode == "注册" || mode == "重置密码") {
+                    OutlinedTextField(
+                        value = password, onValueChange = onPasswordChange,
+                        label = { Text(if (mode == "登录") "密码" else "密码（至少 12 位）") },
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true, modifier = Modifier.fillMaxWidth()
+                    )
+                }
+                if (mode == "注册" || mode == "重置密码") {
+                    OutlinedTextField(value = passwordConfirm, onValueChange = onPasswordConfirmChange,
+                        label = { Text("再次输入密码") }, visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true, modifier = Modifier.fillMaxWidth())
+                }
+                if (mode == "注册") {
+                    Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                        Checkbox(checked = acceptedTerms, onCheckedChange = onTermsChange)
+                        Text("我已阅读并同意服务条款与隐私政策", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                info?.let { Text(it, color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.bodySmall) }
             }
         },
         confirmButton = {
-            TextButton(onClick = onSubmit, enabled = !loading && email.isNotBlank() && password.isNotBlank()) {
+            TextButton(onClick = onSubmit, enabled = !loading && when (mode) {
+                "登录" -> email.contains("@") && password.isNotEmpty()
+                "注册" -> email.contains("@") && displayName.trim().length in 2..80 &&
+                    password.length in 12..128 && password == passwordConfirm && acceptedTerms
+                "找回密码" -> email.contains("@")
+                "验证邮箱" -> accountToken.length >= 32
+                else -> accountToken.length >= 20 && password.length in 12..128 && password == passwordConfirm
+            }) {
                 if (loading) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                else Text("登录")
+                else Text(when (mode) {
+                    "登录" -> "登录"
+                    "注册" -> "注册并发送验证邮件"
+                    "验证邮箱" -> "验证邮箱"
+                    "找回密码" -> "发送重置邮件"
+                    else -> "重置密码"
+                })
             }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("关闭") } }
     )
 }
 
