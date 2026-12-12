@@ -11,6 +11,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -18,7 +19,9 @@ import androidx.compose.ui.unit.dp
 import com.fdehub.app.data.ApiClient
 import com.fdehub.app.data.ApiException
 import com.fdehub.app.data.CommunityPostItem
+import com.fdehub.app.data.CourseDetailItem
 import com.fdehub.app.data.CourseItem
+import com.fdehub.app.data.CourseLessonItem
 import com.fdehub.app.data.SecureTokenStore
 import com.fdehub.app.ui.FdehubTheme
 import kotlinx.coroutines.launch
@@ -48,6 +51,12 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
     var selectedTab by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
+    var showLogin by remember { mutableStateOf(false) }
+    var selectedCourse by remember { mutableStateOf<CourseItem?>(null) }
+    var selectedDetail by remember { mutableStateOf<CourseDetailItem?>(null) }
+    var detailLoading by remember { mutableStateOf(false) }
+    var enrolling by remember { mutableStateOf(false) }
+    var selectedLesson by remember { mutableStateOf<CourseLessonItem?>(null) }
 
     fun loadContent() {
         scope.launch {
@@ -84,114 +93,164 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
         }
     }
 
+    fun openCourse(course: CourseItem) {
+        selectedCourse = course
+        selectedDetail = null
+        detailLoading = true
+        error = null
+        scope.launch {
+            try {
+                selectedDetail = api.courseDetail(course.id, token)
+            } catch (exception: Exception) {
+                error = exception.message ?: "暂时无法加载课程详情。"
+            } finally {
+                detailLoading = false
+            }
+        }
+    }
+
+    fun joinSelectedCourse() {
+        val course = selectedCourse ?: return
+        val activeToken = token
+        if (activeToken == null) {
+            showLogin = true
+            return
+        }
+        scope.launch {
+            enrolling = true
+            error = null
+            try {
+                api.enroll(course.id, activeToken)
+                selectedDetail = api.courseDetail(course.id, activeToken)
+            } catch (exception: Exception) {
+                error = exception.message ?: "加入课程失败，请稍后重试。"
+            } finally {
+                enrolling = false
+            }
+        }
+    }
+
+    fun submitLogin() {
+        scope.launch {
+            loading = true
+            error = null
+            try {
+                val result = api.login(email.trim(), password)
+                tokenStore.write(result.first)
+                token = result.first
+                displayName = result.second
+                password = ""
+                showLogin = false
+                courses = api.courses(result.first)
+                posts = api.communityPosts(result.first)
+                selectedCourse?.let { selectedDetail = api.courseDetail(it.id, result.first) }
+            } catch (exception: Exception) {
+                error = exception.message ?: "登录失败，请检查邮箱和密码。"
+            } finally {
+                loading = false
+            }
+        }
+    }
+
     LaunchedEffect(Unit) {
-        if (token != null) loadContent()
+        loadContent()
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-        if (token == null) {
-            Column(
-                modifier = Modifier.fillMaxSize().padding(24.dp),
-                verticalArrangement = Arrangement.Center
-            ) {
-                Text("FDEhub", style = MaterialTheme.typography.displaySmall, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.height(8.dp))
-                Text("连接业务、技术与交付。", style = MaterialTheme.typography.titleLarge)
-                Spacer(Modifier.height(28.dp))
-                OutlinedTextField(
-                    value = email,
-                    onValueChange = { email = it },
-                    label = { Text("邮箱") },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(Modifier.height(12.dp))
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = { Text("密码") },
-                    visualTransformation = PasswordVisualTransformation(),
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(top = 8.dp)) }
-                Spacer(Modifier.height(18.dp))
-                Button(
-                    onClick = {
-                        scope.launch {
-                            loading = true
-                            error = null
-                            try {
-                                val result = api.login(email.trim(), password)
-                                tokenStore.write(result.first)
-                                token = result.first
-                                displayName = result.second
-                                password = ""
-                                loadContent()
-                            } catch (exception: Exception) {
-                                error = exception.message ?: "登录失败。"
-                            } finally {
-                                loading = false
-                            }
-                        }
+        Box(modifier = Modifier.fillMaxSize()) {
+            if (selectedCourse != null) {
+                CourseDetailContent(
+                    course = selectedCourse!!,
+                    detail = selectedDetail,
+                    loading = detailLoading,
+                    enrolling = enrolling,
+                    isSignedIn = token != null,
+                    error = error,
+                    onBack = {
+                        selectedCourse = null
+                        selectedDetail = null
+                        error = null
                     },
-                    enabled = !loading && email.isNotBlank() && password.isNotBlank(),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    if (loading) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-                    else Text("登录 FDEhub")
-                }
-            }
-        } else {
-            Column(modifier = Modifier.fillMaxSize()) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Column {
-                        Text("FDEhub", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
-                        Text(listOf("首页", "社区", "课程", "我的")[selectedTab], style = MaterialTheme.typography.titleLarge)
-                    }
-                    TextButton(onClick = { loadContent() }) { Text("刷新") }
-                }
-                error?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp)) }
-                when (selectedTab) {
-                    0 -> HomeContent(courses = courses, posts = posts, loading = loading)
-                    1 -> CommunityContent(posts = posts)
-                    2 -> CourseContent(courses = courses)
-                    else -> ProfileContent(
-                        displayName = displayName,
-                        onSignOut = {
-                            scope.launch {
-                                token?.let { activeToken -> runCatching { api.logout(activeToken) } }
-                                tokenStore.clear()
-                                token = null
-                                courses = emptyList()
-                                posts = emptyList()
-                            }
+                    onEnroll = { joinSelectedCourse() },
+                    onLessonClick = { selectedLesson = it }
+                )
+            } else {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text("FDEhub", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.Bold)
+                            Text(listOf("首页", "社区", "课程", "我的")[selectedTab], style = MaterialTheme.typography.titleLarge)
                         }
-                    )
-                }
-                NavigationBar {
-                    val labels = listOf("首页", "社区", "课程", "我的")
-                    val icons = listOf("⌂", "◎", "▶", "○")
-                    labels.forEachIndexed { index, label ->
-                        NavigationBarItem(
-                            selected = selectedTab == index,
-                            onClick = { selectedTab = index },
-                            icon = { Text(icons[index]) },
-                            label = { Text(label) }
+                        TextButton(onClick = { loadContent() }) { Text("刷新") }
+                    }
+                    error?.let {
+                        Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp))
+                    }
+                    when (selectedTab) {
+                        0 -> HomeContent(courses = courses, posts = posts, loading = loading, onCourseClick = ::openCourse)
+                        1 -> CommunityContent(posts = posts)
+                        2 -> CourseContent(courses = courses, onCourseClick = ::openCourse)
+                        else -> ProfileContent(
+                            displayName = displayName,
+                            isSignedIn = token != null,
+                            onSignIn = { showLogin = true },
+                            onSignOut = {
+                                scope.launch {
+                                    token?.let { activeToken -> runCatching { api.logout(activeToken) } }
+                                    tokenStore.clear()
+                                    token = null
+                                    courses = api.courses(null)
+                                    posts = api.communityPosts(null)
+                                    displayName = "FDEhub 会员"
+                                }
+                            }
                         )
                     }
+                    NavigationBar {
+                        val labels = listOf("首页", "社区", "课程", "我的")
+                        val icons = listOf("⌂", "◎", "▶", "○")
+                        labels.forEachIndexed { index, label ->
+                            NavigationBarItem(
+                                selected = selectedTab == index,
+                                onClick = { selectedTab = index },
+                                icon = { Text(icons[index]) },
+                                label = { Text(label) }
+                            )
+                        }
+                    }
                 }
+            }
+
+            if (showLogin) {
+                LoginDialog(
+                    email = email,
+                    password = password,
+                    loading = loading,
+                    error = error,
+                    onEmailChange = { email = it },
+                    onPasswordChange = { password = it },
+                    onDismiss = { showLogin = false },
+                    onSubmit = { submitLogin() }
+                )
+            }
+
+            selectedLesson?.let { lesson ->
+                LessonContentDialog(lesson = lesson, onDismiss = { selectedLesson = null })
             }
         }
     }
 }
 
 @Composable
-private fun HomeContent(courses: List<CourseItem>, posts: List<CommunityPostItem>, loading: Boolean) {
+private fun HomeContent(
+    courses: List<CourseItem>,
+    posts: List<CommunityPostItem>,
+    loading: Boolean,
+    onCourseClick: (CourseItem) -> Unit
+) {
     LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         item {
             Card(
@@ -207,10 +266,11 @@ private fun HomeContent(courses: List<CourseItem>, posts: List<CommunityPostItem
             }
         }
         item { Text("精选课程", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
-        items(courses.take(3)) { CourseCard(it) }
+        items(courses.take(3), key = { it.id }) { course -> CourseCard(course, onClick = { onCourseClick(course) }) }
         item { Text("社区动态", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold) }
-        items(posts.take(3)) { PostCard(it) }
+        items(posts, key = { it.id }) { PostCard(it) }
         if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+        if (courses.isEmpty() && !loading) item { EmptyCard("课程正在准备中", "发布的免费课程会显示在这里。") }
     }
 }
 
@@ -218,39 +278,267 @@ private fun HomeContent(courses: List<CourseItem>, posts: List<CommunityPostItem
 private fun CommunityContent(posts: List<CommunityPostItem>) {
     LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (posts.isEmpty()) item { EmptyCard("社区动态", "目前还没有公开发布的社区内容。") }
-        items(posts) { PostCard(it) }
+        items(posts, key = { it.id }) { PostCard(it) }
     }
 }
 
 @Composable
-private fun CourseContent(courses: List<CourseItem>) {
+private fun CourseContent(courses: List<CourseItem>, onCourseClick: (CourseItem) -> Unit) {
     LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (courses.isEmpty()) item { EmptyCard("课程正在准备中", "发布的免费课程会显示在这里。") }
-        items(courses) { CourseCard(it) }
+        items(courses, key = { it.id }) { course -> CourseCard(course, onClick = { onCourseClick(course) }) }
     }
 }
 
 @Composable
-private fun ProfileContent(displayName: String, onSignOut: () -> Unit) {
+private fun CourseDetailContent(
+    course: CourseItem,
+    detail: CourseDetailItem?,
+    loading: Boolean,
+    enrolling: Boolean,
+    isSignedIn: Boolean,
+    error: String?,
+    onBack: () -> Unit,
+    onEnroll: () -> Unit,
+    onLessonClick: (CourseLessonItem) -> Unit
+) {
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            TextButton(onClick = onBack) { Text("‹ 返回") }
+            Text("课程详情", style = MaterialTheme.typography.titleMedium)
+            Spacer(Modifier.width(52.dp))
+        }
+        LazyColumn(contentPadding = PaddingValues(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item {
+                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+                    Column(Modifier.fillMaxWidth().padding(18.dp)) {
+                        Text(course.level ?: "FDE 学习", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+                        Text(course.title, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        course.summary?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                        Spacer(Modifier.height(10.dp))
+                        Text(
+                            buildString {
+                                append("免费课程")
+                                course.instructorName?.let { append(" · ").append(it) }
+                                course.durationMinutes?.let { append(" · ").append(it).append(" 分钟") }
+                            },
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelMedium
+                        )
+                    }
+                }
+            }
+            if (loading) {
+                item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+            }
+            if (detail != null) {
+                if (detail.enrolled) {
+                    item { Text("已加入课程 · 全部课时已解锁", color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold) }
+                } else {
+                    item {
+                        Button(
+                            onClick = onEnroll,
+                            enabled = !enrolling,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            if (enrolling) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                            else Text(if (isSignedIn) "加入免费课程" else "登录后加入免费课程")
+                        }
+                    }
+                }
+                detail.sections.forEach { section ->
+                    item(key = "section-\${section.id}") {
+                        Text(section.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    }
+                    items(detail.lessons.filter { it.sectionId == section.id }, key = { it.id }) { lesson ->
+                        LessonRow(
+                            lesson = lesson,
+                            canOpen = detail.enrolled || lesson.isPreview,
+                            onClick = { onLessonClick(lesson) }
+                        )
+                    }
+                }
+                val sectionIds = detail.sections.map { it.id }.toSet()
+                val ungrouped = detail.lessons.filter { it.sectionId == null || it.sectionId !in sectionIds }
+                if (ungrouped.isNotEmpty()) {
+                    item { Text("课程内容", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+                    items(ungrouped, key = { it.id }) { lesson ->
+                        LessonRow(
+                            lesson = lesson,
+                            canOpen = detail.enrolled || lesson.isPreview,
+                            onClick = { onLessonClick(lesson) }
+                        )
+                    }
+                }
+                if (detail.lessons.isEmpty()) {
+                    item { EmptyCard("课程内容正在准备中", "课程团队发布课时后会显示在这里。") }
+                }
+            } else if (!loading) {
+                item { EmptyCard("暂时无法加载课程", error ?: "请检查网络后重试。") }
+            }
+            error?.let { message ->
+                item { Text(message, color = MaterialTheme.colorScheme.error) }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LessonRow(lesson: CourseLessonItem, canOpen: Boolean, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        enabled = canOpen,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            disabledContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.55f)
+        )
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(lesson.title, fontWeight = FontWeight.SemiBold)
+                lesson.summary?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall) }
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                when {
+                    !canOpen -> "🔒"
+                    lesson.isPreview -> "可预览"
+                    else -> "打开"
+                },
+                color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.labelSmall
+            )
+        }
+    }
+}
+
+@Composable
+private fun LessonContentDialog(lesson: CourseLessonItem, onDismiss: () -> Unit) {
+    val uriHandler = LocalUriHandler.current
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(lesson.title) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                lesson.summary?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                when (lesson.lessonType) {
+                    "article" -> Text(lesson.articleText?.takeIf(String::isNotBlank) ?: "本课时暂无可显示的正文。")
+                    "external" -> Text("这是一个外部课程课时。")
+                    "video" -> Text("这是一个视频课时，可通过下方链接打开。")
+                }
+                val target = when (lesson.lessonType) {
+                    "external" -> lesson.externalUrl
+                    "video" -> lesson.videoUrl
+                    else -> null
+                }
+                if (!target.isNullOrBlank() && target.startsWith("https://", ignoreCase = true)) {
+                    TextButton(onClick = { uriHandler.openUri(target) }) { Text("打开学习内容") }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("关闭") } }
+    )
+}
+
+@Composable
+private fun LoginDialog(
+    email: String,
+    password: String,
+    loading: Boolean,
+    error: String?,
+    onEmailChange: (String) -> Unit,
+    onPasswordChange: (String) -> Unit,
+    onDismiss: () -> Unit,
+    onSubmit: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("登录 FDEhub") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("登录后可加入免费课程并同步学习进度。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                OutlinedTextField(
+                    value = email,
+                    onValueChange = onEmailChange,
+                    label = { Text("邮箱") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = onPasswordChange,
+                    label = { Text("密码") },
+                    visualTransformation = PasswordVisualTransformation(),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onSubmit, enabled = !loading && email.isNotBlank() && password.isNotBlank()) {
+                if (loading) CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                else Text("登录")
+            }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("取消") } }
+    )
+}
+
+@Composable
+private fun ProfileContent(
+    displayName: String,
+    isSignedIn: Boolean,
+    onSignIn: () -> Unit,
+    onSignOut: () -> Unit
+) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
         verticalArrangement = Arrangement.Center
     ) {
-        Text(displayName, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text("学习记录、社区投稿与个人资料将在后续迭代接入。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            if (isSignedIn) displayName else "欢迎来到 FDEhub",
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            if (isSignedIn) "学习记录、社区投稿与个人资料将在后续迭代接入。"
+            else "浏览公开课程和预览内容无需登录。加入课程或管理学习记录时再登录即可。",
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(Modifier.height(20.dp))
-        OutlinedButton(onClick = onSignOut) { Text("退出登录") }
+        if (isSignedIn) {
+            OutlinedButton(onClick = onSignOut) { Text("退出登录") }
+        } else {
+            Button(onClick = onSignIn) { Text("登录 / 注册") }
+        }
     }
 }
 
 @Composable
-private fun CourseCard(course: CourseItem) {
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
+private fun CourseCard(course: CourseItem, onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+    ) {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text(course.level ?: "FDE 学习", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
             Text(course.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
             course.summary?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            Text("免费", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                course.instructorName?.let { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.labelSmall) }
+                Text("免费 · 查看详情", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelMedium)
+            }
         }
     }
 }
