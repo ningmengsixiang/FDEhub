@@ -33,6 +33,9 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
     var notice by remember { mutableStateOf<String?>(null) }
     var composer by remember { mutableStateOf(false) }
     var report by remember { mutableStateOf(false) }
+    var reportTargetType by remember { mutableStateOf("post") }
+    var reportTargetId by remember { mutableStateOf("") }
+    var followingAuthor by remember { mutableStateOf(false) }
     var reason by remember { mutableStateOf("spam") }
     var description by remember { mutableStateOf("") }
     var type by remember { mutableStateOf("practice") }
@@ -57,6 +60,7 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
             loading = true
             try {
                 detail = api.communityPostDetail(post.id, token)
+                followingAuthor = detail?.optJSONObject("author")?.optBoolean("isFollowing", false) ?: false
                 if (detail?.optString("status") == "published") {
                     val state = api.communityLikeState(post.id, token)
                     liked = state.optBoolean("liked"); likes = state.optInt("likeCount")
@@ -137,7 +141,24 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = ::toggleLike, enabled = !busy) { Text((if (liked) "♥ 已点赞" else "♡ 点赞") + " · " + likes) }
-                            TextButton(onClick = { report = true }, enabled = token != null) { Text("举报") }
+                            TextButton(onClick = {
+                                reportTargetType = "post"; reportTargetId = post.id; report = true
+                            }, enabled = token != null) { Text("举报动态") }
+                            val authorId = detail?.optJSONObject("author")?.optString("id").orEmpty()
+                            if (authorId.isNotBlank() && authorId != "null") {
+                                TextButton(onClick = {
+                                    val activeToken = token ?: run { onSignIn(); return@TextButton }
+                                    scope.launch {
+                                        busy = true
+                                        try {
+                                            val result = api.setMemberFollow(authorId, !followingAuthor, activeToken)
+                                            followingAuthor = result.optBoolean("following", !followingAuthor)
+                                            notice = if (followingAuthor) "已关注作者。" else "已取消关注。"
+                                        } catch (e: Exception) { error = e.message ?: "关注操作失败。" }
+                                        finally { busy = false }
+                                    }
+                                }, enabled = !busy) { Text(if (followingAuthor) "已关注作者" else "关注作者") }
+                            }
                         }
                     }
                     item { Text("评论（${comments.size}）", style = MaterialTheme.typography.titleMedium) }
@@ -159,6 +180,12 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
                                         notice = "已撤回待审核评论。"
                                     } catch (e: Exception) { error = e.message ?: "撤回失败。" } }
                                 }) { Text("撤回评论") }
+                            } else if (token != null) {
+                                TextButton(onClick = {
+                                    reportTargetType = "comment"
+                                    reportTargetId = comment.optString("id")
+                                    report = true
+                                }) { Text("举报评论") }
                             }
                         } }
                     }
@@ -216,7 +243,7 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
         dismissButton = { TextButton(onClick = { composer = false }) { Text("取消") } }
     )
     if (report && selected != null) AlertDialog(
-        onDismissRequest = { report = false }, title = { Text("举报这条动态") },
+        onDismissRequest = { report = false }, title = { Text(if (reportTargetType == "comment") "举报这条评论" else "举报这条动态") },
         text = {
             Column {
                 listOf("spam" to "垃圾信息", "harassment" to "骚扰攻击", "privacy" to "侵犯隐私", "copyright" to "版权问题", "misinformation" to "不实信息", "other" to "其他").forEach { (v, label) ->
@@ -226,9 +253,10 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
             }
         },
         confirmButton = { Button(onClick = {
-            val post = selected!!
+            val targetId = reportTargetId
+            val targetType = reportTargetType
             scope.launch { busy = true
-                try { api.reportCommunityContent("post", post.id, reason, description, token!!)
+                try { api.reportCommunityContent(targetType, targetId, reason, description, token!!)
                     report = false; notice = "举报已提交，感谢你帮助维护社区环境。"
                 } catch (e: Exception) { error = e.message ?: "举报提交失败。" }
                 finally { busy = false }
