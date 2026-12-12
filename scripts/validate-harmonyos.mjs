@@ -24,17 +24,29 @@ const page = read('apps/harmonyos/entry/src/main/ets/pages/Index.ets');
 const api = read('apps/harmonyos/entry/src/main/ets/data/ApiClient.ets');
 const secure = read('apps/harmonyos/entry/src/main/ets/security/SecureTokenStore.ets');
 const ability = read('apps/harmonyos/entry/src/main/ets/entryability/EntryAbility.ets');
+const models = read('apps/harmonyos/entry/src/main/ets/model/Models.ets');
+
 const checks = [
   ['Stage entry module', /"type"\s*:\s*"entry"/.test(moduleConfig)],
   ['Internet permission', /ohos\.permission\.INTERNET/.test(moduleConfig)],
   ['Native ArkUI page', /@Entry[\s\S]*@Component/.test(page)],
   ['Native Video component', /\bVideo\s*\(/.test(page)],
   ['No WebView shell', !/@ohos\.web\.webview|WebviewController|\bWeb\s*\(/.test(page)],
+  ['WindowStage API imported from ArkUI', /import \{ window \} from '@kit\.ArkUI'/.test(ability)],
   ['JWT authorization header', /Authorization/.test(api) && /JWT /.test(api)],
   ['Course catalogue endpoint', /\/api\/v1\/courses/.test(api)],
   ['My Courses endpoint', /\/api\/v1\/me\/courses/.test(api)],
   ['Learning progress endpoints', /\/progress/.test(api) && /\/complete/.test(api)],
-  ['Asset Store Kit secret storage', /@kit\.AssetStoreKit/.test(secure) && /asset\.Tag\.SECRET/.test(secure)]
+  ['Asset Store Kit secret storage', /@kit\.AssetStoreKit/.test(secure) && /asset\.Tag\.SECRET/.test(secure)],
+  ['Community post detail endpoint', /communityPostDetail/.test(api) && /\/api\/v1\/community\/posts\//.test(api)],
+  ['Community like and unlike endpoints', /likeCommunityPost/.test(api) && /unlikeCommunityPost/.test(api)],
+  ['Community comments endpoints', /communityComments/.test(api) && /createCommunityComment/.test(api)],
+  ['Community reports endpoint', /reportCommunityPost/.test(api) && /\/api\/v1\/community\/reports/.test(api)],
+  ['Community DTO includes moderation status', /status\?: string/.test(models) && /CommunityPostDetail/.test(models)],
+  ['Community UI exposes detail, like and comment', /CommunityPostDetailPage/.test(page) && /toggleCommunityLike/.test(page) && /submitCommunityComment/.test(page)],
+  ['Unpublished posts skip interaction requests', /post\.status !== 'published'/.test(page)],
+  ['Video waits for progress before mounting', /lessonProgressLoaded/.test(page)],
+  ['Video restores position after prepared event', /\.onPrepared/.test(page) && /setCurrentTime\(this\.savedPosition\)/.test(page)]
 ];
 const failed = checks.filter(([, passed]) => !passed);
 for (const [label, passed] of checks) console.log((passed ? 'PASS ' : 'FAIL ') + label);
