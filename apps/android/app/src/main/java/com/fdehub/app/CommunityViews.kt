@@ -36,6 +36,7 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
     var reportTargetType by remember { mutableStateOf("post") }
     var reportTargetId by remember { mutableStateOf("") }
     var followingAuthor by remember { mutableStateOf(false) }
+    var bookmarked by remember { mutableStateOf(false) }
     var reason by remember { mutableStateOf("spam") }
     var description by remember { mutableStateOf("") }
     var type by remember { mutableStateOf("practice") }
@@ -62,6 +63,7 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
             try {
                 detail = api.communityPostDetail(post.id, token)
                 followingAuthor = detail?.optJSONObject("author")?.optBoolean("isFollowing", false) ?: false
+                bookmarked = token?.let { activeToken -> runCatching { api.memberBookmarkState("community-posts", post.id, activeToken) }.getOrDefault(false) } ?: false
                 if (detail?.optString("status") == "published") {
                     val state = api.communityLikeState(post.id, token)
                     liked = state.optBoolean("liked"); likes = state.optInt("likeCount")
@@ -142,6 +144,18 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
                     item {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(onClick = ::toggleLike, enabled = !busy) { Text((if (liked) "♥ 已点赞" else "♡ 点赞") + " · " + likes) }
+                            TextButton(onClick = {
+                                val activeToken = token ?: run { onSignIn(); return@TextButton }
+                                scope.launch {
+                                    busy = true
+                                    try {
+                                        api.setMemberBookmark("community-posts", post.id, !bookmarked, activeToken)
+                                        bookmarked = !bookmarked
+                                        notice = if (bookmarked) "已加入收藏。" else "已取消收藏。"
+                                    } catch (e: Exception) { error = e.message ?: "收藏操作失败。" }
+                                    finally { busy = false }
+                                }
+                            }, enabled = !busy) { Text(if (bookmarked) "已收藏" else "收藏") }
                             TextButton(onClick = {
                                 reportTargetType = "post"; reportTargetId = post.id; report = true
                             }, enabled = token != null) { Text("举报动态") }
