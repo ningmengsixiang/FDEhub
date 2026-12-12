@@ -1,0 +1,268 @@
+openapi: 3.1.0
+info:
+  title: FDEhub API
+  version: 1.0.0
+  description: Shared business API for PC Web, native iOS and native Android clients.
+servers:
+  - url: https://{host}/api/v1
+    variables:
+      host:
+        default: api.fdehub.com
+security:
+  - payloadJWT: []
+paths:
+  /auth/register:
+    post:
+      security: []
+      summary: Register with email
+      operationId: registerWithEmail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, displayName]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, minLength: 12 }
+                displayName: { type: string, minLength: 1, maxLength: 80 }
+      responses:
+        '202': { description: Registration accepted; verification email is sent when eligible }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/verify-email:
+    post:
+      security: []
+      summary: Verify email using one-time token
+      operationId: verifyEmail
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token]
+              properties:
+                token: { type: string }
+      responses:
+        '200': { description: Email verified }
+        '400': { description: Invalid or expired token }
+  /auth/login:
+    post:
+      security: []
+      summary: Email and password login
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string }
+      responses:
+        '200': { description: Session established }
+        '401': { description: Invalid credentials }
+        '429': { $ref: '#/components/responses/RateLimited' }
+  /auth/refresh:
+    post:
+      security: []
+      summary: Refresh access token before the current JWT expires
+      operationId: refreshSession
+      responses:
+        '200': { description: Access token refreshed; this Payload version requires a non-expired JWT }
+        '401': { description: JWT expired or session revoked }
+  /auth/logout:
+    post:
+      summary: Revoke current device session
+      operationId: logout
+      responses:
+        '200': { description: Session revoked, data.loggedOut=true }
+  /home:
+    get:
+      security: []
+      summary: Get editorial home feed
+      operationId: getHome
+      responses:
+        '200':
+          description: Home sections with published content
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+  /news:
+    get:
+      security: []
+      summary: List industry news and engineering practice
+      operationId: listNews
+      parameters:
+        - in: query
+          name: type
+          schema: { type: string, enum: [industry_news, engineering_practice, all] }
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200': { description: Published news list }
+  /news/{slug}:
+    get:
+      security: []
+      summary: Get news detail
+      operationId: getNews
+      parameters:
+        - in: path
+          name: slug
+          required: true
+          schema: { type: string }
+      responses:
+        '200': { description: Published news detail }
+        '404': { description: Not found or not public }
+  /courses:
+    get:
+      security: []
+      summary: List free courses
+      operationId: listCourses
+      responses:
+        '200': { description: Courses; all V1.0 items must have free=true }
+  /courses/{courseId}/enroll:
+    post:
+      summary: Enroll in a free course
+      operationId: enrollCourse
+      parameters:
+        - in: path
+          name: courseId
+          required: true
+          schema: { type: string }
+      responses:
+        '201': { description: Enrollment created }
+        '409': { description: Already enrolled }
+  /learning/lessons/{lessonId}/progress:
+    put:
+      summary: Idempotently update lesson progress
+      operationId: updateLessonProgress
+      parameters:
+        - in: path
+          name: lessonId
+          required: true
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [progressPercent, completed, revision]
+              properties:
+                positionSeconds: { type: number, minimum: 0 }
+                progressPercent: { type: number, minimum: 0, maximum: 100 }
+                completed: { type: boolean }
+                clientUpdatedAt: { type: string, format: date-time }
+                revision: { type: integer, minimum: 0 }
+      responses:
+        '200': { description: Progress persisted }
+        '409': { description: Revision conflict }
+  /community/feed:
+    get:
+      security: []
+      summary: Get community feed
+      operationId: getCommunityFeed
+      parameters:
+        - in: query
+          name: tab
+          schema: { type: string, enum: [recommended, following, latest] }
+      responses:
+        '200': { description: Feed page }
+  /community/posts:
+    post:
+      summary: Publish a community post
+      operationId: createCommunityPost
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [body, postType]
+              properties:
+                body: { type: string, maxLength: 20000 }
+                postType: { type: string, enum: [general, engineering_practice] }
+                mediaIds:
+                  type: array
+                  items: { type: string }
+      responses:
+        '201': { description: Post created or submitted for moderation }
+        '422': { $ref: '#/components/responses/ValidationError' }
+  /tools:
+    get:
+      security: []
+      summary: List tools with category and scenario filters
+      operationId: listTools
+      responses:
+        '200': { description: Tool directory }
+  /me:
+    get:
+      summary: Get current user profile
+      operationId: getMe
+      responses:
+        '200': { description: Current profile }
+    patch:
+      summary: Update current user profile
+      operationId: updateMe
+      responses:
+        '200': { description: Updated profile }
+  /uploads/presign:
+    post:
+      summary: Create short-lived upload authorization
+      operationId: createUploadAuthorization
+      responses:
+        '200': { description: Presigned upload details }
+        '403': { description: Not allowed }
+components:
+  securitySchemes:
+    payloadJWT:
+      type: apiKey
+      in: header
+      name: Authorization
+      description: 'Use the exact format: JWT <token>.'
+  parameters:
+    Page:
+      in: query
+      name: page
+      schema: { type: integer, minimum: 1, default: 1 }
+    PageSize:
+      in: query
+      name: pageSize
+      schema: { type: integer, minimum: 1, maximum: 50, default: 20 }
+  responses:
+    ValidationError:
+      description: Request validation failed
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+    RateLimited:
+      description: Too many requests
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/ApiError' }
+  schemas:
+    ApiEnvelope:
+      type: object
+      properties:
+        data: {}
+        meta:
+          type: object
+          properties:
+            requestId: { type: string }
+    ApiError:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message, requestId]
+          properties:
+            code: { type: string }
+            message: { type: string }
+            requestId: { type: string }
+            fields: { type: object, additionalProperties: true }
