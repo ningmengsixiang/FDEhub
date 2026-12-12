@@ -87,8 +87,17 @@ export class ApiClient {
       '/api/v1/community/posts/' + postId.toString() + '/comments',
       http.RequestMethod.POST, { body: body }, token);
   }
-  async reportCommunityPost(
-    postId: number,
+  async removePendingCommunityComment(commentId: number, token: string): Promise<{ deleted: boolean }> {
+    return this.send<{ deleted: boolean }>(
+      '/api/v1/community/comments/' + commentId.toString(),
+      http.RequestMethod.DELETE,
+      undefined,
+      token
+    );
+  }
+  async reportCommunityTarget(
+    targetType: 'post' | 'comment',
+    targetId: number,
     reason: string,
     description: string,
     token: string
@@ -96,9 +105,22 @@ export class ApiClient {
     return this.send<CommunityReportResult>(
       '/api/v1/community/reports',
       http.RequestMethod.POST,
-      { targetType: 'post', targetId: postId.toString(), reason: reason, description: description },
+      {
+        targetType: targetType,
+        targetId: targetId.toString(),
+        reason: reason,
+        ...(description.trim().length > 0 ? { description: description.trim() } : {})
+      },
       token
     );
+  }
+  async reportCommunityPost(
+    postId: number,
+    reason: string,
+    description: string,
+    token: string
+  ): Promise<CommunityReportResult> {
+    return this.reportCommunityTarget('post', postId, reason, description, token);
   }
 
   private async send<T>(path: string, method: http.RequestMethod, body?: Object, token?: string): Promise<T> {
