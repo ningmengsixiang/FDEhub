@@ -190,8 +190,13 @@ struct Index {
     this.savedBookmarks = [];
     this.recentViews = [];
     this.myCommunitySubmissions = [];
+    this.followingMembers = [];
+    this.selectedAuthorFollowState = null;
+    this.pendingCommunityFeed = null;
+    this.communityFeedType = 'recommended';
     this.editingProfile = false;
     this.infoMessage = '已安全退出登录。';
+    this.loadCommunityFeed('recommended');
   }
 
   private async loadPersonalCenter(): Promise<void> {
