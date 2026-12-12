@@ -50,17 +50,20 @@ export interface LessonProgress {
 }
 export interface CommunityPost {
   id: number;
+  slug?: string;
+  postType?: string;
   title: string;
   summary?: string;
   topic?: string;
-  author?: { displayName?: string; jobTitle?: string };
+  status?: string;
+  publishedAt?: string | null;
+  author?: { id?: number; displayName?: string; jobTitle?: string };
 }
 
 export interface CommunityPostDetail extends CommunityPost {
   body?: Object | string | null;
   createdAt?: string;
   updatedAt?: string;
-  publishedAt?: string | null;
 }
 export interface CommunityLikeState {
   postId: number;
