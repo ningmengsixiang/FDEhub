@@ -1094,11 +1094,15 @@ private struct MemberProfileEditor: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("保存") {
                         Task {
-                            try? await model.updateMemberProfile(
-                                displayName: displayName, jobTitle: jobTitle,
-                                bio: bio, focusAreas: Array(focusAreas)
-                            )
-                            dismiss()
+                            do {
+                                try await model.updateMemberProfile(
+                                    displayName: displayName, jobTitle: jobTitle,
+                                    bio: bio, focusAreas: Array(focusAreas)
+                                )
+                                dismiss()
+                            } catch {
+                                model.errorMessage = error.localizedDescription
+                            }
                         }
                     }
                     .disabled(displayName.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
