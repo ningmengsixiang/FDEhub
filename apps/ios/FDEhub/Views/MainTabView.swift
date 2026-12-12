@@ -1013,9 +1013,16 @@ private struct MemberProfileEditor: View {
     @State private var jobTitle = ""
     @State private var bio = ""
     @State private var focusAreas: Set<String> = []
+    private struct FocusArea: Identifiable {
+        let id: String
+        let title: String
+    }
     private let options = [
-        ("agent", "智能体"), ("integration", "系统集成"), ("rag", "RAG"),
-        ("production", "生产交付"), ("career", "职业发展")
+        FocusArea(id: "agent", title: "智能体"),
+        FocusArea(id: "integration", title: "系统集成"),
+        FocusArea(id: "rag", title: "RAG"),
+        FocusArea(id: "production", title: "生产交付"),
+        FocusArea(id: "career", title: "职业发展")
     ]
 
     var body: some View {
@@ -1027,12 +1034,12 @@ private struct MemberProfileEditor: View {
                     TextField("个人简介（最多600字）", text: $bio, axis: .vertical).lineLimit(3...6)
                 }
                 Section("专业关注方向（最多5项）") {
-                    ForEach(options, id: \.0) { option in
-                        Toggle(option.1, isOn: Binding(
-                            get: { focusAreas.contains(option.0) },
+                    ForEach(options) { option in
+                        Toggle(option.title, isOn: Binding(
+                            get: { focusAreas.contains(option.id) },
                             set: { enabled in
-                                if enabled && focusAreas.count < 5 { focusAreas.insert(option.0) }
-                                else { focusAreas.remove(option.0) }
+                                if enabled && focusAreas.count < 5 { focusAreas.insert(option.id) }
+                                else { focusAreas.remove(option.id) }
                             }
                         ))
                     }
