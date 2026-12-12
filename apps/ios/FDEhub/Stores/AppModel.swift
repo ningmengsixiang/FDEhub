@@ -174,7 +174,7 @@ final class AppModel: ObservableObject {
                 createdAt: current.createdAt
             )
         }
-        displayName = updated.displayName
+        self.displayName = updated.displayName
         infoMessage = "个人资料已保存。"
     }
 
