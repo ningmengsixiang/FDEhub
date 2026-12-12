@@ -4,6 +4,7 @@ import { z } from 'zod'
 import { getActiveMember } from '@/server/member-session'
 import { isSameOriginMutation } from '@/server/request-security'
 import { checkRateLimit } from '@/server/rate-limit'
+import { validateLexicalDocument } from '@/server/lexical-content'
 
 export const dynamic = 'force-dynamic'
 
@@ -15,39 +16,11 @@ const postSchema = z.object({
   title: z.string().trim().min(8).max(120),
   topic: z.string().trim().min(2).max(80),
   summary: z.string().trim().min(20).max(500),
-  body: z.object({
-    root: z.object({
-      type: z.literal('root'),
-      children: z.array(z.record(z.string(), z.unknown())),
-      direction: z.enum(['ltr', 'rtl']).nullable(),
-      format: z.string(),
-      indent: z.number(),
-      version: z.number(),
-    }).passthrough(),
-  }).passthrough().refine(
-    (value) => JSON.stringify(value).length <= 30_000,
-    'Post body is too large.',
+  body: z.unknown().refine(
+    (value) => JSON.stringify(value).length <= 30_000 && validateLexicalDocument(value).valid,
+    'Post body must use the supported safe Lexical format and stay within size limits.',
   ),
 }).strict()
-
-function lexicalToPlainText(value: unknown): string {
-  if (!value || typeof value !== 'object') return ''
-  const root = (value as Record<string, unknown>).root
-  if (!root || typeof root !== 'object') return ''
-  const children = (root as Record<string, unknown>).children
-  if (!Array.isArray(children)) return ''
-
-  const readNode = (node: unknown): string => {
-    if (!node || typeof node !== 'object') return ''
-    const current = node as Record<string, unknown>
-    if (current.type === 'linebreak') return '\n'
-    if (typeof current.text === 'string') return current.text
-    if (!Array.isArray(current.children)) return ''
-    return current.children.map(readNode).join('')
-  }
-
-  return children.map(readNode).map((text) => text.trim()).filter(Boolean).join('\n\n')
-}
 
 function ownEditableWhere(postId: number, memberId: number): Where {
   return {
@@ -97,7 +70,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         title: post.title,
         topic: post.topic,
         summary: post.summary,
-        bodyText: lexicalToPlainText(post.body),
+        bodyText: validateLexicalDocument(post.body).plainText,
         status: post.status,
         moderationNote: post.moderationNote || null,
       },
