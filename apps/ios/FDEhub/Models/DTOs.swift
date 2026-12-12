@@ -292,8 +292,8 @@ struct FollowPayload: Decodable {
     let followerCount: Int?
     let followingCount: Int?
 }
-private struct CommentRequest: Encodable { let body: String }
-private struct ReportRequest: Encodable {
+struct CommentRequest: Encodable { let body: String }
+struct ReportRequest: Encodable {
     let targetType: String
     let targetId: String
     let reason: String
