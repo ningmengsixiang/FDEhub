@@ -215,7 +215,7 @@ final class APIClient {
         )
     }
 
-    func clearMemberRecentViews(token: String) async throws -> DeletePayload {
+    func clearMemberRecentViews(token: String) async throws -> AccountActionPayload {
         try await send(path: "/api/v1/me/recent-views", method: "DELETE", body: EmptyRequest(), token: token)
     }
 
