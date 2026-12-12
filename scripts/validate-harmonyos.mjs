@@ -81,12 +81,21 @@ const checks = [
   ['Video restores position after prepared event', /\.onPrepared/.test(page) && /setCurrentTime\(this\.savedPosition\)/.test(page)]
 ];
 
-const failed = checks.filter(([, passed]) => !passed);
-for (const [label, passed] of checks) {
+const malformed = checks
+  .map((check, index) => ({ check, index }))
+  .filter(({ check }) => !Array.isArray(check) || check.length < 2 || typeof check[0] !== 'string');
+if (malformed.length > 0) {
+  console.error('Malformed HarmonyOS validator entries: ' + malformed.map(({ index }) => index).join(', '));
+  process.exit(1);
+}
+const failed = checks.filter((check) => check[1] !== true);
+for (const check of checks) {
+  const label = check[0];
+  const passed = check[1] === true;
   console.log((passed ? 'PASS ' : 'FAIL ') + label);
 }
 if (failed.length > 0) {
-  console.error('Failed checks: ' + failed.map(([label]) => label).join(', '));
+  console.error('Failed checks: ' + failed.map((check) => check[0]).join(', '));
   process.exit(1);
 }
 console.log('HarmonyOS static contract checks passed. This is not a substitute for Hvigor HAP compilation or emulator/device QA.');
