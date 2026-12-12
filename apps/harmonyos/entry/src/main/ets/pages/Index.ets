@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { Course, CourseDetail, CourseLesson, CommunityPost, MyCourse } from '../model/Models';
+import { Course, CourseDetail, CourseLesson, CommunityPost, CommunityPostDetail, CommunityLikeState, CommunityComment, MyCourse } from '../model/Models';
 import { ApiClient, ApiClientError } from '../data/ApiClient';
 import { SecureTokenStore } from '../security/SecureTokenStore';
 import { articlePlainText } from '../utils/ArticleText';
@@ -44,6 +44,15 @@ struct Index {
   @State courses: Course[] = [];
   @State posts: CommunityPost[] = [];
   @State myCourses: MyCourse[] = [];
+  @State selectedPost: CommunityPost | null = null;
+  @State selectedPostDetail: CommunityPostDetail | null = null;
+  @State communityLikeCount: number = 0;
+  @State communityLiked: boolean = false;
+  @State communityComments: CommunityComment[] = [];
+  @State commentDraft: string = '';
+  @State reportVisible: boolean = false;
+  @State reportDescription: string = '';
+  @State lessonProgressLoaded: boolean = true;
   @State token: string = '';
   @State displayName: string = 'FDEhub 访客';
   @State email: string = '';
@@ -147,6 +156,134 @@ struct Index {
     this.infoMessage = '已安全退出登录。';
   }
 
+  private async reloadCommunityPost(postId: number): Promise<void> {
+    const token = this.token.length > 0 ? this.token : undefined;
+    const results = await Promise.all([
+      this.api.communityPostDetail(postId, token),
+      this.api.communityLikeState(postId, token),
+      this.api.communityComments(postId, token)
+    ]);
+    this.selectedPostDetail = results[0];
+    this.communityLiked = results[1].liked;
+    this.communityLikeCount = results[1].likeCount;
+    this.communityComments = results[2].items;
+  }
+
+  private async openPost(post: CommunityPost): Promise<void> {
+    this.selectedPost = post;
+    this.selectedPostDetail = null;
+    this.communityComments = [];
+    this.commentDraft = '';
+    this.reportVisible = false;
+    this.loading = true;
+    this.errorMessage = '';
+    try {
+      await this.reloadCommunityPost(post.id);
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '暂时无法加载社区动态。');
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private async toggleCommunityLike(): Promise<void> {
+    if (this.selectedPost === null) return;
+    if (this.token.length === 0) {
+      this.loginVisible = true;
+      this.errorMessage = '登录后可以为社区动态点赞。';
+      return;
+    }
+    const postId = this.selectedPost.id;
+    this.loading = true;
+    try {
+      await this.withSession(async (token: string) => {
+        if (this.communityLiked) {
+          await this.api.unlikeCommunityPost(postId, token);
+        } else {
+          await this.api.likeCommunityPost(postId, token);
+        }
+      });
+      await this.reloadCommunityPost(postId);
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '点赞操作失败，请稍后重试。');
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private async submitCommunityComment(): Promise<void> {
+    if (this.selectedPost === null) return;
+    if (this.token.length === 0) {
+      this.loginVisible = true;
+      this.errorMessage = '登录后可以参与评论。';
+      return;
+    }
+    const body = this.commentDraft.trim();
+    if (body.length < 2 || body.length > 2000) {
+      this.errorMessage = '评论需要填写 2–2000 个字符。';
+      return;
+    }
+    const postId = this.selectedPost.id;
+    this.loading = true;
+    try {
+      const result = await this.withSession((token: string) =>
+        this.api.createCommunityComment(postId, body, token)
+      );
+      this.commentDraft = '';
+      await this.reloadCommunityPost(postId);
+      this.infoMessage = result.status === 'pending'
+        ? '评论已提交，审核通过后将公开显示；你可以先在此查看自己的待审核评论。'
+        : '评论已提交。';
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '评论提交失败，请稍后重试。');
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private openPostReport(): void {
+    if (this.token.length === 0) {
+      this.loginVisible = true;
+      this.errorMessage = '登录后可以提交内容举报。';
+      return;
+    }
+    this.reportDescription = '';
+    this.reportVisible = true;
+  }
+
+  private async submitPostReport(): Promise<void> {
+    if (this.selectedPost === null || this.token.length === 0) {
+      this.reportVisible = false;
+      this.loginVisible = true;
+      return;
+    }
+    if (this.reportDescription.trim().length > 1000) {
+      this.errorMessage = '举报说明不能超过 1000 个字符。';
+      return;
+    }
+    const postId = this.selectedPost.id;
+    this.loading = true;
+    try {
+      const result = await this.withSession((token: string) =>
+        this.api.reportCommunityPost(postId, 'other', this.reportDescription.trim(), token)
+      );
+      this.reportVisible = false;
+      this.infoMessage = result.alreadySubmitted ? '你已举报过这条动态。' : '举报已提交，平台审核人员将进行处理。';
+    } catch (error) {
+      this.errorMessage = this.messageOf(error, '举报提交失败，请稍后重试。');
+    } finally {
+      this.loading = false;
+    }
+  }
+
+  private closeCommunityPost(): void {
+    this.selectedPost = null;
+    this.selectedPostDetail = null;
+    this.communityComments = [];
+    this.reportVisible = false;
+    this.errorMessage = '';
+  }
+
   private async openCourse(course: Course): Promise<void> {
     this.selectedCourse = course;
     this.detail = null;
@@ -187,6 +324,7 @@ struct Index {
     this.currentPosition = 0;
     this.savedPosition = 0;
     this.lastSavedPosition = 0;
+    this.lessonProgressLoaded = !(lesson.lessonType.toLowerCase() === 'video' && this.detail.enrolled && this.token.length > 0);
     if (lesson.lessonType.toLowerCase() === 'video' && this.detail.enrolled && this.token.length > 0) {
       const courseId = this.detail.course.id;
       try {
@@ -194,6 +332,7 @@ struct Index {
         this.savedPosition = progress.positionSeconds;
         this.lastSavedPosition = progress.positionSeconds;
       } catch (_error) { this.savedPosition = 0; }
+      finally { this.lessonProgressLoaded = true; }
     }
   }
 
@@ -273,7 +412,9 @@ struct Index {
       }
       Text(post.title).fontSize(16).fontWeight(FontWeight.Bold).fontColor(WHITE);
       Text(post.summary ?? '查看社区动态，了解更多工程实践。').fontSize(13).fontColor(MUTED).maxLines(3);
-    }.width('100%').padding(16).backgroundColor(PANEL).borderRadius(16);
+      Text('查看详情 ›').fontSize(11).fontColor(GOLD).width('100%').textAlign(TextAlign.End);
+    }.width('100%').padding(16).backgroundColor(PANEL).borderRadius(16)
+      .onClick(() => this.openPost(post));
   }
 
   @Builder
@@ -451,6 +592,109 @@ struct Index {
   }
 
   @Builder
+  private CommunityPostDetailPage() {
+    Column({ space: 10 }) {
+      Row() {
+        Button('返回社区').backgroundColor(ALT).fontColor(GOLD)
+          .onClick(() => this.closeCommunityPost());
+        Blank();
+        Text('动态详情').fontSize(14).fontColor(MUTED);
+      }.width('100%').padding({ left: 16, right: 16, top: 16 });
+
+      if (this.selectedPostDetail === null) {
+        Column({ space: 10 }) {
+          LoadingProgress().color(GOLD);
+          Text('正在加载动态…').fontSize(12).fontColor(MUTED);
+        }.layoutWeight(1).justifyContent(FlexAlign.Center);
+      } else {
+        Scroll() {
+          Column({ space: 14 }) {
+            Row() {
+              Text(this.selectedPostDetail.topic ?? '工程实践').fontSize(11).fontColor(GOLD);
+              Blank();
+              Text(this.selectedPostDetail.author?.displayName ?? 'FDEhub 会员')
+                .fontSize(11).fontColor(MUTED);
+            }.width('100%');
+            Text(this.selectedPostDetail.title).fontSize(23).fontWeight(FontWeight.Bold)
+              .fontColor(WHITE).width('100%');
+            Text(this.selectedPostDetail.summary ?? '')
+              .fontSize(14).lineHeight(22).fontColor(MUTED).width('100%');
+            Divider().color('#30333A');
+            Text(articlePlainText(this.selectedPostDetail.body ?? null))
+              .fontSize(15).lineHeight(25).fontColor(WHITE).width('100%');
+
+            if (this.selectedPostDetail.status === 'published') {
+              Row({ space: 10 }) {
+                Button((this.communityLiked ? '已点赞 · ' : '点赞 · ') + this.communityLikeCount.toString())
+                  .layoutWeight(1)
+                  .backgroundColor(this.communityLiked ? '#3A3020' : ALT)
+                  .fontColor(GOLD)
+                  .onClick(() => this.toggleCommunityLike());
+                Button('举报动态')
+                  .layoutWeight(1)
+                  .backgroundColor(ALT)
+                  .fontColor(MUTED)
+                  .onClick(() => this.openPostReport());
+              }.width('100%');
+
+              Text('评论').fontSize(18).fontWeight(FontWeight.Bold).fontColor(WHITE).width('100%');
+              TextInput({ placeholder: '写下你的评论（2–2000 字）', text: this.commentDraft })
+                .height(48).backgroundColor(ALT)
+                .onChange((value: string) => this.commentDraft = value);
+              Button(this.loading ? '正在提交…' : '发表评论')
+                .width('100%').height(42).backgroundColor(GOLD).fontColor('#17130C')
+                .enabled(!this.loading).onClick(() => this.submitCommunityComment());
+
+              if (this.communityComments.length === 0) {
+                this.EmptyState('还没有评论', '成为第一个参与讨论的工程师。');
+              } else {
+                ForEach(this.communityComments, (comment: CommunityComment) => {
+                  Column({ space: 7 }) {
+                    Row() {
+                      Text(comment.member?.displayName ?? 'FDEhub 会员')
+                        .fontSize(12).fontWeight(FontWeight.Bold).fontColor(WHITE);
+                      Blank();
+                      if (comment.status === 'pending') {
+                        Text('待审核').fontSize(10).fontColor(GOLD);
+                      }
+                    }.width('100%');
+                    Text(comment.body).fontSize(13).lineHeight(21).fontColor(MUTED).width('100%');
+                  }.width('100%').padding(14).backgroundColor(PANEL).borderRadius(12);
+                }, (comment: CommunityComment) => comment.id.toString());
+              }
+            } else {
+              Text('这条投稿尚未公开，只有作者本人可以查看审核状态。')
+                .fontSize(12).fontColor(GOLD).width('100%');
+            }
+          }.padding({ left: 20, right: 20, bottom: 24 });
+        }.layoutWeight(1).scrollBar(BarState.Off);
+      }
+    }.width('100%').height('100%').backgroundColor(BG);
+  }
+
+  @Builder
+  private ReportOverlay() {
+    Stack({ alignContent: Alignment.Center }) {
+      Column().width('100%').height('100%').backgroundColor('#CC000000')
+        .onClick(() => this.reportVisible = false);
+      Column({ space: 14 }) {
+        Text('举报社区动态').fontSize(20).fontWeight(FontWeight.Bold).fontColor(WHITE);
+        Text('举报原因：其他。请在说明中补充具体情况。')
+          .fontSize(12).lineHeight(19).fontColor(MUTED);
+        TextInput({ placeholder: '举报说明（可选，最多 1000 字）', text: this.reportDescription })
+          .height(48).backgroundColor(ALT)
+          .onChange((value: string) => this.reportDescription = value);
+        Button(this.loading ? '正在提交…' : '提交举报')
+          .width('100%').height(44).backgroundColor(GOLD).fontColor('#17130C')
+          .enabled(!this.loading).onClick(() => this.submitPostReport());
+        Button('取消').width('100%').backgroundColor(ALT).fontColor(MUTED)
+          .onClick(() => this.reportVisible = false);
+      }.width('88%').padding(20).backgroundColor(PANEL).borderRadius(20)
+        .border({ width: 1, color: '#4A4131' });
+    }.width('100%').height('100%');
+  }
+
+  @Builder
   private LessonPage() {
     Column({ space: 12 }) {
       Row() {
@@ -466,7 +710,10 @@ struct Index {
           Column({ space: 14 }) {
             Text(this.selectedLesson.title).fontSize(21).fontWeight(FontWeight.Bold).fontColor(WHITE).width('100%');
             if (this.selectedLesson.lessonType.toLowerCase() === 'video') {
-              if (this.selectedLesson.videoAsset?.url !== undefined) {
+              if (!this.lessonProgressLoaded) {
+                LoadingProgress().color(GOLD);
+                Text('正在读取上次学习进度…').fontSize(12).fontColor(MUTED);
+              } else if (this.selectedLesson.videoAsset?.url !== undefined) {
                 Video({ src: this.selectedLesson.videoAsset.url, controller: this.videoController })
                   .width('100%').height(230).controls(true).autoPlay(false)
                   .onPrepared(() => {
@@ -539,6 +786,8 @@ struct Index {
     Stack({ alignContent: Alignment.TopStart }) {
       if (this.selectedLesson !== null) {
         this.LessonPage();
+      } else if (this.selectedPost !== null) {
+        this.CommunityPostDetailPage();
       } else if (this.selectedCourse !== null) {
         this.CourseDetailPage();
       } else {
@@ -562,6 +811,7 @@ struct Index {
         }.width('100%').height('100%').backgroundColor(BG);
       }
       if (this.loginVisible) this.LoginOverlay();
+      if (this.reportVisible) this.ReportOverlay();
     }.width('100%').height('100%').backgroundColor(BG);
   }
 }
