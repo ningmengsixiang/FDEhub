@@ -56,6 +56,7 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
     }
     fun openPost(post: CommunityPostItem) {
         selected = post; detail = null; comments = emptyList(); notice = null; error = null
+        if (token != null) scope.launch { runCatching { api.recordMemberRecentView("community-posts", post.id, token) } }
         scope.launch {
             loading = true
             try {
