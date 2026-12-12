@@ -47,7 +47,8 @@ Authorization: JWT <accessToken>
 - 邮箱验证：`POST /api/v1/auth/verify-email`，提交邮件中的一次性令牌；验证成功后使用邮箱密码登录。
 - 找回密码：`POST /api/v1/auth/forgot-password`，必须展示服务端统一响应，不得判断或泄露邮箱是否存在。
 - 重置密码：`POST /api/v1/auth/reset-password`，提交一次性令牌和新密码；完成后按服务端策略重新登录。
-- 原生客户端目前支持手动粘贴验证/重置令牌；邮件链接自动唤起 App 的 Universal Links / App Links / HarmonyOS App Linking 仍待接入。
+- 邮箱验证邮件通过 `NEXT_PUBLIC_SITE_URL` 生成站点 HTTPS 链接 `/verify-email?token=...`；密码重置邮件生成 `/reset-password?token=...`。Web 页面会读取一次性令牌并调用对应 API，且在提交后清理地址栏中的 token。
+- 原生客户端目前仍支持手动粘贴验证/重置令牌；iOS Universal Links、Android App Links、HarmonyOS App Linking 尚未配置正式域名关联文件与三端 URI 路由。未完成域名所有权验证和真机邮件点击验收前，不得把邮件链接改成自定义 scheme，也不得宣称邮件可自动唤起原生 App。
 
 ### 2.3 安全存储
 
