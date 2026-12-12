@@ -73,6 +73,13 @@
 
 首次启动、迁移与环境变量详见 [16 生产工程基础](docs/16-production-foundation.md)。
 
+## 原生客户端
+
+- [原生客户端 API 契约](docs/mobile/01-native-client-api-contract.md)
+- [iOS / Android 工程基线](docs/mobile/02-native-app-foundation.md)
+- [HarmonyOS NEXT 原生客户端规范](docs/mobile/03-harmonyos-native-client.md)
+- [三端并行开发与验收矩阵](docs/mobile/04-cross-platform-feature-matrix.md)
+
 ## HTML 设计原型
 
 原型源码位于 [`prototype/`](prototype/)；开发与构建脚本会将页面复制到 `public/prototype/`，由 Next.js 通过 `/prototype/index.html` 提供访问。包括：
