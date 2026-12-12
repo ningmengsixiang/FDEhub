@@ -97,6 +97,7 @@ export async function GET(request: NextRequest, context: RouteContext) {
         title: post.title,
         topic: post.topic,
         summary: post.summary,
+        body: post.body,
         bodyText: lexicalToPlainText(post.body),
         status: post.status,
         moderationNote: post.moderationNote || null,
