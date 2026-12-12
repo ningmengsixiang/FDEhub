@@ -177,6 +177,8 @@ struct CourseDetailView: View {
     @State private var detail: CourseDetailPayload?
     @State private var isLoading = true
     @State private var isEnrolling = false
+    @State private var isBookmarked = false
+    @State private var isSavingBookmark = false
     @State private var errorMessage: String?
 
     var body: some View {
@@ -204,6 +206,24 @@ struct CourseDetailView: View {
                     }
                     .font(.caption)
                     .foregroundStyle(FDEhubTheme.muted)
+
+                    Button {
+                        guard model.isAuthenticated else { model.requestLogin(); return }
+                        Task {
+                            isSavingBookmark = true
+                            defer { isSavingBookmark = false }
+                            do {
+                                try await model.setBookmark(targetType: "courses", targetID: String(course.id), saved: !isBookmarked)
+                                isBookmarked.toggle()
+                            } catch { errorMessage = error.localizedDescription }
+                        }
+                    } label: {
+                        Label(isSavingBookmark ? "处理中…" : (isBookmarked ? "已收藏 · 取消收藏" : "收藏课程"),
+                              systemImage: isBookmarked ? "bookmark.fill" : "bookmark")
+                            .frame(maxWidth: .infinity).padding(10)
+                    }
+                    .buttonStyle(.bordered).tint(FDEhubTheme.gold)
+                    .disabled(isSavingBookmark)
                 }
                 .padding(18)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -599,6 +619,8 @@ struct CommunityPostDetailView: View {
     @State private var isLoading = true
     @State private var isSubmitting = false
     @State private var isFollowing = false
+    @State private var isBookmarked = false
+    @State private var isSavingBookmark = false
     @State private var message: String?
     @State private var errorMessage: String?
     @State private var showReportConfirmation = false
@@ -641,6 +663,22 @@ struct CommunityPostDetailView: View {
                         .disabled(isSubmitting)
                         Button("举报") { showReportConfirmation = true }
                             .foregroundStyle(FDEhubTheme.muted)
+                        Button {
+                            guard model.isAuthenticated else { model.requestLogin(); return }
+                            Task {
+                                isSavingBookmark = true
+                                defer { isSavingBookmark = false }
+                                do {
+                                    try await model.setBookmark(targetType: "community-posts", targetID: String(post.id), saved: !isBookmarked)
+                                    isBookmarked.toggle()
+                                    message = isBookmarked ? "已加入收藏。" : "已取消收藏。"
+                                } catch { errorMessage = error.localizedDescription }
+                            }
+                        } label: {
+                            Label(isBookmarked ? "已收藏" : "收藏", systemImage: isBookmarked ? "bookmark.fill" : "bookmark")
+                                .foregroundStyle(FDEhubTheme.gold)
+                        }
+                        .disabled(isSavingBookmark)
                         if let authorID = detail.author.id, model.isAuthenticated {
                             Button(isFollowing ? "已关注" : "关注作者") {
                                 Task { await toggleFollow(memberID: authorID) }
@@ -716,6 +754,9 @@ struct CommunityPostDetailView: View {
             async let likeResult = model.communityLikeState(postID: post.id)
             async let commentsResult = model.communityComments(postID: post.id)
             detail = try await detailResult
+            if model.isAuthenticated {
+                isBookmarked = (try? await model.isMemberBookmarked(targetType: "community-posts", targetID: String(post.id))) ?? false
+            }
             likeState = try await likeResult
             let loadedComments = try await commentsResult
             comments = loadedComments.items
