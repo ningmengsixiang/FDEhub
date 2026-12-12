@@ -25,4 +25,4 @@ Build from the command line:
 
 ## Current scope
 
-The scaffold includes email/password sign-in, a shared API client, and the Home, Community, Courses, and My navigation areas. The current My tab provides sign-out; profile editing, lesson playback/progress, author follow, comments, reporting, bookmarks, and offline support remain subsequent implementation items.
+The app opens in guest mode so visitors can browse the public course catalogue, course details, chapter/lesson lists, preview lessons, and public community feed without signing in. Joining a free course prompts for member login. Article preview text and HTTPS external lesson links are supported; native video playback, course progress, profile editing, post interactions, bookmarks, offline support, and store release setup remain subsequent implementation items.
