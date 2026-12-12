@@ -178,21 +178,24 @@ struct Index {
   private async loadPersonalCenter(): Promise<void> {
     if (this.token.length === 0) return;
     try {
-      const results = await this.withSession((token: string) => Promise.all([
-        this.api.memberProfile(token),
-        this.api.memberBookmarks(token),
-        this.api.memberRecentViews(token),
-        this.api.myCommunityPosts(token)
-      ]));
-      this.memberProfile = results[0];
-      this.profileDisplayName = results[0].displayName ?? '';
-      this.profileJobTitle = results[0].jobTitle ?? '';
-      this.profileBio = results[0].bio ?? '';
-      this.profileFocusAreas = results[0].focusAreas ?? [];
-      this.savedBookmarks = results[1].items;
-      this.recentViews = results[2].items;
-      this.myCommunitySubmissions = results[3].items;
-      this.displayName = results[0].displayName ?? 'FDEhub 会员';
+      // Run all personal endpoints inside one authenticated-session retry so a
+      // single expired token does not trigger parallel refresh races.
+      const result = await this.withSession(async (token: string) => {
+        const profile = await this.api.memberProfile(token);
+        const bookmarks = await this.api.memberBookmarks(token);
+        const recent = await this.api.memberRecentViews(token);
+        const submissions = await this.api.myCommunityPosts(token);
+        return { profile: profile, bookmarks: bookmarks, recent: recent, submissions: submissions };
+      });
+      this.memberProfile = result.profile;
+      this.profileDisplayName = result.profile.displayName ?? '';
+      this.profileJobTitle = result.profile.jobTitle ?? '';
+      this.profileBio = result.profile.bio ?? '';
+      this.profileFocusAreas = result.profile.focusAreas ?? [];
+      this.savedBookmarks = result.bookmarks.items;
+      this.recentViews = result.recent.items;
+      this.myCommunitySubmissions = result.submissions.items;
+      this.displayName = result.profile.displayName ?? 'FDEhub 会员';
     } catch (error) {
       this.errorMessage = this.messageOf(error, '无法加载个人中心数据。');
     }
@@ -738,6 +741,40 @@ struct Index {
   }
 
   @Builder
+  private ProfileFocusOption(label: string, value: string) {
+    Button(label)
+      .height(34)
+      .backgroundColor(this.profileFocusAreas.includes(value) ? '#3A3020' : ALT)
+      .fontColor(this.profileFocusAreas.includes(value) ? GOLD : MUTED)
+      .onClick(() => this.toggleProfileFocus(value));
+  }
+
+  @Builder
+  private PersonalContentCard(item: MemberContentRecord, kind: string) {
+    Column({ space: 6 }) {
+      Row() {
+        Text(item.targetType === 'courses' ? '课程' : (item.targetType === 'community-posts' ? '社区' : '内容'))
+          .fontSize(10).fontColor(GOLD);
+        Blank();
+        Text(kind).fontSize(10).fontColor(MUTED);
+      }.width('100%');
+      Text(item.title).fontSize(14).fontWeight(FontWeight.Medium).fontColor(WHITE).maxLines(2);
+      Text(item.summary ?? '').fontSize(11).fontColor(MUTED).maxLines(2);
+      Button('打开').height(32).width('100%').backgroundColor(ALT).fontColor(GOLD)
+        .onClick(() => this.openMemberContent(item));
+    }.width('100%').padding(12).backgroundColor(PANEL).borderRadius(14);
+  }
+
+  private submissionStatusLabel(status: string): string {
+    if (status === 'published') return '已发布';
+    if (status === 'in_review') return '审核中';
+    if (status === 'revision_requested') return '需要修改';
+    if (status === 'rejected') return '未通过';
+    if (status === 'draft') return '草稿';
+    return status;
+  }
+
+  @Builder
   private ProfilePage() {
     Scroll() {
       Column({ space: 16 }) {
@@ -746,7 +783,11 @@ struct Index {
           Text(this.displayName).fontSize(19).fontWeight(FontWeight.Bold).fontColor(WHITE);
           Text(this.token.length > 0 ? '已登录 · 学习记录多端同步' : '访客模式 · 可浏览公开课程与社区')
             .fontSize(12).fontColor(MUTED);
+          if (this.memberProfile?.email !== undefined) {
+            Text(this.memberProfile.email).fontSize(11).fontColor(MUTED);
+          }
         }.width('100%').padding(18).backgroundColor(PANEL).borderRadius(18);
+
         Row() {
           Column({ space: 4 }) {
             Text(this.myCourses.length.toString()).fontSize(24).fontWeight(FontWeight.Bold).fontColor(GOLD);
@@ -758,10 +799,118 @@ struct Index {
             Text('完成课时').fontSize(11).fontColor(MUTED);
           }.layoutWeight(1);
         }.width('100%').padding(18).backgroundColor(PANEL).borderRadius(18);
+
         if (this.token.length === 0) {
           Button('邮箱登录').width('100%').height(48).backgroundColor(GOLD).fontColor('#17130C')
             .onClick(() => this.loginVisible = true);
         } else {
+          Row() {
+            Text('个人资料').fontSize(18).fontWeight(FontWeight.Bold).fontColor(WHITE);
+            Blank();
+            Button(this.editingProfile ? '取消编辑' : '编辑资料')
+              .height(34).backgroundColor(ALT).fontColor(GOLD)
+              .onClick(() => {
+                if (this.editingProfile) {
+                  this.editingProfile = false;
+                } else {
+                  this.profileDisplayName = this.memberProfile?.displayName ?? '';
+                  this.profileJobTitle = this.memberProfile?.jobTitle ?? '';
+                  this.profileBio = this.memberProfile?.bio ?? '';
+                  this.profileFocusAreas = this.memberProfile?.focusAreas ?? [];
+                  this.editingProfile = true;
+                }
+              });
+          }.width('100%');
+
+          if (this.editingProfile) {
+            Column({ space: 10 }) {
+              TextInput({ placeholder: '显示名称（2–80 字）', text: this.profileDisplayName })
+                .height(44).backgroundColor(ALT).onChange((value: string) => this.profileDisplayName = value);
+              TextInput({ placeholder: '职位（最多 120 字）', text: this.profileJobTitle })
+                .height(44).backgroundColor(ALT).onChange((value: string) => this.profileJobTitle = value);
+              TextArea({ placeholder: '个人简介（最多 600 字）', text: this.profileBio })
+                .height(92).backgroundColor(ALT).onChange((value: string) => this.profileBio = value);
+              Text('关注方向（最多选择 5 项）').fontSize(12).fontColor(MUTED);
+              Row({ space: 6 }) {
+                this.ProfileFocusOption('智能体', 'agent');
+                this.ProfileFocusOption('系统集成', 'integration');
+                this.ProfileFocusOption('RAG', 'rag');
+              }.width('100%');
+              Row({ space: 6 }) {
+                this.ProfileFocusOption('生产部署', 'production');
+                this.ProfileFocusOption('职业发展', 'career');
+              }.width('100%');
+              Button(this.loading ? '保存中…' : '保存资料').width('100%').height(44)
+                .backgroundColor(GOLD).fontColor('#17130C').enabled(!this.loading)
+                .onClick(() => this.saveMemberProfile());
+            }.width('100%').padding(14).backgroundColor(PANEL).borderRadius(16);
+          } else if (this.memberProfile !== null) {
+            Column({ space: 6 }) {
+              Text(this.memberProfile.jobTitle ?? '尚未填写职位').fontSize(13).fontColor(MUTED);
+              Text(this.memberProfile.bio ?? '添加个人简介，让社区成员更了解你。')
+                .fontSize(12).lineHeight(20).fontColor(MUTED);
+              Text('关注方向：' + ((this.memberProfile.focusAreas ?? []).join('、') || '尚未选择'))
+                .fontSize(11).fontColor(MUTED);
+            }.width('100%').padding(14).backgroundColor(PANEL).borderRadius(16);
+          }
+
+          Row() {
+            Text('我的收藏').fontSize(18).fontWeight(FontWeight.Bold).fontColor(WHITE);
+            Blank();
+            Text(this.savedBookmarks.length.toString() + ' 条').fontSize(11).fontColor(MUTED);
+          }.width('100%');
+          if (this.savedBookmarks.length === 0) {
+            this.EmptyState('还没有收藏', '在课程或社区动态中收藏内容后，会显示在这里。');
+          } else {
+            ForEach(this.savedBookmarks.slice(0, 20), (item: MemberContentRecord) => {
+              this.PersonalContentCard(item, '已收藏');
+            }, (item: MemberContentRecord) => item.id.toString());
+          }
+
+          Row() {
+            Text('最近浏览').fontSize(18).fontWeight(FontWeight.Bold).fontColor(WHITE);
+            Blank();
+            Button('清除').height(30).backgroundColor(ALT).fontColor(MUTED)
+              .onClick(() => this.clearRecentHistory());
+          }.width('100%');
+          if (this.recentViews.length === 0) {
+            this.EmptyState('暂无浏览记录', '你打开的课程和社区动态会同步到这里。');
+          } else {
+            ForEach(this.recentViews.slice(0, 15), (item: MemberContentRecord) => {
+              this.PersonalContentCard(item, '最近浏览');
+            }, (item: MemberContentRecord) => item.id.toString());
+          }
+
+          Row() {
+            Text('我的社区投稿').fontSize(18).fontWeight(FontWeight.Bold).fontColor(WHITE);
+            Blank();
+            Text(this.myCommunitySubmissions.length.toString() + ' 篇').fontSize(11).fontColor(MUTED);
+          }.width('100%');
+          if (this.myCommunitySubmissions.length === 0) {
+            this.EmptyState('还没有社区投稿', '你的投稿与审核状态会在这里显示。');
+          } else {
+            ForEach(this.myCommunitySubmissions, (item: MemberCommunitySubmission) => {
+              Column({ space: 7 }) {
+                Text(item.title).fontSize(14).fontWeight(FontWeight.Bold).fontColor(WHITE);
+                Row() {
+                  Text(item.topic).fontSize(11).fontColor(MUTED);
+                  Blank();
+                  Text(this.submissionStatusLabel(item.status)).fontSize(11).fontColor(GOLD);
+                }.width('100%');
+                if (item.moderationNote !== undefined && item.moderationNote !== null && item.moderationNote.length > 0) {
+                  Text('审核意见：' + item.moderationNote).fontSize(11).lineHeight(18).fontColor(MUTED);
+                }
+                Button('查看投稿状态').height(32).width('100%').backgroundColor(ALT).fontColor(GOLD)
+                  .onClick(() => this.openPost({
+                    id: item.id,
+                    title: item.title,
+                    summary: item.summary,
+                    status: item.status
+                  }));
+              }.width('100%').padding(14).backgroundColor(PANEL).borderRadius(14);
+            }, (item: MemberCommunitySubmission) => item.id.toString());
+          }
+
           Button('退出登录').width('100%').height(48).backgroundColor(ALT).fontColor(WHITE)
             .onClick(() => this.signOut());
         }
@@ -793,6 +942,9 @@ struct Index {
               Blank();
               Text('免费课程').fontSize(12).fontColor(GOLD);
             }.width('100%');
+            Button(this.selectedCourseBookmarked ? '已收藏课程 · 点击取消' : '收藏课程')
+              .width('100%').height(38).backgroundColor(ALT).fontColor(GOLD)
+              .onClick(() => this.toggleBookmark('courses', this.detail?.course.id ?? 0, this.selectedCourseBookmarked));
             if (!this.detail.enrolled) {
               Button('加入免费课程').width('100%').height(46).backgroundColor(GOLD).fontColor('#17130C')
                 .onClick(() => this.joinCourse());
@@ -852,16 +1004,15 @@ struct Index {
               .fontSize(15).lineHeight(25).fontColor(WHITE).width('100%');
 
             if (this.selectedPostDetail.status === 'published') {
-              Row({ space: 10 }) {
+              Row({ space: 8 }) {
                 Button((this.communityLiked ? '已点赞 · ' : '点赞 · ') + this.communityLikeCount.toString())
-                  .layoutWeight(1)
-                  .backgroundColor(this.communityLiked ? '#3A3020' : ALT)
-                  .fontColor(GOLD)
-                  .onClick(() => this.toggleCommunityLike());
-                Button('举报动态')
-                  .layoutWeight(1)
-                  .backgroundColor(ALT)
-                  .fontColor(MUTED)
+                  .layoutWeight(1).backgroundColor(this.communityLiked ? '#3A3020' : ALT)
+                  .fontColor(GOLD).onClick(() => this.toggleCommunityLike());
+                Button(this.selectedPostBookmarked ? '已收藏' : '收藏')
+                  .layoutWeight(1).backgroundColor(ALT).fontColor(GOLD)
+                  .onClick(() => this.toggleBookmark('community-posts', this.selectedPostDetail?.id ?? 0, this.selectedPostBookmarked));
+                Button('举报')
+                  .layoutWeight(1).backgroundColor(ALT).fontColor(MUTED)
                   .onClick(() => this.openPostReport());
               }.width('100%');
 
