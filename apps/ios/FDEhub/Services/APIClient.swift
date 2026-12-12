@@ -173,6 +173,57 @@ final class APIClient {
                        body: EmptyRequest(), token: token)
     }
 
+
+    func memberProfile(token: String) async throws -> MemberProfile {
+        try await send(path: "/api/v1/members/me", method: "GET", body: Optional<String>.none, token: token)
+    }
+
+    func updateMemberProfile(displayName: String, jobTitle: String, bio: String, focusAreas: [String], token: String) async throws -> MemberProfileMutation {
+        try await send(
+            path: "/api/v1/members/me",
+            method: "PATCH",
+            body: MemberProfileUpdateRequest(displayName: displayName, jobTitle: jobTitle, bio: bio, focusAreas: focusAreas),
+            token: token
+        )
+    }
+
+    func memberBookmarks(token: String) async throws -> [MemberContentItem] {
+        let payload: MemberContentListPayload = try await send(path: "/api/v1/me/bookmarks", method: "GET", body: Optional<String>.none, token: token)
+        return payload.items
+    }
+
+    func setMemberBookmark(targetType: String, targetID: String, saved: Bool, token: String) async throws -> MemberBookmarkMutation {
+        try await send(
+            path: "/api/v1/me/bookmarks",
+            method: saved ? "POST" : "DELETE",
+            body: MemberContentTargetRequest(targetType: targetType, targetId: targetID),
+            token: token
+        )
+    }
+
+    func memberRecentViews(token: String) async throws -> [MemberContentItem] {
+        let payload: MemberContentListPayload = try await send(path: "/api/v1/me/recent-views", method: "GET", body: Optional<String>.none, token: token)
+        return payload.items
+    }
+
+    func recordMemberRecentView(targetType: String, targetID: String, token: String) async throws {
+        let _: AccountActionPayload = try await send(
+            path: "/api/v1/me/recent-views",
+            method: "POST",
+            body: MemberContentTargetRequest(targetType: targetType, targetId: targetID),
+            token: token
+        )
+    }
+
+    func clearMemberRecentViews(token: String) async throws -> DeletePayload {
+        try await send(path: "/api/v1/me/recent-views", method: "DELETE", body: EmptyRequest(), token: token)
+    }
+
+    func memberFollows(token: String) async throws -> [MemberFollow] {
+        let payload: MemberFollowListPayload = try await send(path: "/api/v1/me/follows?type=following&limit=100", method: "GET", body: Optional<String>.none, token: token)
+        return payload.items
+    }
+
     private func send<Value: Decodable, Body: Encodable>(
         path: String,
         method: String,
