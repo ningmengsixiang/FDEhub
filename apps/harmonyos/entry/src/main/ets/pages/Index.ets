@@ -81,6 +81,8 @@ struct Index {
   @State displayName: string = 'FDEhub 访客';
   @State email: string = '';
   @State password: string = '';
+  @State displayNameInput: string = '';
+  @State authMode: 'login' | 'register' | 'forgot' = 'login';
   @State loading: boolean = false;
   @State loginVisible: boolean = false;
   @State selectedCourse: Course | null = null;
@@ -183,6 +185,36 @@ struct Index {
     } catch (error) {
       this.errorMessage = this.messageOf(error, '暂时无法加载内容，请稍后重试。');
     } finally { this.loading = false; }
+  }
+
+  private async submitRegistration(): Promise<void> {
+    const email = this.email.trim().toLowerCase();
+    const displayName = this.displayNameInput.trim();
+    if (email.length === 0 || !email.includes('@')) { this.errorMessage = '请输入有效的邮箱地址。'; return; }
+    if (displayName.length < 2 || displayName.length > 80) { this.errorMessage = '显示名称需要 2–80 个字符。'; return; }
+    if (this.password.length < 12 || this.password.length > 128) { this.errorMessage = '密码长度需要 12–128 个字符。'; return; }
+    this.loading = true;
+    try {
+      const result = await this.api.registerMember({ email: email, password: this.password, displayName: displayName, acceptedTerms: true });
+      this.password = '';
+      this.authMode = 'login';
+      this.infoMessage = result.message || '注册申请已提交，请检查邮箱完成验证。';
+      this.errorMessage = '';
+    } catch (error) { this.errorMessage = this.messageOf(error, '注册暂时不可用，请稍后重试。'); }
+    finally { this.loading = false; }
+  }
+
+  private async requestPasswordReset(): Promise<void> {
+    const email = this.email.trim().toLowerCase();
+    if (email.length === 0 || !email.includes('@')) { this.errorMessage = '请输入注册时使用的有效邮箱。'; return; }
+    this.loading = true;
+    try {
+      const result = await this.api.requestPasswordReset(email);
+      this.infoMessage = result.message || '如果该邮箱符合条件，系统会发送密码重置邮件。';
+      this.authMode = 'login';
+      this.errorMessage = '';
+    } catch (error) { this.errorMessage = this.messageOf(error, '暂时无法发送重置邮件，请稍后重试。'); }
+    finally { this.loading = false; }
   }
 
   private async submitLogin(): Promise<void> {
@@ -1489,15 +1521,44 @@ struct Index {
       Column().width('100%').height('100%').backgroundColor('#CC000000')
         .onClick(() => { this.loginVisible = false; this.pendingCommunityFeed = null; });
       Column({ space: 14 }) {
-        Text('欢迎回到 FDEhub').fontSize(21).fontWeight(FontWeight.Bold).fontColor(WHITE);
-        Text('使用现有 FDEhub 邮箱账号登录，多端共用学习记录。').fontSize(12).fontColor(MUTED);
+        Text(this.authMode === 'register' ? '创建 FDEhub 账号' : (this.authMode === 'forgot' ? '找回登录密码' : '欢迎回到 FDEhub'))
+          .fontSize(21).fontWeight(FontWeight.Bold).fontColor(WHITE);
+        Text(this.authMode === 'register' ? '注册后可在 Web、iOS、Android 与鸿蒙端共用账号。' :
+          (this.authMode === 'forgot' ? '输入注册邮箱，我们会发送密码重置邮件。' : '使用现有 FDEhub 邮箱账号登录，多端共用学习记录。'))
+          .fontSize(12).fontColor(MUTED);
+        if (this.authMode === 'register') {
+          TextInput({ placeholder: '显示名称（2–80 字）', text: this.displayNameInput })
+            .height(46).backgroundColor(ALT).onChange((value: string) => this.displayNameInput = value);
+        }
         TextInput({ placeholder: '邮箱地址', text: this.email }).type(InputType.Email).height(48)
           .backgroundColor(ALT).onChange((value: string) => this.email = value);
-        TextInput({ placeholder: '登录密码', text: this.password }).type(InputType.Password).height(48)
-          .backgroundColor(ALT).onChange((value: string) => this.password = value);
+        if (this.authMode !== 'forgot') {
+          TextInput({ placeholder: this.authMode === 'register' ? '设置密码（至少 12 位）' : '登录密码', text: this.password })
+            .type(InputType.Password).height(48).backgroundColor(ALT)
+            .onChange((value: string) => this.password = value);
+        }
+        if (this.authMode === 'register') Text('继续即表示你同意 FDEhub 服务条款与隐私政策。').fontSize(10).fontColor(MUTED);
         if (this.errorMessage.length > 0) Text(this.errorMessage).fontSize(11).fontColor('#FF8A80');
-        Button(this.loading ? '正在登录…' : '邮箱登录').width('100%').height(46)
-          .backgroundColor(GOLD).fontColor('#17130C').enabled(!this.loading).onClick(() => this.submitLogin());
+        if (this.infoMessage.length > 0) Text(this.infoMessage).fontSize(11).fontColor(GOLD);
+        if (this.authMode === 'login') {
+          Button(this.loading ? '正在登录…' : '邮箱登录').width('100%').height(46)
+            .backgroundColor(GOLD).fontColor('#17130C').enabled(!this.loading).onClick(() => this.submitLogin());
+          Row() {
+            Text('创建账号').fontSize(12).fontColor(GOLD).onClick(() => { this.authMode = 'register'; this.errorMessage = ''; });
+            Blank();
+            Text('忘记密码？').fontSize(12).fontColor(GOLD).onClick(() => { this.authMode = 'forgot'; this.errorMessage = ''; });
+          }.width('100%');
+        } else if (this.authMode === 'register') {
+          Button(this.loading ? '正在提交…' : '注册并发送验证邮件').width('100%').height(46)
+            .backgroundColor(GOLD).fontColor('#17130C').enabled(!this.loading).onClick(() => this.submitRegistration());
+          Text('已有账号？返回登录').fontSize(12).fontColor(GOLD)
+            .onClick(() => { this.authMode = 'login'; this.errorMessage = ''; });
+        } else {
+          Button(this.loading ? '正在发送…' : '发送密码重置邮件').width('100%').height(46)
+            .backgroundColor(GOLD).fontColor('#17130C').enabled(!this.loading).onClick(() => this.requestPasswordReset());
+          Text('返回登录').fontSize(12).fontColor(GOLD)
+            .onClick(() => { this.authMode = 'login'; this.errorMessage = ''; });
+        }
         Button('暂不登录').width('100%').backgroundColor(ALT).fontColor(MUTED)
           .onClick(() => { this.loginVisible = false; this.pendingCommunityFeed = null; });
       }.width('88%').padding(20).backgroundColor(PANEL).borderRadius(20)
