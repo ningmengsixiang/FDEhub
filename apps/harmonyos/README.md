@@ -35,8 +35,8 @@ GitHub 托管 Runner 当前不预装 DevEco Studio / HarmonyOS SDK，因此仓�
 - ArkUI 原生首页、课程中心、社区动态、个人中心与课程学习页面。
 - 访客浏览公开课程、课程详情、预览课时和已发布社区动态。
 - 使用现有邮箱账号登录；访问令牌通过 Asset Store Kit 安全存储。
-- 社区原生互动：公开帖子详情、点赞/取消点赞、评论（待审核）、撤回本人待审评论、举报帖子/评论，以及发布实践、讨论、案例、资源文字投稿；服务端负责内容可见性、限流和审核。
-- 个人中心：编辑会员资料和关注方向、查看本人投稿审核状态、收藏课程/社区内容、查看和清除最近浏览。
+- 社区原生互动：推荐/关注动态流、作者关注/取消关注、公开帖子详情、点赞/取消点赞、评论（待审核）、撤回本人待审评论、举报帖子/评论，以及发布实践、讨论、案例、资源文字投稿；服务端负责内容可见性、限流和审核。
+- 个人中心：编辑会员资料和关注方向、管理关注成员、查看本人投稿审核状态、收藏课程/社区内容、查看和清除最近浏览。
 - 通过共享 /api/v1 API 读取课程、社区、我的课程与学习进度。
 - 加入免费课程，不包含支付、订单或结账流程。
 - 服务端控制发布内容、报名状态和非预览课时访问。
@@ -71,6 +71,9 @@ GitHub 托管 Runner 当前不预装 DevEco Studio / HarmonyOS SDK，因此仓�
 - GET /api/v1/me/bookmarks；POST /api/v1/me/bookmarks；DELETE /api/v1/me/bookmarks
 - GET /api/v1/me/recent-views；POST /api/v1/me/recent-views；DELETE /api/v1/me/recent-views
 - GET /api/v1/me/community-posts
+- GET /api/v1/community/posts?feed=following
+- GET /api/v1/community/members/{memberId}/follow；POST /api/v1/community/members/{memberId}/follow；DELETE /api/v1/community/members/{memberId}/follow
+- GET /api/v1/me/follows?type=following
 
 ## 上线前待完成
 
