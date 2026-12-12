@@ -1,5 +1,5 @@
 import { common } from '@kit.AbilityKit';
-import { Course, CourseDetail, CourseLesson, CommunityPost, CommunityPostDetail, CommunityLikeState, CommunityComment, MyCourse } from '../model/Models';
+import { Course, CourseDetail, CourseLesson, CommunityPost, CommunityPostDetail, CommunityComment, MyCourse } from '../model/Models';
 import { ApiClient, ApiClientError } from '../data/ApiClient';
 import { SecureTokenStore } from '../security/SecureTokenStore';
 import { articlePlainText } from '../utils/ArticleText';
@@ -158,15 +158,25 @@ struct Index {
 
   private async reloadCommunityPost(postId: number): Promise<void> {
     const token = this.token.length > 0 ? this.token : undefined;
+    const post = await this.api.communityPostDetail(postId, token);
+    this.selectedPostDetail = post;
+
+    // Drafts and moderation states are visible only to their author. The like,
+    // comment and report endpoints intentionally accept published posts only.
+    if (post.status !== 'published') {
+      this.communityLiked = false;
+      this.communityLikeCount = 0;
+      this.communityComments = [];
+      return;
+    }
+
     const results = await Promise.all([
-      this.api.communityPostDetail(postId, token),
       this.api.communityLikeState(postId, token),
       this.api.communityComments(postId, token)
     ]);
-    this.selectedPostDetail = results[0];
-    this.communityLiked = results[1].liked;
-    this.communityLikeCount = results[1].likeCount;
-    this.communityComments = results[2].items;
+    this.communityLiked = results[0].liked;
+    this.communityLikeCount = results[0].likeCount;
+    this.communityComments = results[1].items;
   }
 
   private async openPost(post: CommunityPost): Promise<void> {
