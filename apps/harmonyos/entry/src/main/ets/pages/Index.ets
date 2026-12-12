@@ -130,9 +130,17 @@ struct Index {
     this.selectedAuthorFollowState = null;
     this.selectedCourseBookmarked = false;
     this.selectedPostBookmarked = false;
+    this.communityLiked = false;
+    this.communityLikeCount = 0;
+    this.communityComments = [];
+    this.commentDraft = '';
     this.pendingCommunityFeed = null;
     this.communityFeedType = 'recommended';
     this.editingProfile = false;
+    if (this.selectedPostDetail !== null && this.selectedPostDetail.status !== 'published') {
+      this.selectedPost = null;
+      this.selectedPostDetail = null;
+    }
   }
 
   private async withSession<T>(operation: (accessToken: string) => Promise<T>): Promise<T> {
