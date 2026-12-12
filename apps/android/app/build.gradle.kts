@@ -61,10 +61,10 @@ dependencies {
 
 tasks.configureEach {
     if (name.contains("Release", ignoreCase = true) &&
-        configuredApiBaseUrl.isNullOrBlank()
+        configuredApiBaseUrl?.startsWith("https://", ignoreCase = true) != true
     ) {
         doFirst {
-            throw GradleException("Set -PfdehubApiBaseUrl=https://your-production-api-origin before creating a Release build.")
+            throw GradleException("Release builds require -PfdehubApiBaseUrl=https://your-production-api-origin.")
         }
     }
 }
