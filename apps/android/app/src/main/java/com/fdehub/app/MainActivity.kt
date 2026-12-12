@@ -1,9 +1,14 @@
 package com.fdehub.app
 
 import android.os.Bundle
+import android.net.Uri
+import android.widget.MediaController
+import android.widget.VideoView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,6 +17,10 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -22,9 +31,13 @@ import com.fdehub.app.data.CommunityPostItem
 import com.fdehub.app.data.CourseDetailItem
 import com.fdehub.app.data.CourseItem
 import com.fdehub.app.data.CourseLessonItem
+import com.fdehub.app.data.LessonProgressItem
+import com.fdehub.app.data.MyCourseItem
 import com.fdehub.app.data.SecureTokenStore
 import com.fdehub.app.ui.FdehubTheme
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -48,6 +61,7 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
     var password by remember { mutableStateOf("") }
     var courses by remember { mutableStateOf<List<CourseItem>>(emptyList()) }
     var posts by remember { mutableStateOf<List<CommunityPostItem>>(emptyList()) }
+    var myCourses by remember { mutableStateOf<List<MyCourseItem>>(emptyList()) }
     var selectedTab by remember { mutableIntStateOf(0) }
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -57,6 +71,8 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
     var detailLoading by remember { mutableStateOf(false) }
     var enrolling by remember { mutableStateOf(false) }
     var selectedLesson by remember { mutableStateOf<CourseLessonItem?>(null) }
+    var selectedLessonCourseId by remember { mutableStateOf<String?>(null) }
+    var selectedLessonEnrolled by remember { mutableStateOf(false) }
 
     fun loadContent() {
         scope.launch {
@@ -64,6 +80,7 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
             try {
                 courses = api.courses(token)
                 posts = api.communityPosts(token)
+                myCourses = token?.let { api.myCourses(it) }.orEmpty()
                 error = null
             } catch (exception: Exception) {
                 val currentToken = token
@@ -75,12 +92,14 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
                         displayName = refreshed.second
                         courses = api.courses(refreshed.first)
                         posts = api.communityPosts(refreshed.first)
+                        myCourses = api.myCourses(refreshed.first)
                         error = null
                     } catch (_: Exception) {
                         tokenStore.clear()
                         token = null
                         courses = emptyList()
                         posts = emptyList()
+                        myCourses = emptyList()
                         displayName = "FDEhub 会员"
                         error = "登录状态已过期，请重新登录。"
                     }
@@ -122,6 +141,7 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
             try {
                 api.enroll(course.id, activeToken)
                 selectedDetail = api.courseDetail(course.id, activeToken)
+                myCourses = api.myCourses(activeToken)
             } catch (exception: Exception) {
                 error = exception.message ?: "加入课程失败，请稍后重试。"
             } finally {
@@ -143,6 +163,7 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
                 showLogin = false
                 courses = api.courses(result.first)
                 posts = api.communityPosts(result.first)
+                myCourses = api.myCourses(result.first)
                 selectedCourse?.let { selectedDetail = api.courseDetail(it.id, result.first) }
             } catch (exception: Exception) {
                 error = exception.message ?: "登录失败，请检查邮箱和密码。"
@@ -162,6 +183,7 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
                 CourseDetailContent(
                     course = selectedCourse!!,
                     detail = selectedDetail,
+                    courseProgress = myCourses.firstOrNull { it.course.id == selectedCourse!!.id },
                     loading = detailLoading,
                     enrolling = enrolling,
                     isSignedIn = token != null,
@@ -172,7 +194,11 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
                         error = null
                     },
                     onEnroll = { joinSelectedCourse() },
-                    onLessonClick = { selectedLesson = it }
+                    onLessonClick = { lesson ->
+                        selectedLesson = lesson
+                        selectedLessonCourseId = selectedCourse!!.id
+                        selectedLessonEnrolled = selectedDetail?.enrolled == true
+                    }
                 )
             } else {
                 Column(modifier = Modifier.fillMaxSize()) {
@@ -192,16 +218,19 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
                     when (selectedTab) {
                         0 -> HomeContent(courses = courses, posts = posts, loading = loading, onCourseClick = ::openCourse)
                         1 -> CommunityContent(posts = posts)
-                        2 -> CourseContent(courses = courses, onCourseClick = ::openCourse)
+                        2 -> CourseContent(courses = courses, myCourses = myCourses, isSignedIn = token != null, onSignIn = { showLogin = true }, onCourseClick = ::openCourse)
                         else -> ProfileContent(
                             displayName = displayName,
                             isSignedIn = token != null,
+                            courseCount = myCourses.size,
+                            onOpenCourses = { selectedTab = 2 },
                             onSignIn = { showLogin = true },
                             onSignOut = {
                                 scope.launch {
                                     token?.let { activeToken -> runCatching { api.logout(activeToken) } }
                                     tokenStore.clear()
                                     token = null
+                                    myCourses = emptyList()
                                     courses = api.courses(null)
                                     posts = api.communityPosts(null)
                                     displayName = "FDEhub 会员"
@@ -238,7 +267,21 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
             }
 
             selectedLesson?.let { lesson ->
-                LessonContentDialog(lesson = lesson, onDismiss = { selectedLesson = null })
+                LessonContentDialog(
+                    lesson = lesson,
+                    courseId = selectedLessonCourseId.orEmpty(),
+                    isEnrolled = selectedLessonEnrolled,
+                    token = token,
+                    api = api,
+                    onDismiss = {
+                        selectedLesson = null
+                        selectedLessonCourseId = null
+                        selectedLessonEnrolled = false
+                    },
+                    onLearningDataChanged = {
+                        token?.let { activeToken -> scope.launch { runCatching { myCourses = api.myCourses(activeToken) } } }
+                    }
+                )
             }
         }
     }
