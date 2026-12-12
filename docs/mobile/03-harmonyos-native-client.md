@@ -73,8 +73,8 @@
 - 个人资料通过 `GET/PATCH /api/v1/members/me` 读写；显示名称 2–80 字、职位最多 120 字、简介最多 600 字，关注方向最多 5 项。
 - 课程及社区帖子收藏通过 `/api/v1/me/bookmarks`，由服务端限制当前会员最多保存 200 条，并且只接受当前已公开内容。
 - 最近浏览通过 `/api/v1/me/recent-views`，只记录当前公开内容，最多保留 30 条；用户可主动清除。
-- 本人社区投稿通过 `/api/v1/me/community-posts` 查看状态与审核意见。
-- 社区投稿通过 `POST /api/v1/community/posts`，服务端限流并将内容送入审核；鸿蒙当前生成符合 Payload Lexical 的纯文本段落结构，不接收任意服务端字段覆盖。
+- 本人社区投稿通过 `GET /api/v1/me/community-posts` 查看状态与审核意见；`POST /api/v1/me/community-posts` 创建本人草稿；`GET/PATCH /api/v1/me/community-posts/{postId}` 读取并重新提交本人 draft / revision_requested 投稿。PATCH 成功后由服务端转入 `in_review`。
+- `POST /api/v1/community/posts` 保留直接提交审核的兼容入口；会员草稿使用 `/api/v1/me/community-posts`，服务端从已验证会话获取作者身份并强制状态为 draft。鸿蒙端支持草稿保存、本人草稿读取、修改后重新提交；当前编辑器仍仅生成单段 Lexical paragraph，不代表原生富文本工具栏已交付。
 - 推荐流调用 `GET /api/v1/community/posts?feed=recommended`；关注流调用 `feed=following`，未登录时先要求登录。
 - 作者关注状态通过 `GET /api/v1/community/members/{memberId}/follow` 查询，POST/DELETE 执行关注变更；我的关注成员通过 `GET /api/v1/me/follows?type=following` 加载。
 
