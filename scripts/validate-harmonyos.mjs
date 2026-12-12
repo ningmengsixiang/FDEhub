@@ -33,6 +33,10 @@ const rootHvigorfile = read('apps/harmonyos/hvigorfile.ts');
 const moduleHvigorfile = read('apps/harmonyos/entry/hvigorfile.ts');
 
 const checks = [
+  ['Project and Hvigor modelVersion align', hvigorConfig.modelVersion === '6.0.0' && rootPackage.modelVersion === '6.0.0'],
+  ['Hvigor required dependencies object exists', typeof hvigorConfig.dependencies === 'object' && hvigorConfig.dependencies !== null],
+  ['Hvigor build plugin declared at project scope', rootPackage.devDependencies?.['@ohos/hvigor-ohos-plugin'] === '6.0.0'],
+  ['Root and module Hvigor task types', /system:\\s*appTasks/.test(rootHvigorfile) && /system:\\s*hapTasks/.test(moduleHvigorfile)],
   ['Stage entry module', /"type"\s*:\s*"entry"/.test(moduleConfig)],
   ['Internet permission', /ohos\.permission\.INTERNET/.test(moduleConfig)],
   ['Native ArkUI page', /@Entry[\s\S]*@Component/.test(page)],
@@ -47,6 +51,10 @@ const checks = [
   ['Community post detail endpoint', /communityPostDetail/.test(api) && /\/api\/v1\/community\/posts\//.test(api)],
   ['Community like and unlike endpoints', /likeCommunityPost/.test(api) && /unlikeCommunityPost/.test(api)],
   ['Community comments endpoints', /communityComments/.test(api) && /createCommunityComment/.test(api)],
+  ['Pending comment withdrawal endpoint', /removePendingCommunityComment/.test(api) && /community\\/comments\\//.test(api)],
+  ['Comment reports supported', /reportCommunityTarget/.test(api) && /targetType/.test(api)],
+  ['Report reason and target selection UI', /ReportReasonButton/.test(page) && /reportTargetType/.test(page)],
+  ['Pending comment withdrawal and comment reporting UI', /retractPendingComment/.test(page) && /openCommentReport/.test(page)],
   ['Community reports endpoint', /reportCommunityPost/.test(api) && /\/api\/v1\/community\/reports/.test(api)],
   ['Community DTO includes moderation status', /status\?: string/.test(models) && /CommunityPostDetail/.test(models)],
   ['Community UI exposes detail, like and comment', /CommunityPostDetailPage/.test(page) && /toggleCommunityLike/.test(page) && /submitCommunityComment/.test(page)],
