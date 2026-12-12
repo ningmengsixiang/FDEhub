@@ -35,7 +35,8 @@ GitHub 托管 Runner 当前不预装 DevEco Studio / HarmonyOS SDK，因此仓�
 - ArkUI 原生首页、课程中心、社区动态、个人中心与课程学习页面。
 - 访客浏览公开课程、课程详情、预览课时和已发布社区动态。
 - 使用现有邮箱账号登录；访问令牌通过 Asset Store Kit 安全存储。
-- 社区互动复用 Phase C API：公开帖子详情、点赞/取消点赞、评论列表/提交（待审核）、作者撤回待审评论、举报帖子或评论并选择原因；服务端负责内容可见性、限流和审核。
+- 社区原生互动：公开帖子详情、点赞/取消点赞、评论（待审核）、撤回本人待审评论、举报帖子/评论，以及发布实践、讨论、案例、资源文字投稿；服务端负责内容可见性、限流和审核。
+- 个人中心：编辑会员资料和关注方向、查看本人投稿审核状态、收藏课程/社区内容、查看和清除最近浏览。
 - 通过共享 /api/v1 API 读取课程、社区、我的课程与学习进度。
 - 加入免费课程，不包含支付、订单或结账流程。
 - 服务端控制发布内容、报名状态和非预览课时访问。
@@ -65,7 +66,12 @@ GitHub 托管 Runner 当前不预装 DevEco Studio / HarmonyOS SDK，因此仓�
 - POST /api/v1/community/posts/{postId}/comments
 - DELETE /api/v1/community/comments/{commentId}
 - POST /api/v1/community/reports
+- POST /api/v1/community/posts（提交社区投稿审核）
+- GET /api/v1/members/me；PATCH /api/v1/members/me
+- GET /api/v1/me/bookmarks；POST /api/v1/me/bookmarks；DELETE /api/v1/me/bookmarks
+- GET /api/v1/me/recent-views；POST /api/v1/me/recent-views；DELETE /api/v1/me/recent-views
+- GET /api/v1/me/community-posts
 
 ## 上线前待完成
 
-邮箱注册、邮箱验证、密码重置、社区发帖/个人资料编辑、收藏、离线缓存、推送通知、无障碍和大屏适配、正式签名、AppGallery 提审，以及目标版本模拟器和真机回归仍需继续完成。
+邮箱注册、邮箱验证与密码重置、社区图片/附件上传、富文本编辑、投稿修改/重新提交、离线缓存、推送通知、无障碍和大屏适配、正式签名、AppGallery 提审，以及目标版本模拟器和真机回归仍需继续完成。
