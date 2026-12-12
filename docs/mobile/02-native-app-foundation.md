@@ -124,3 +124,25 @@ Android Emulator Debug 默认访问 http://10.0.2.2:3000。发布构建必须显
 - 图片/附件上传、富文本编辑与投稿草稿修改/重新提交。
 - iOS/Android 个人资料、关注列表、收藏和最近浏览功能。
 - 评论举报、端到端 Staging API 联调、弱网/无障碍/真机回归与商店发布。
+
+
+## 个人中心与收藏历史增量（2026-12-12）
+
+### iOS
+- `GET/PATCH /api/v1/members/me`：会员资料读取与编辑，字段包括 displayName、jobTitle、bio、focusAreas。
+- `GET/POST/DELETE /api/v1/me/bookmarks`：收藏列表、添加/取消收藏；课程详情与社区动态详情支持收藏。
+- `GET/POST/DELETE /api/v1/me/recent-views`：最近浏览列表、打开课程/动态时自动记录、清空浏览历史。
+- `GET /api/v1/me/follows?type=following&limit=100`：关注列表；支持取消关注。
+- 个人中心包含学习、收藏、浏览、关注四个视图与资料编辑表单。
+
+### Android
+- 同步接入以上四组个人中心 API；支持资料读取/编辑、收藏查询/取消、课程/动态收藏、最近浏览记录/清空、关注成员查询/取消关注。
+- 课程详情与社区动态详情可直接收藏；打开课程或动态自动记录最近浏览。
+- Android 个人中心将学习概览、资料、收藏、浏览、关注整合为原生页面。
+
+### 联调约束
+- 收藏与最近浏览目标类型必须使用服务端枚举：`content`、`playbooks`、`cases`、`resources`、`community-posts`、`courses`。
+- 目标 ID 使用 Payload 资源 ID 字符串；服务端只允许仍然公开的资源被收藏或记录。
+- 最近浏览服务端最多保留 30 条；收藏最多 200 条。
+- 个人资料 focusAreas 仅允许：`agent`、`integration`、`rag`、`production`、`career`，最多 5 项。
+- 不要在客户端缓存邮箱、令牌以外的敏感资料到非加密存储；资料和列表必须按会员会话读取。
