@@ -776,36 +776,40 @@ struct CommunityPostDetailView: View {
 
 struct ProfileView: View {
     @EnvironmentObject private var model: AppModel
+    @State private var selectedSection = "学习"
+    @State private var showingEditor = false
 
-    private var completedLessons: Int {
-        model.myCourses.reduce(0) { $0 + $1.completedLessons }
-    }
-
-    private var totalLessons: Int {
-        model.myCourses.reduce(0) { $0 + $1.totalLessons }
-    }
+    private var completedLessons: Int { model.myCourses.reduce(0) { $0 + $1.completedLessons } }
+    private var totalLessons: Int { model.myCourses.reduce(0) { $0 + $1.totalLessons } }
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    VStack(alignment: .leading, spacing: 9) {
-                        HStack {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 12) {
                             Image(systemName: "person.crop.circle.fill")
-                                .font(.system(size: 42))
-                                .foregroundStyle(FDEhubTheme.gold)
+                                .font(.system(size: 44)).foregroundStyle(FDEhubTheme.gold)
                             VStack(alignment: .leading, spacing: 4) {
-                                Text(model.isAuthenticated ? model.displayName : "欢迎来到 FDEhub")
+                                Text(model.isAuthenticated ? (model.memberProfile?.displayName ?? model.displayName) : "欢迎来到 FDEhub")
                                     .font(.title2.bold()).foregroundStyle(.white)
-                                Text(model.isAuthenticated ? "统一账号 · 多端学习同步" : "访客模式 · 可浏览公开课程与社区")
+                                Text(model.memberProfile?.jobTitle ?? (model.isAuthenticated ? "统一账号 · 多端学习同步" : "访客模式 · 可浏览公开课程与社区"))
                                     .font(.caption).foregroundStyle(FDEhubTheme.muted)
                             }
                             Spacer()
                         }
                         if model.isAuthenticated {
+                            if let profile = model.memberProfile {
+                                Text(profile.email).font(.caption).foregroundStyle(FDEhubTheme.muted)
+                            }
+                            Button { showingEditor = true } label: {
+                                Label("编辑个人资料", systemImage: "pencil")
+                                    .frame(maxWidth: .infinity).padding(9)
+                            }
+                            .buttonStyle(.bordered).tint(FDEhubTheme.gold)
                             Button { Task { await model.signOut() } } label: {
                                 Label("退出登录", systemImage: "rectangle.portrait.and.arrow.right")
-                                    .frame(maxWidth: .infinity).padding(11)
+                                    .frame(maxWidth: .infinity).padding(9)
                             }
                             .buttonStyle(.bordered).tint(FDEhubTheme.danger)
                         } else {
@@ -817,8 +821,7 @@ struct ProfileView: View {
                             }
                         }
                     }
-                    .padding(18)
-                    .background(FDEhubTheme.surface)
+                    .padding(18).background(FDEhubTheme.surface)
                     .clipShape(RoundedRectangle(cornerRadius: 18))
 
                     if model.isAuthenticated {
@@ -826,37 +829,22 @@ struct ProfileView: View {
                             metricCard(value: "\(model.myCourses.count)", label: "已加入课程")
                             metricCard(value: "\(completedLessons)/\(totalLessons)", label: "完成课时")
                         }
-                        sectionTitle("我的学习", subtitle: "学习记录由服务端统一保存，可在 Web、iOS、Android 与鸿蒙端同步")
-                        if model.myCourses.isEmpty {
-                            EmptyContentView(title: "还没有加入课程", message: "所有 V1.0 课程免费，前往课程中心选择课程开始学习。")
-                        } else {
-                            ForEach(model.myCourses) { item in
-                                VStack(alignment: .leading, spacing: 9) {
-                                    HStack {
-                                        Text(item.course.title).font(.headline).foregroundStyle(.white)
-                                        Spacer()
-                                        Text(item.status == "completed" ? "已完成" : "学习中")
-                                            .font(.caption.weight(.semibold)).foregroundStyle(FDEhubTheme.gold)
-                                    }
-                                    HStack {
-                                        Text("\(item.completedLessons)/\(item.totalLessons) 课时")
-                                        Spacer()
-                                        Text("\(item.progressPercent)%").monospacedDigit()
-                                    }
-                                    .font(.caption).foregroundStyle(FDEhubTheme.muted)
-                                    ProgressView(value: Double(item.progressPercent), total: 100)
-                                        .tint(FDEhubTheme.gold)
-                                }
-                                .padding(15)
-                                .background(FDEhubTheme.surface)
-                                .clipShape(RoundedRectangle(cornerRadius: 14))
+                        Picker("个人中心", selection: $selectedSection) {
+                            Text("学习").tag("学习")
+                            Text("收藏").tag("收藏")
+                            Text("浏览").tag("浏览")
+                            Text("关注").tag("关注")
+                        }
+                        .pickerStyle(.segmented)
+                        Group {
+                            switch selectedSection {
+                            case "收藏": bookmarksSection
+                            case "浏览": recentViewsSection
+                            case "关注": followsSection
+                            default: learningSection
                             }
                         }
-                        Button { Task { await model.refreshMyCourses() } } label: {
-                            Label("刷新学习数据", systemImage: "arrow.clockwise")
-                                .frame(maxWidth: .infinity).padding(12)
-                        }
-                        .buttonStyle(.bordered).tint(FDEhubTheme.gold)
+                        .task(id: selectedSection) { await loadSelectedSection() }
                     } else {
                         sectionTitle("加入 FDEhub", subtitle: "登录后即可加入免费课程、保存学习进度并参与社区互动")
                         EmptyContentView(title: "你的工程成长空间", message: "公开课程与社区内容可直接浏览，登录后解锁个人学习记录与互动功能。")
@@ -874,12 +862,135 @@ struct ProfileView: View {
             .navigationTitle("我的")
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button { Task { await model.loadInitialData(); await model.refreshMyCourses() } } label: {
+                    Button { Task { await model.loadInitialData(); await model.refreshMyCourses(); await model.refreshMemberProfile() } } label: {
                         Image(systemName: "arrow.clockwise").foregroundStyle(FDEhubTheme.gold)
                     }
                 }
             }
-            .task { if model.isAuthenticated { await model.refreshMyCourses() } }
+            .task {
+                if model.isAuthenticated {
+                    await model.refreshMyCourses()
+                    await model.refreshMemberProfile()
+                }
+            }
+            .sheet(isPresented: $showingEditor) {
+                MemberProfileEditor(profile: model.memberProfile)
+                    .environmentObject(model)
+            }
+        }
+    }
+
+    private var learningSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            sectionTitle("我的学习", subtitle: "学习记录由服务端统一保存，可在四端同步")
+            if model.myCourses.isEmpty {
+                EmptyContentView(title: "还没有加入课程", message: "所有 V1.0 课程免费，前往课程中心选择课程开始学习。")
+            } else {
+                ForEach(model.myCourses) { item in
+                    VStack(alignment: .leading, spacing: 9) {
+                        HStack {
+                            Text(item.course.title).font(.headline).foregroundStyle(.white)
+                            Spacer()
+                            Text(item.status == "completed" ? "已完成" : "学习中")
+                                .font(.caption.weight(.semibold)).foregroundStyle(FDEhubTheme.gold)
+                        }
+                        HStack {
+                            Text("\(item.completedLessons)/\(item.totalLessons) 课时")
+                            Spacer()
+                            Text("\(item.progressPercent)%").monospacedDigit()
+                        }
+                        .font(.caption).foregroundStyle(FDEhubTheme.muted)
+                        ProgressView(value: Double(item.progressPercent), total: 100).tint(FDEhubTheme.gold)
+                    }
+                    .padding(15).background(FDEhubTheme.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+                }
+            }
+            Button { Task { await model.refreshMyCourses() } } label: {
+                Label("刷新学习数据", systemImage: "arrow.clockwise")
+                    .frame(maxWidth: .infinity).padding(10)
+            }
+            .buttonStyle(.bordered).tint(FDEhubTheme.gold)
+        }
+    }
+
+    private var bookmarksSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionTitle("我的收藏", subtitle: "只显示当前仍然公开的内容")
+            if model.memberBookmarks.isEmpty {
+                EmptyContentView(title: "还没有收藏", message: "在课程、案例、资源或社区动态中收藏有价值的内容。")
+            }
+            ForEach(model.memberBookmarks) { item in
+                HStack(alignment: .top) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        Text(item.title).font(.headline).foregroundStyle(.white)
+                        if let summary = item.summary { Text(summary).font(.caption).foregroundStyle(FDEhubTheme.muted) }
+                        Text(item.targetType).font(.caption2).foregroundStyle(FDEhubTheme.gold)
+                    }
+                    Spacer()
+                    Button("移除") { Task { try? await model.removeMemberBookmark(item) } }
+                        .font(.caption).tint(FDEhubTheme.danger)
+                }
+                .padding(13).background(FDEhubTheme.surface)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+        }
+    }
+
+    private var recentViewsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                sectionTitle("最近浏览", subtitle: "你的最近 30 条内容访问记录")
+                Spacer()
+                Button("清空") { Task { try? await model.clearMemberRecentViews() } }
+                    .font(.caption).tint(FDEhubTheme.danger)
+                    .disabled(model.memberRecentViews.isEmpty)
+            }
+            if model.memberRecentViews.isEmpty {
+                EmptyContentView(title: "暂无浏览记录", message: "打开课程或社区动态后，会在这里记录最近浏览。")
+            }
+            ForEach(model.memberRecentViews) { item in
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(item.title).font(.headline).foregroundStyle(.white)
+                    if let summary = item.summary { Text(summary).font(.caption).foregroundStyle(FDEhubTheme.muted) }
+                    Text(item.targetType).font(.caption2).foregroundStyle(FDEhubTheme.gold)
+                }
+                .padding(13).frame(maxWidth: .infinity, alignment: .leading)
+                .background(FDEhubTheme.surface).clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+        }
+    }
+
+    private var followsSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionTitle("我的关注", subtitle: "管理你关注的 FDEhub 成员")
+            if model.memberFollows.isEmpty {
+                EmptyContentView(title: "还没有关注成员", message: "在社区动态中关注优秀的 FDE 实践者。")
+            }
+            ForEach(model.memberFollows) { member in
+                HStack {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(member.displayName).font(.headline).foregroundStyle(.white)
+                        if let job = member.jobTitle { Text(job).font(.caption).foregroundStyle(FDEhubTheme.muted) }
+                        if let bio = member.bio { Text(bio).font(.caption).foregroundStyle(FDEhubTheme.muted).lineLimit(2) }
+                    }
+                    Spacer()
+                    Button("取消关注") { Task { try? await model.unfollowMember(member.id) } }
+                        .font(.caption).tint(FDEhubTheme.danger)
+                }
+                .padding(13).background(FDEhubTheme.surface)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+        }
+    }
+
+    private func loadSelectedSection() async {
+        guard model.isAuthenticated else { return }
+        switch selectedSection {
+        case "收藏": await model.refreshMemberBookmarks()
+        case "浏览": await model.refreshMemberRecentViews()
+        case "关注": await model.refreshMemberFollows()
+        default: await model.refreshMyCourses()
         }
     }
 
@@ -889,8 +1000,68 @@ struct ProfileView: View {
             Text(label).font(.caption).foregroundStyle(FDEhubTheme.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(15)
-        .background(FDEhubTheme.surface)
+        .padding(15).background(FDEhubTheme.surface)
         .clipShape(RoundedRectangle(cornerRadius: 14))
+    }
+}
+
+private struct MemberProfileEditor: View {
+    @EnvironmentObject private var model: AppModel
+    @Environment(\.dismiss) private var dismiss
+    let profile: MemberProfile?
+    @State private var displayName = ""
+    @State private var jobTitle = ""
+    @State private var bio = ""
+    @State private var focusAreas: Set<String> = []
+    private let options = [
+        ("agent", "智能体"), ("integration", "系统集成"), ("rag", "RAG"),
+        ("production", "生产交付"), ("career", "职业发展")
+    ]
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section("基本资料") {
+                    TextField("显示名称（2–80字）", text: $displayName)
+                    TextField("职业 / 职位（最多120字）", text: $jobTitle)
+                    TextField("个人简介（最多600字）", text: $bio, axis: .vertical).lineLimit(3...6)
+                }
+                Section("专业关注方向（最多5项）") {
+                    ForEach(options, id: \.0) { option in
+                        Toggle(option.1, isOn: Binding(
+                            get: { focusAreas.contains(option.0) },
+                            set: { enabled in
+                                if enabled && focusAreas.count < 5 { focusAreas.insert(option.0) }
+                                else { focusAreas.remove(option.0) }
+                            }
+                        ))
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden)
+            .background(FDEhubTheme.background)
+            .navigationTitle("编辑个人资料")
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("取消") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("保存") {
+                        Task {
+                            try? await model.updateMemberProfile(
+                                displayName: displayName, jobTitle: jobTitle,
+                                bio: bio, focusAreas: Array(focusAreas)
+                            )
+                            dismiss()
+                        }
+                    }
+                    .disabled(displayName.trimmingCharacters(in: .whitespacesAndNewlines).count < 2)
+                }
+            }
+            .onAppear {
+                displayName = profile?.displayName ?? model.displayName
+                jobTitle = profile?.jobTitle ?? ""
+                bio = profile?.bio ?? ""
+                focusAreas = Set(profile?.focusAreas ?? [])
+            }
+        }
     }
 }
