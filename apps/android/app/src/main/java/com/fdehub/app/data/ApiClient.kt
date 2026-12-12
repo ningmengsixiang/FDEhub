@@ -240,21 +240,50 @@ class ApiClient {
     private fun String.takeOptional(): String? =
         takeIf { it.isNotBlank() && it != "null" }
 
-    suspend fun communityPosts(token: String?): List<CommunityPostItem> = withContext(Dispatchers.IO) {
-        val items = get("/api/v1/community/posts?page=1&pageSize=12", token).optJSONArray("items")
+    suspend fun communityPosts(token: String?, feed: String = "recommended"): List<CommunityPostItem> = withContext(Dispatchers.IO) {
+        val safeFeed = if (feed == "following") "following" else "recommended"
+        val items = get("/api/v1/community/posts?feed=$safeFeed&page=1&pageSize=12", token).optJSONArray("items")
             ?: return@withContext emptyList()
         (0 until items.length()).map { index ->
             val item = items.getJSONObject(index)
             val author = item.optJSONObject("author")
             CommunityPostItem(
-                id = item.optString("id"),
-                title = item.optString("title"),
+                id = item.optString("id"), title = item.optString("title"),
                 summary = item.optString("summary").takeIf(String::isNotBlank),
                 topic = item.optString("topic").takeIf(String::isNotBlank),
                 authorName = author?.optString("displayName")?.takeIf(String::isNotBlank)
             )
         }
     }
+
+    suspend fun communityPostDetail(postId: String, token: String?): JSONObject =
+        get("/api/v1/community/posts/$postId", token)
+
+    suspend fun communityLikeState(postId: String, token: String?): JSONObject =
+        get("/api/v1/community/posts/$postId/like", token)
+
+    suspend fun setCommunityLike(postId: String, liked: Boolean, token: String): JSONObject =
+        if (liked) post("/api/v1/community/posts/$postId/like", JSONObject(), token)
+        else delete("/api/v1/community/posts/$postId/like", token)
+
+    suspend fun communityComments(postId: String, token: String?): JSONObject =
+        get("/api/v1/community/posts/$postId/comments?limit=50", token)
+
+    suspend fun addCommunityComment(postId: String, body: String, token: String): JSONObject =
+        post("/api/v1/community/posts/$postId/comments", JSONObject().put("body", body), token)
+
+    suspend fun withdrawCommunityComment(commentId: String, token: String): JSONObject =
+        delete("/api/v1/community/comments/$commentId", token)
+
+    suspend fun reportCommunityContent(targetType: String, targetId: String, reason: String, description: String?, token: String): JSONObject {
+        val body = JSONObject().put("targetType", targetType).put("targetId", targetId).put("reason", reason)
+        if (!description.isNullOrBlank()) body.put("description", description)
+        return post("/api/v1/community/reports", body, token)
+    }
+
+    suspend fun setMemberFollow(memberId: String, following: Boolean, token: String): JSONObject =
+        if (following) post("/api/v1/community/members/$memberId/follow", JSONObject(), token)
+        else delete("/api/v1/community/members/$memberId/follow", token)
 
     private fun JSONArray?.toObjectList(): List<JSONObject> {
         if (this == null) return emptyList()
