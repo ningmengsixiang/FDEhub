@@ -55,3 +55,37 @@ export interface CommunityPost {
   topic?: string;
   author?: { displayName?: string; jobTitle?: string };
 }
+
+export interface CommunityPostDetail extends CommunityPost {
+  body?: Object | string | null;
+  createdAt?: string;
+  updatedAt?: string;
+  publishedAt?: string | null;
+}
+export interface CommunityLikeState {
+  postId: number;
+  liked: boolean;
+  likeCount: number;
+}
+export interface CommunityComment {
+  id: number;
+  body: string;
+  createdAt: string;
+  status?: string;
+  member?: { id?: number; displayName?: string; jobTitle?: string };
+}
+export interface CommunityCommentsPayload {
+  items: CommunityComment[];
+  pagination?: { page: number; pageSize: number; total: number; totalPages: number };
+}
+export interface CommunityCommentCreateResult {
+  id: number;
+  status: string;
+  createdAt: string;
+  message?: string;
+}
+export interface CommunityReportResult {
+  id: number | string;
+  submitted: boolean;
+  alreadySubmitted: boolean;
+}
