@@ -244,6 +244,9 @@ private fun FdehubRoot(tokenStore: SecureTokenStore) {
                     enrolling = enrolling,
                     isSignedIn = token != null,
                     error = error,
+                    api = api,
+                    token = token,
+                    onSignIn = { showLogin = true },
                     onBack = {
                         selectedCourse = null
                         selectedDetail = null
@@ -521,10 +524,21 @@ private fun CourseDetailContent(
     enrolling: Boolean,
     isSignedIn: Boolean,
     error: String?,
+    api: ApiClient,
+    token: String?,
+    onSignIn: () -> Unit,
     onBack: () -> Unit,
     onEnroll: () -> Unit,
     onLessonClick: (CourseLessonItem) -> Unit
 ) {
+    var bookmarked by remember(course.id) { mutableStateOf(false) }
+    var bookmarkBusy by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    LaunchedEffect(course.id, token) {
+        bookmarked = if (token == null) false else runCatching {
+            api.memberBookmarkState("courses", course.id, token)
+        }.getOrDefault(false)
+    }
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -551,6 +565,25 @@ private fun CourseDetailContent(
                             color = MaterialTheme.colorScheme.primary,
                             style = MaterialTheme.typography.labelMedium
                         )
+
+                        OutlinedButton(
+                            onClick = {
+                                val activeToken = token ?: run { onSignIn(); return@OutlinedButton }
+                                scope.launch {
+                                    bookmarkBusy = true
+                                    try {
+                                        api.setMemberBookmark("courses", course.id, !bookmarked, activeToken)
+                                        bookmarked = !bookmarked
+                                    } finally {
+                                        bookmarkBusy = false
+                                    }
+                                }
+                            },
+                            enabled = !bookmarkBusy,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(if (bookmarkBusy) "处理中…" else if (bookmarked) "已收藏课程 · 取消收藏" else "收藏课程")
+                        }
                     }
                 }
             }
