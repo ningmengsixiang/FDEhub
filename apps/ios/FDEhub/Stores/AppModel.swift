@@ -12,6 +12,7 @@ final class AppModel: ObservableObject {
     @Published private(set) var memberBookmarks: [MemberContentItem] = []
     @Published private(set) var memberRecentViews: [MemberContentItem] = []
     @Published private(set) var memberFollows: [MemberFollow] = []
+    @Published private(set) var myCommunitySubmissions: [MemberCommunitySubmission] = []
     @Published private(set) var isLoading = false
     @Published var errorMessage: String?
     @Published var infoMessage: String?
@@ -277,6 +278,50 @@ final class AppModel: ObservableObject {
         }
     }
 
+    func refreshMyCommunitySubmissions() async {
+        do {
+            myCommunitySubmissions = try await withAuthenticatedSession {
+                try await api.myCommunityPosts(token: $0)
+            }
+        } catch { errorMessage = error.localizedDescription }
+    }
+
+    func editableCommunityPost(postID: Int) async throws -> EditableCommunityPost {
+        try await withAuthenticatedSession { try await api.editableCommunityPost(postID: postID, token: $0) }
+    }
+
+    func saveCommunityDraft(postType: String, title: String, topic: String, summary: String, bodyText: String) async throws {
+        let input = CommunityPostSubmissionInput(
+            postType: postType, title: title, topic: topic, summary: summary,
+            body: CommunityPostBody(text: bodyText)
+        )
+        _ = try await withAuthenticatedSession { try await api.createCommunityDraft(input: input, token: $0) }
+        await refreshMyCommunitySubmissions()
+        infoMessage = "草稿已保存，可在我的投稿中继续编辑并提交审核。"
+    }
+
+    func submitCommunityPost(postType: String, title: String, topic: String, summary: String, bodyText: String) async throws {
+        let input = CommunityPostSubmissionInput(
+            postType: postType, title: title, topic: topic, summary: summary,
+            body: CommunityPostBody(text: bodyText)
+        )
+        _ = try await withAuthenticatedSession { try await api.createCommunityPost(input: input, token: $0) }
+        await refreshMyCommunitySubmissions()
+        infoMessage = "投稿已提交审核。"
+    }
+
+    func resubmitCommunityPost(postID: Int, postType: String, title: String, topic: String, summary: String, bodyText: String) async throws {
+        let input = CommunityPostSubmissionInput(
+            postType: postType, title: title, topic: topic, summary: summary,
+            body: CommunityPostBody(text: bodyText)
+        )
+        _ = try await withAuthenticatedSession {
+            try await api.resubmitCommunityPost(postID: postID, input: input, token: $0)
+        }
+        await refreshMyCommunitySubmissions()
+        infoMessage = "修改已提交，重新进入平台审核。"
+    }
+
     func setMemberFollow(memberID: Int, following: Bool) async throws -> FollowPayload {
         try await withAuthenticatedSession { token in
             try await api.setMemberFollow(memberID: memberID, following: following, token: token)
@@ -354,6 +399,7 @@ final class AppModel: ObservableObject {
         memberBookmarks = []
         memberRecentViews = []
         memberFollows = []
+        myCommunitySubmissions = []
         displayName = "FDEhub 会员"
     }
 }
