@@ -22,7 +22,9 @@ enum APIClientError: LocalizedError {
 
 final class APIClient {
     private var baseURL: URL? {
-        let configured = Bundle.main.object(forInfoDictionaryKey: "FDEHUB_API_BASE_URL") as? String
+        let environmentValue = ProcessInfo.processInfo.environment["FDEHUB_API_BASE_URL"]
+        let infoValue = Bundle.main.object(forInfoDictionaryKey: "FDEHUB_API_BASE_URL") as? String
+        let configured = environmentValue ?? infoValue
         if let configured, !configured.isEmpty, !configured.contains("$("), let url = URL(string: configured) {
             return url
         }
