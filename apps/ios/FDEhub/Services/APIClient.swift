@@ -44,6 +44,27 @@ final class APIClient {
         )
     }
 
+    func register(email: String, password: String, displayName: String) async throws -> AccountActionPayload {
+        try await send(path: "/api/v1/members/register", method: "POST",
+                       body: RegistrationRequest(email: email, password: password, displayName: displayName, acceptedTerms: true),
+                       token: nil)
+    }
+
+    func requestPasswordReset(email: String) async throws -> AccountActionPayload {
+        try await send(path: "/api/v1/auth/forgot-password", method: "POST",
+                       body: EmailRequest(email: email), token: nil)
+    }
+
+    func verifyEmail(token: String) async throws -> EmailVerificationPayload {
+        try await send(path: "/api/v1/auth/verify-email", method: "POST",
+                       body: TokenRequest(token: token), token: nil)
+    }
+
+    func resetPassword(token: String, password: String) async throws -> AccountActionPayload {
+        try await send(path: "/api/v1/auth/reset-password", method: "POST",
+                       body: PasswordResetRequest(token: token, password: password), token: nil)
+    }
+
     func refresh(token: String) async throws -> AuthPayload {
         try await send(path: "/api/v1/auth/refresh", method: "POST", body: EmptyRequest(), token: token)
     }
