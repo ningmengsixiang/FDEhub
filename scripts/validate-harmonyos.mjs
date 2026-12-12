@@ -36,7 +36,7 @@ const checks = [
   ['Project and Hvigor modelVersion align', hvigorConfig.modelVersion === '6.0.0' && rootPackage.modelVersion === '6.0.0'],
   ['Hvigor required dependencies object exists', typeof hvigorConfig.dependencies === 'object' && hvigorConfig.dependencies !== null],
   ['Hvigor build plugin declared at project scope', rootPackage.devDependencies?.['@ohos/hvigor-ohos-plugin'] === '6.0.0'],
-  ['Root and module Hvigor task types', /system:\\s*appTasks/.test(rootHvigorfile) && /system:\\s*hapTasks/.test(moduleHvigorfile)],
+  ['Root and module Hvigor task types', rootHvigorfile.includes('system: appTasks') && moduleHvigorfile.includes('system: hapTasks')],
   ['Stage entry module', /"type"\s*:\s*"entry"/.test(moduleConfig)],
   ['Internet permission', /ohos\.permission\.INTERNET/.test(moduleConfig)],
   ['Native ArkUI page', /@Entry[\s\S]*@Component/.test(page)],
