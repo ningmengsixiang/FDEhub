@@ -1,6 +1,6 @@
 # FDEhub 原生端社区富文本编辑规范（V1.0）
 
-> 状态：实施规范。当前三端投稿编辑器仍以纯文本输入为主；在完成此规范与回归测试前，不得宣称富文本投稿已交付。
+> 状态：部分实施。服务端 Lexical 节点白名单校验、纯文本抽取和安全链接协议校验已接入投稿编辑接口，并新增单元测试；iOS、Android、HarmonyOS 原生富文本工具栏与编辑体验仍待实现。
 
 ## 1. V1.0 支持范围
 
@@ -19,7 +19,7 @@
 ## 2. 统一数据格式
 
 - API 和持久化统一使用 Payload Lexical JSON；禁止三端各自定义 HTML 或 Markdown 作为最终存储格式。
-- 根节点必须为 `root`，仅允许白名单节点：root、paragraph、heading、text、linebreak、list、listitem、quote、link、code、code-highlight。
+- 根节点必须为 `root`，服务端已对 root、paragraph、heading、text、linebreak、list、listitem、quote、link、code、code-highlight 执行节点类型与字段白名单校验。当前客户端原生编辑器仍需按同一契约实现。
 - 节点字段按 Lexical 对应版本契约校验；未知节点、未知字段和超深嵌套应拒绝或安全降级，不能直接渲染。
 - 正文 JSON 序列化后建议 ≤ 30 KB；纯文本抽取结果建议 ≤ 12,000 字。
 - 链接在保存时标准化；仅允许 http/https，打开时使用系统安全浏览器，不在 WebView 注入脚本。
@@ -48,13 +48,13 @@
 - 外部网页复制内容清洗，危险链接拒绝。
 - 断网、401、429、5xx 时草稿不丢失，恢复网络后可重试。
 - iOS、Android、HarmonyOS 使用相同 fixture 的 JSON round-trip 测试。
-- 服务端拒绝超大 JSON、未知节点、危险 URL、非法链接协议和超深嵌套。
+- 服务端已拒绝超大 JSON、未知节点/字段、危险 URL、非法链接协议、超深嵌套、超量节点和超长纯文本；测试覆盖合法段落、未知节点/字段、危险链接、非法标题层级与深层嵌套。
 - 纯文本旧稿仍可读取编辑；升级不能破坏已有 Lexical 文档。
 
 ## 6. 交付拆分
 
-A. 共享 Lexical JSON schema 与 fixtures。
-B. 服务端 schema 校验、纯文本抽取与危险链接测试。
+A. 服务端 Lexical 节点/字段白名单、纯文本抽取与安全链接测试（已完成第一版）。
+B. 共享跨端 JSON fixtures 与版本化 schema（待完成）。
 C. iOS 编辑器与序列化。
 D. Android 编辑器与序列化。
 E. HarmonyOS 编辑器与序列化。
