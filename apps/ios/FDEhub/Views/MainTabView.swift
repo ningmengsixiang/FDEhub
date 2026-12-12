@@ -777,43 +777,120 @@ struct CommunityPostDetailView: View {
 struct ProfileView: View {
     @EnvironmentObject private var model: AppModel
 
+    private var completedLessons: Int {
+        model.myCourses.reduce(0) { $0 + $1.completedLessons }
+    }
+
+    private var totalLessons: Int {
+        model.myCourses.reduce(0) { $0 + $1.totalLessons }
+    }
+
     var body: some View {
         NavigationStack {
-            VStack(spacing: 18) {
-                Image(systemName: "person.crop.circle.fill")
-                    .font(.system(size: 58))
-                    .foregroundStyle(FDEhubTheme.gold)
-                Text(model.isAuthenticated ? model.displayName : "欢迎来到 FDEhub")
-                    .font(.title2.bold())
-                    .foregroundStyle(.white)
-                Text(model.isAuthenticated
-                     ? "学习记录、社区投稿与个人资料将在后续迭代接入。"
-                     : "浏览公开课程和预览内容无需登录。加入课程或管理学习记录时再登录即可。")
-                    .font(.subheadline)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(FDEhubTheme.muted)
-                if model.isAuthenticated {
-                    Button(role: .destructive) { Task { await model.signOut() } } label: {
-                        Text("退出登录").frame(maxWidth: .infinity).padding(14)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    VStack(alignment: .leading, spacing: 9) {
+                        HStack {
+                            Image(systemName: "person.crop.circle.fill")
+                                .font(.system(size: 42))
+                                .foregroundStyle(FDEhubTheme.gold)
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(model.isAuthenticated ? model.displayName : "欢迎来到 FDEhub")
+                                    .font(.title2.bold()).foregroundStyle(.white)
+                                Text(model.isAuthenticated ? "统一账号 · 多端学习同步" : "访客模式 · 可浏览公开课程与社区")
+                                    .font(.caption).foregroundStyle(FDEhubTheme.muted)
+                            }
+                            Spacer()
+                        }
+                        if model.isAuthenticated {
+                            Button { Task { await model.signOut() } } label: {
+                                Label("退出登录", systemImage: "rectangle.portrait.and.arrow.right")
+                                    .frame(maxWidth: .infinity).padding(11)
+                            }
+                            .buttonStyle(.bordered).tint(FDEhubTheme.danger)
+                        } else {
+                            Button { model.requestLogin() } label: {
+                                Text("登录 / 注册").fontWeight(.bold)
+                                    .frame(maxWidth: .infinity).padding(12)
+                                    .background(FDEhubTheme.gold).foregroundStyle(.black)
+                                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                            }
+                        }
                     }
-                    .buttonStyle(.bordered)
-                    .tint(FDEhubTheme.danger)
-                } else {
-                    Button { model.requestLogin() } label: {
-                        Text("登录 / 注册")
-                            .fontWeight(.bold)
-                            .frame(maxWidth: .infinity)
-                            .padding(14)
-                            .background(FDEhubTheme.gold)
-                            .foregroundStyle(.black)
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
+                    .padding(18)
+                    .background(FDEhubTheme.surface)
+                    .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                    if model.isAuthenticated {
+                        HStack(spacing: 10) {
+                            metricCard(value: "\(model.myCourses.count)", label: "已加入课程")
+                            metricCard(value: "\(completedLessons)/\(totalLessons)", label: "完成课时")
+                        }
+                        sectionTitle("我的学习", subtitle: "学习记录由服务端统一保存，可在 Web、iOS、Android 与鸿蒙端同步")
+                        if model.myCourses.isEmpty {
+                            EmptyContentView(title: "还没有加入课程", message: "所有 V1.0 课程免费，前往课程中心选择课程开始学习。")
+                        } else {
+                            ForEach(model.myCourses) { item in
+                                VStack(alignment: .leading, spacing: 9) {
+                                    HStack {
+                                        Text(item.course.title).font(.headline).foregroundStyle(.white)
+                                        Spacer()
+                                        Text(item.status == "completed" ? "已完成" : "学习中")
+                                            .font(.caption.weight(.semibold)).foregroundStyle(FDEhubTheme.gold)
+                                    }
+                                    HStack {
+                                        Text("\(item.completedLessons)/\(item.totalLessons) 课时")
+                                        Spacer()
+                                        Text("\(item.progressPercent)%").monospacedDigit()
+                                    }
+                                    .font(.caption).foregroundStyle(FDEhubTheme.muted)
+                                    ProgressView(value: Double(item.progressPercent), total: 100)
+                                        .tint(FDEhubTheme.gold)
+                                }
+                                .padding(15)
+                                .background(FDEhubTheme.surface)
+                                .clipShape(RoundedRectangle(cornerRadius: 14))
+                            }
+                        }
+                        Button { Task { await model.refreshMyCourses() } } label: {
+                            Label("刷新学习数据", systemImage: "arrow.clockwise")
+                                .frame(maxWidth: .infinity).padding(12)
+                        }
+                        .buttonStyle(.bordered).tint(FDEhubTheme.gold)
+                    } else {
+                        sectionTitle("加入 FDEhub", subtitle: "登录后即可加入免费课程、保存学习进度并参与社区互动")
+                        EmptyContentView(title: "你的工程成长空间", message: "公开课程与社区内容可直接浏览，登录后解锁个人学习记录与互动功能。")
+                    }
+                    if let message = model.infoMessage {
+                        Text(message).font(.footnote).foregroundStyle(FDEhubTheme.gold)
+                    }
+                    if let error = model.errorMessage {
+                        Text(error).font(.footnote).foregroundStyle(FDEhubTheme.danger)
+                    }
+                }
+                .padding(18)
+            }
+            .background(FDEhubTheme.background)
+            .navigationTitle("我的")
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { Task { await model.loadInitialData(); await model.refreshMyCourses() } } label: {
+                        Image(systemName: "arrow.clockwise").foregroundStyle(FDEhubTheme.gold)
                     }
                 }
             }
-            .padding(24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(FDEhubTheme.background)
-            .navigationTitle("我的")
+            .task { if model.isAuthenticated { await model.refreshMyCourses() } }
         }
+    }
+
+    private func metricCard(value: String, label: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(value).font(.title2.bold()).foregroundStyle(FDEhubTheme.gold).monospacedDigit()
+            Text(label).font(.caption).foregroundStyle(FDEhubTheme.muted)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(15)
+        .background(FDEhubTheme.surface)
+        .clipShape(RoundedRectangle(cornerRadius: 14))
     }
 }
