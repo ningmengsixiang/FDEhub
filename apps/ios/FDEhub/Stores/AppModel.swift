@@ -38,25 +38,52 @@ final class AppModel: ObservableObject {
         if let token = accessToken {
             try? await api.logout(token: token)
         }
-        sessionStore.clearToken()
-        accessToken = nil
-        courses = []
-        posts = []
-        displayName = "FDEhub 会员"
+        clearLocalSession()
         errorMessage = nil
     }
 
     func loadInitialData() async {
         isLoading = true
         defer { isLoading = false }
+
         do {
-            async let courseResult = api.courses(token: accessToken)
-            async let postResult = api.communityPosts(token: accessToken)
-            courses = try await courseResult
-            posts = try await postResult
+            try await fetchContent(token: accessToken)
             errorMessage = nil
+        } catch let apiError as APIClientError {
+            guard case .unauthorized = apiError, let currentToken = accessToken else {
+                errorMessage = apiError.localizedDescription
+                return
+            }
+
+            do {
+                let refreshed = try await api.refresh(token: currentToken)
+                try sessionStore.saveToken(refreshed.accessToken)
+                accessToken = refreshed.accessToken
+                displayName = refreshed.user.displayName ?? displayName
+                try await fetchContent(token: refreshed.accessToken)
+                errorMessage = nil
+            } catch {
+                clearLocalSession()
+                errorMessage = "登录状态已过期，请重新登录。"
+            }
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    private func fetchContent(token: String?) async throws {
+        async let courseResult = api.courses(token: token)
+        async let postResult = api.communityPosts(token: token)
+        let (loadedCourses, loadedPosts) = try await (courseResult, postResult)
+        courses = loadedCourses
+        posts = loadedPosts
+    }
+
+    private func clearLocalSession() {
+        sessionStore.clearToken()
+        accessToken = nil
+        courses = []
+        posts = []
+        displayName = "FDEhub 会员"
     }
 }
