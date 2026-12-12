@@ -212,6 +212,12 @@ final class AppModel: ObservableObject {
         memberFollows.removeAll { $0.id == memberID }
     }
 
+    func isMemberBookmarked(targetType: String, targetID: String) async throws -> Bool {
+        try await withAuthenticatedSession {
+            try await api.memberBookmarkState(targetType: targetType, targetID: targetID, token: $0)
+        }
+    }
+
     func setBookmark(targetType: String, targetID: String, saved: Bool) async throws {
         _ = try await withAuthenticatedSession {
             try await api.setMemberBookmark(targetType: targetType, targetID: targetID, saved: saved, token: $0)
