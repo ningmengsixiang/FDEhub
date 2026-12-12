@@ -51,7 +51,7 @@ const checks = [
   ['Community post detail endpoint', /communityPostDetail/.test(api) && /\/api\/v1\/community\/posts\//.test(api)],
   ['Community like and unlike endpoints', /likeCommunityPost/.test(api) && /unlikeCommunityPost/.test(api)],
   ['Community comments endpoints', /communityComments/.test(api) && /createCommunityComment/.test(api)],
-  ['Pending comment withdrawal endpoint', /removePendingCommunityComment/.test(api) && /community\\/comments\\//.test(api)],
+  ['Pending comment withdrawal endpoint', /removePendingCommunityComment/.test(api) && api.includes('/api/v1/community/comments/')],
   ['Comment reports supported', /reportCommunityTarget/.test(api) && /targetType/.test(api)],
   ['Report reason and target selection UI', /ReportReasonButton/.test(page) && /reportTargetType/.test(page)],
   ['Pending comment withdrawal and comment reporting UI', /retractPendingComment/.test(page) && /openCommentReport/.test(page)],
