@@ -71,7 +71,7 @@
 
 1. 社区投稿图片/附件上传与原生富文本编辑仍未交付。当前仓库没有会员专用媒体上传 API；Media Collection 的上传创建权限目前只允许后台 author/editorial 角色，不能让普通会员直接上传。下一步必须先增加会员媒体所有权字段、文件大小/MIME/真实文件签名校验、隔离存储与安全扫描状态流，再开放上传接口。
 2. 社区投稿本人编辑接口已在 Web 后端实现：GET/PATCH /api/v1/me/community-posts/{postId}，仅允许本人 draft 或 revision_requested 状态；PATCH 后转入 in_review。iOS、Android、HarmonyOS 尚未接入投稿编辑 UI，且新投稿接口当前直接进入审核队列，尚无会员草稿创建 API。
-3. 评论举报、作者关注及取消关注已接入 Android；仍需完善服务端状态回读、失败恢复和端到端回归。
+3. 服务端已补齐会员投稿草稿创建 API（POST /api/v1/me/community-posts）、本人草稿/修改请求编辑 API（GET/PATCH /api/v1/me/community-posts/{postId}）和本人投稿状态列表；编辑读取返回完整 Lexical JSON，PATCH 后转入 in_review。三端仍需接入草稿保存、草稿编辑和提交审核 UI。
 4. 会员协议与隐私政策正文、同意版本/时间服务端审计、隐私数据导出/删除流程。
 5. 会员验证邮件已使用 FDEhub 中文品牌模板，并通过 NEXT_PUBLIC_SITE_URL 生成 Web HTTPS 验证链接；密码重置邮件也使用站点 HTTPS 路径。三端原生深链尚未配置。验证邮件重发 API 尚未实现；需先确认 Payload 3.94.2 的原生验证邮件发送能力和令牌更新语义，再设计防账户枚举、会员/IP 双维度限流。
 6. API 错误态、429 Retry-After、弱网恢复、离线缓存、推送通知策略。
@@ -122,3 +122,13 @@
 - 已核验密码重置邮件有效期为 1 小时，并使用相同站点 URL 生成 Web 回退链接。
 - 不将原生自定义 URL Scheme 直接写入邮件：当前生产域名尚未提供关联域名资产，Universal Links / Android App Links / HarmonyOS App Linking 需待正式域名与域名关联文件就绪后再验收。
 - 媒体上传不得绕过现有 Media Collection 权限；会员上传前必须补齐 member owner 关系、隔离访问和扫描/审核流程。
+
+
+### 会员投稿草稿 API（2026-12-12）
+
+- `POST /api/v1/me/community-posts`：从已验证会员会话获取作者身份；忽略客户端作者/审核状态，不接受非草稿状态，限流后保存为 `draft`。
+- `GET /api/v1/me/community-posts/{postId}`：仅返回本人 `draft` 或 `revision_requested` 记录，并返回完整 Lexical JSON 与审核意见。
+- `PATCH /api/v1/me/community-posts/{postId}`：仅允许本人可编辑状态，成功后转入 `in_review` 并清空旧审核意见。
+- `GET /api/v1/me/community-posts`：列出本人投稿状态。
+- 现有 `POST /api/v1/community/posts` 继续保留直接提交审核的兼容行为。
+- 普通会员媒体上传仍关闭；在文件签名校验、大小限制、所有权、隔离存储和安全扫描未实现前，不开放 Media Collection。
