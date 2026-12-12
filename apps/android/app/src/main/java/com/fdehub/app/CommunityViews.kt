@@ -44,6 +44,8 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
     var topic by remember { mutableStateOf("") }
     var summary by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
+    var mySubmissions by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
+    var editingSubmissionId by remember { mutableStateOf<String?>(null) }
 
     fun refreshFeed(next: String) {
         if (next == "following" && token == null) { onSignIn(); return }
@@ -101,6 +103,60 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
             finally { busy = false }
         }
     }
+    fun loadMySubmissions() {
+        val activeToken = token ?: run { mySubmissions = emptyList(); return }
+        scope.launch {
+            runCatching { api.myCommunityPosts(activeToken) }
+                .onSuccess { mySubmissions = it }
+                .onFailure { error = it.message ?: "个人投稿加载失败。" }
+        }
+    }
+    fun editSubmission(item: JSONObject) {
+        val activeToken = token ?: run { onSignIn(); return }
+        val id = item.optString("id")
+        scope.launch {
+            busy = true
+            try {
+                val editable = api.editableCommunityPost(id, activeToken)
+                editingSubmissionId = id
+                type = editable.optString("postType", "practice")
+                title = editable.optString("title")
+                topic = editable.optString("topic")
+                summary = editable.optString("summary")
+                body = editable.optString("bodyText")
+                composer = true
+                error = null
+            } catch (e: Exception) { error = e.message ?: "无法读取投稿草稿。" }
+            finally { busy = false }
+        }
+    }
+    fun saveDraft() {
+        val activeToken = token ?: run { onSignIn(); return }
+        val t = title.trim(); val tp = topic.trim(); val s = summary.trim(); val b = body.trim()
+        if (t.length !in 8..120 || tp.length !in 2..80 || s.length !in 20..500 || b.length !in 20..12000) {
+            error = "请检查标题、话题、摘要和正文长度要求。"; return
+        }
+        val lexical = JSONObject().put("root", JSONObject()
+            .put("type", "root")
+            .put("children", JSONArray().put(JSONObject()
+                .put("type", "paragraph")
+                .put("children", JSONArray().put(JSONObject()
+                    .put("type", "text").put("text", b).put("detail", 0).put("format", 0)
+                    .put("mode", "normal").put("style", "").put("version", 1)))
+                .put("direction", "ltr").put("format", "").put("indent", 0).put("version", 1)))
+            .put("direction", "ltr").put("format", "").put("indent", 0).put("version", 1))
+        scope.launch {
+            busy = true
+            try {
+                api.createCommunityDraft(type, t, tp, s, lexical, activeToken)
+                composer = false; editingSubmissionId = null
+                notice = "草稿已保存，可在我的投稿中继续编辑并提交审核。"
+                title = ""; topic = ""; summary = ""; body = ""
+                loadMySubmissions()
+            } catch (e: Exception) { error = e.message ?: "草稿保存失败。" }
+            finally { busy = false }
+        }
+    }
     fun sendPost() {
         val activeToken = token ?: run { onSignIn(); return }
         val t = title.trim(); val tp = topic.trim(); val s = summary.trim(); val b = body.trim()
@@ -133,16 +189,22 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
         scope.launch {
             busy = true
             try {
-                val result = api.createCommunityPost(type, t, tp, s, lexical, activeToken)
-                composer = false; notice = "投稿已提交，状态：${result.optString("status", "pending")}。审核通过后公开。"
+                val result = if (editingSubmissionId != null) {
+                    api.resubmitCommunityPost(editingSubmissionId!!, type, t, tp, s, lexical, activeToken)
+                } else {
+                    api.createCommunityPost(type, t, tp, s, lexical, activeToken)
+                }
+                composer = false; editingSubmissionId = null
+                notice = "投稿已提交，状态：${result.optString("status", "in_review")}。审核通过后公开。"
                 title = ""; topic = ""; summary = ""; body = ""
-                rows = api.communityPosts(activeToken, feed); onRefresh()
+                rows = api.communityPosts(activeToken, feed); loadMySubmissions(); onRefresh()
             } catch (e: Exception) { error = e.message ?: "投稿提交失败。" }
             finally { busy = false }
         }
     }
 
     LaunchedEffect(posts) { if (feed == "recommended" && selected == null) rows = posts }
+    LaunchedEffect(token) { loadMySubmissions() }
     if (selected != null) {
         val post = selected!!
         Column(Modifier.fillMaxSize()) {
@@ -240,6 +302,21 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
             notice?.let { Text(it, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(horizontal = 16.dp)) }
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 if (loading) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                if (token != null) {
+                    item { Text("我的社区投稿", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold) }
+                    items(mySubmissions, key = { "submission-" + it.optString("id") }) { submission ->
+                        Card {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Text(submission.optString("title"), fontWeight = FontWeight.SemiBold)
+                                Text("状态：${submission.optString("status")}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
+                                submission.optString("moderationNote").takeIf { it.isNotBlank() && it != "null" }?.let { Text("审核意见：$it", style = MaterialTheme.typography.bodySmall) }
+                                if (submission.optString("status") in listOf("draft", "revision_requested")) {
+                                    OutlinedButton(onClick = { editSubmission(submission) }, enabled = !busy) { Text("编辑并重新提交") }
+                                }
+                            }
+                        }
+                    }
+                }
                 if (rows.isEmpty() && !loading) item { Text("还没有公开动态。工程实践、技术讨论与案例复盘会在审核通过后展示。") }
                 items(rows, key = { it.id }) { post ->
                     Card(onClick = { openPost(post) }) {
@@ -255,7 +332,8 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
         }
     }
     if (composer) AlertDialog(
-        onDismissRequest = { if (!busy) composer = false }, title = { Text("发布社区动态") },
+        onDismissRequest = { if (!busy) { composer = false; editingSubmissionId = null } },
+        title = { Text(if (editingSubmissionId == null) "发布社区动态" else "编辑社区投稿") },
         text = {
             Column(Modifier.heightIn(max = 500.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -267,12 +345,21 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
                 OutlinedTextField(topic, { topic = it }, label = { Text("话题（2–80字）") })
                 OutlinedTextField(summary, { summary = it }, label = { Text("摘要（20–500字）" )}, minLines = 2)
                 OutlinedTextField(body, { body = it }, label = { Text("正文（20–12000字）") }, minLines = 4)
-                Text("投稿将进入审核队列，通过审核后公开。", style = MaterialTheme.typography.bodySmall)
+                Text(if (editingSubmissionId == null) "可以先保存为仅自己可见的草稿，也可以直接提交审核。" else "修改内容提交后将重新进入平台审核。", style = MaterialTheme.typography.bodySmall)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
         },
-        confirmButton = { Button(onClick = ::sendPost, enabled = !busy) { Text(if (busy) "提交中…" else "提交审核") } },
-        dismissButton = { TextButton(onClick = { composer = false }) { Text("取消") } }
+        confirmButton = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (editingSubmissionId == null) {
+                    OutlinedButton(onClick = ::saveDraft, enabled = !busy) { Text("保存草稿") }
+                }
+                Button(onClick = ::sendPost, enabled = !busy) {
+                    Text(if (busy) "处理中…" else if (editingSubmissionId == null) "提交审核" else "重新提交审核")
+                }
+            }
+        },
+        dismissButton = { TextButton(onClick = { composer = false; editingSubmissionId = null }) { Text("取消") } }
     )
     if (report && selected != null) AlertDialog(
         onDismissRequest = { report = false }, title = { Text(if (reportTargetType == "comment") "举报这条评论" else "举报这条动态") },
