@@ -123,9 +123,54 @@ final class APIClient {
         )
     }
 
-    func communityPosts(token: String?) async throws -> [CommunityPost] {
-        let payload: CommunityFeedPayload = try await send(path: "/api/v1/community/posts?page=1&pageSize=12", method: "GET", body: Optional<String>.none, token: token)
+    func communityPosts(feed: String = "recommended", token: String?) async throws -> [CommunityPost] {
+        let safeFeed = feed == "following" ? "following" : "recommended"
+        let payload: CommunityFeedPayload = try await send(
+            path: "/api/v1/community/posts?feed=\(safeFeed)&page=1&pageSize=12",
+            method: "GET", body: Optional<String>.none, token: token
+        )
         return payload.items
+    }
+
+    func communityPostDetail(postID: Int, token: String?) async throws -> CommunityPostDetail {
+        try await send(path: "/api/v1/community/posts/\(postID)", method: "GET",
+                       body: Optional<String>.none, token: token)
+    }
+
+    func communityLikeState(postID: Int, token: String?) async throws -> CommunityLikeState {
+        try await send(path: "/api/v1/community/posts/\(postID)/like", method: "GET",
+                       body: Optional<String>.none, token: token)
+    }
+
+    func setCommunityLike(postID: Int, liked: Bool, token: String) async throws -> CommunityLikeMutation {
+        try await send(path: "/api/v1/community/posts/\(postID)/like", method: liked ? "POST" : "DELETE",
+                       body: EmptyRequest(), token: token)
+    }
+
+    func communityComments(postID: Int, token: String?) async throws -> CommunityCommentsPayload {
+        try await send(path: "/api/v1/community/posts/\(postID)/comments?limit=50", method: "GET",
+                       body: Optional<String>.none, token: token)
+    }
+
+    func addCommunityComment(postID: Int, body: String, token: String) async throws -> CommunityCommentMutation {
+        try await send(path: "/api/v1/community/posts/\(postID)/comments", method: "POST",
+                       body: CommentRequest(body: body), token: token)
+    }
+
+    func withdrawCommunityComment(commentID: Int, token: String) async throws -> DeletePayload {
+        try await send(path: "/api/v1/community/comments/\(commentID)", method: "DELETE",
+                       body: EmptyRequest(), token: token)
+    }
+
+    func reportCommunityContent(targetType: String, targetID: Int, reason: String, description: String?, token: String) async throws -> ReportPayload {
+        try await send(path: "/api/v1/community/reports", method: "POST",
+                       body: ReportRequest(targetType: targetType, targetId: String(targetID), reason: reason, description: description),
+                       token: token)
+    }
+
+    func setMemberFollow(memberID: Int, following: Bool, token: String) async throws -> FollowPayload {
+        try await send(path: "/api/v1/community/members/\(memberID)/follow", method: following ? "POST" : "DELETE",
+                       body: EmptyRequest(), token: token)
     }
 
     private func send<Value: Decodable, Body: Encodable>(
