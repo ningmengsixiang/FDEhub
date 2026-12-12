@@ -107,39 +107,29 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
         if (t.length !in 8..120 || tp.length !in 2..80 || s.length !in 20..500 || b.length !in 20..12000) {
             error = "请检查标题、话题、摘要和正文长度要求。"; return
         }
-        val lexical = JSONObject().put(
-            "root",
-            JSONObject()
-                .put("type", "root")
-                .put(
-                    "children",
-                    JSONArray().put(
-                        JSONObject()
-                            .put("type", "paragraph")
-                            .put(
-                                "children",
-                                JSONArray().put(
-                                    JSONObject()
-                                        .put("type", "text")
-                                        .put("text", b)
-                                        .put("detail", 0)
-                                        .put("format", 0)
-                                        .put("mode", "normal")
-                                        .put("style", "")
-                                        .put("version", 1)
-                                )
-                            )
-                            .put("direction", "ltr")
-                            .put("format", "")
-                            .put("indent", 0)
-                            .put("version", 1)
-                    )
-                )
-                .put("direction", "ltr")
-                .put("format", "")
-                .put("indent", 0)
-                .put("version", 1)
-        )
+        val textNode = JSONObject()
+            .put("type", "text")
+            .put("text", b)
+            .put("detail", 0)
+            .put("format", 0)
+            .put("mode", "normal")
+            .put("style", "")
+            .put("version", 1)
+        val paragraph = JSONObject()
+            .put("type", "paragraph")
+            .put("children", JSONArray().put(textNode))
+            .put("direction", "ltr")
+            .put("format", "")
+            .put("indent", 0)
+            .put("version", 1)
+        val root = JSONObject()
+            .put("type", "root")
+            .put("children", JSONArray().put(paragraph))
+            .put("direction", "ltr")
+            .put("format", "")
+            .put("indent", 0)
+            .put("version", 1)
+        val lexical = JSONObject().put("root", root)
         scope.launch {
             busy = true
             try {
