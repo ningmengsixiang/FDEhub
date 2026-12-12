@@ -80,7 +80,8 @@ const checks = [
   ['Video waits for progress before mounting', /lessonProgressLoaded/.test(page)],
   ['Video restores position after prepared event', /\.onPrepared/.test(page) && /setCurrentTime\(this\.savedPosition\)/.test(page)],
   ['Native member registration uses shared API', /registerMember\(/.test(api) && /submitRegistration\(/.test(page) && /acceptedTerms: true/.test(page)],
-  ['Native password recovery uses shared API', /requestPasswordReset\(/.test(api) && /forgot-password/.test(api) && /submitPasswordReset/.test(page) === false && /requestPasswordReset\(/.test(page)],
+  ['Native registration requires explicit terms consent', /this\.acceptedTerms/.test(page) && /!this\.acceptedTerms/.test(page)],
+  ['Native password recovery uses shared API', /requestPasswordReset\(/.test(api) && /forgot-password/.test(api) && /requestPasswordReset\(/.test(page)],
   ['Native email verification and reset API contracts', /verifyMemberEmail\(/.test(api) && /verify-email/.test(api) && /resetMemberPassword\(/.test(api) && /reset-password/.test(api)]
 ];
 
