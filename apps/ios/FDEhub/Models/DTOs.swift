@@ -414,8 +414,8 @@ struct CommunityPostBody: Encodable {
     let root: LexicalJSONValue
     init(text: String, blockType: String = "paragraph") {
         let document = LexicalDocumentBuilder.body(text: text, blockType: blockType)
-        if case .object(let fields) = document, case .object(let rootValue)? = fields["root"] {
-            root = .object(rootValue)
+        if case .object(let fields) = document {
+            root = fields["root"] ?? .object([:])
         } else {
             root = .object([:])
         }
