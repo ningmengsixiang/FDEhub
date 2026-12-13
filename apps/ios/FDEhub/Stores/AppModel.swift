@@ -290,30 +290,32 @@ final class AppModel: ObservableObject {
         try await withAuthenticatedSession { try await api.editableCommunityPost(postID: postID, token: $0) }
     }
 
-    func saveCommunityDraft(postType: String, title: String, topic: String, summary: String, bodyText: String, blockType: String = "paragraph") async throws {
+    func saveCommunityDraft(postType: String, title: String, topic: String, summary: String, bodyText: String, blockType: String = "paragraph", blocks: [LexicalDraftBlock]? = nil) async throws {
         let input = CommunityPostSubmissionInput(
             postType: postType, title: title, topic: topic, summary: summary,
-            body: CommunityPostBody(text: bodyText, blockType: blockType)
+            body: blocks.map { CommunityPostBody(blocks: $0) } ?? CommunityPostBody(text: bodyText, blockType: blockType)
         )
         _ = try await withAuthenticatedSession { try await api.createCommunityDraft(input: input, token: $0) }
         await refreshMyCommunitySubmissions()
         infoMessage = "草稿已保存，可在我的投稿中继续编辑并提交审核。"
     }
 
-    func submitCommunityPost(postType: String, title: String, topic: String, summary: String, bodyText: String, blockType: String = "paragraph") async throws {
+    func submitCommunityPost(postType: String, title: String, topic: String, summary: String, bodyText: String, blockType: String = "paragraph", blocks: [LexicalDraftBlock]? = nil) async throws {
         let input = CommunityPostSubmissionInput(
             postType: postType, title: title, topic: topic, summary: summary,
-            body: CommunityPostBody(text: bodyText, blockType: blockType)
+            body: blocks.map { CommunityPostBody(blocks: $0) } ?? CommunityPostBody(text: bodyText, blockType: blockType)
         )
         _ = try await withAuthenticatedSession { try await api.createCommunityPost(input: input, token: $0) }
         await refreshMyCommunitySubmissions()
         infoMessage = "投稿已提交审核。"
     }
 
-    func resubmitCommunityPost(postID: Int, postType: String, title: String, topic: String, summary: String, bodyText: String, blockType: String = "paragraph", preservedBody: JSONValue? = nil) async throws {
+    func resubmitCommunityPost(postID: Int, postType: String, title: String, topic: String, summary: String, bodyText: String, blockType: String = "paragraph", preservedBody: JSONValue? = nil, blocks: [LexicalDraftBlock]? = nil) async throws {
         let body: CommunityPostBody
         if let preservedBody {
             body = CommunityPostBody(document: preservedBody)
+        } else if let blocks {
+            body = CommunityPostBody(blocks: blocks)
         } else {
             body = CommunityPostBody(text: bodyText, blockType: blockType)
         }
