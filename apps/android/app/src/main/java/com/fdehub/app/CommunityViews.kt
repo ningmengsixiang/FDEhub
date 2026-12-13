@@ -44,6 +44,8 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
     var topic by remember { mutableStateOf("") }
     var summary by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
+    var originalBodyText by remember { mutableStateOf("") }
+    var originalBody by remember { mutableStateOf<JSONObject?>(null) }
     var bodyBlockType by remember { mutableStateOf("paragraph") }
     var mySubmissions by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var editingSubmissionId by remember { mutableStateOf<String?>(null) }
@@ -125,6 +127,8 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
                 topic = editable.optString("topic")
                 summary = editable.optString("summary")
                 body = editable.optString("bodyText")
+                originalBodyText = body
+                originalBody = editable.optJSONObject("body")?.let { JSONObject(it.toString()) }
                 bodyBlockType = "paragraph"
                 composer = true
                 error = null
@@ -157,7 +161,11 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
         if (t.length !in 8..120 || tp.length !in 2..80 || s.length !in 20..500 || b.length !in 20..12000) {
             error = "请检查标题、话题、摘要和正文长度要求。"; return
         }
-        val lexical = buildLexicalDocument(b, bodyBlockType)
+        val lexical = if (editingSubmissionId != null && body == originalBodyText && originalBody != null) {
+            JSONObject(originalBody.toString())
+        } else {
+            buildLexicalDocument(b, bodyBlockType)
+        }
         scope.launch {
             busy = true
             try {
@@ -166,7 +174,7 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
                 } else {
                     api.createCommunityPost(type, t, tp, s, lexical, activeToken)
                 }
-                composer = false; editingSubmissionId = null
+                composer = false; editingSubmissionId = null; originalBody = null; originalBodyText = ""
                 notice = "投稿已提交，状态：${result.optString("status", "in_review")}。审核通过后公开。"
                 title = ""; topic = ""; summary = ""; body = ""
                 rows = api.communityPosts(activeToken, feed); loadMySubmissions(); onRefresh()
