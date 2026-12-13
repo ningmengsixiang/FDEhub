@@ -1126,6 +1126,7 @@ private struct CommunitySubmissionEditor: View {
     @State private var topic = ""
     @State private var summary = ""
     @State private var bodyText = ""
+    @State private var blockType = "paragraph"
     @State private var isSaving = false
     @State private var errorMessage: String?
 
@@ -1152,9 +1153,22 @@ private struct CommunitySubmissionEditor: View {
                     TextField("所属话题（2–80字）", text: $topic)
                     TextField("摘要（20–500字）", text: $summary, axis: .vertical).lineLimit(2...4)
                 }
-                Section("正文") {
-                    TextEditor(text: $bodyText).frame(minHeight: 220)
-                    Text("正文 20–12000 字；V1.0 暂支持文字内容。")
+                Section("正文编辑器") {
+                    Picker("内容块", selection: $blockType) {
+                        Text("普通段落").tag("paragraph")
+                        Text("二级标题").tag("heading")
+                        Text("引用").tag("quote")
+                        Text("项目列表").tag("list")
+                        Text("代码块").tag("code")
+                    }
+                    .pickerStyle(.menu)
+                    TextEditor(text: $bodyText)
+                        .frame(minHeight: 220)
+                        .scrollContentBackground(.hidden)
+                        .padding(8)
+                        .background(FDEhubTheme.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                    Text("选择内容块类型后编辑正文。V1.0 支持段落、二级标题、引用、项目列表和代码块；暂不支持图片及嵌入内容。")
                         .font(.caption).foregroundStyle(FDEhubTheme.muted)
                 }
                 if let errorMessage {
@@ -1186,6 +1200,7 @@ private struct CommunitySubmissionEditor: View {
                 topic = existing.topic
                 summary = existing.summary
                 bodyText = existing.bodyText
+                blockType = "paragraph"
             }
         }
     }
@@ -1194,7 +1209,7 @@ private struct CommunitySubmissionEditor: View {
         isSaving = true
         defer { isSaving = false }
         do {
-            try await model.saveCommunityDraft(postType: postType, title: title, topic: topic, summary: summary, bodyText: bodyText)
+            try await model.saveCommunityDraft(postType: postType, title: title, topic: topic, summary: summary, bodyText: bodyText, blockType: blockType)
             dismiss()
         } catch { errorMessage = error.localizedDescription }
     }
