@@ -66,6 +66,7 @@ struct Index {
   @State newPostTopic: string = '';
   @State newPostSummary: string = '';
   @State newPostBody: string = '';
+  @State newPostBlockType: 'paragraph' | 'heading' | 'quote' | 'list' | 'code' = 'paragraph';
   @State selectedPost: CommunityPost | null = null;
   @State selectedPostDetail: CommunityPostDetail | null = null;
   @State communityLikeCount: number = 0;
@@ -512,7 +513,43 @@ struct Index {
     this.newPostTopic = '';
     this.newPostSummary = '';
     this.newPostBody = '';
+    this.newPostBlockType = 'paragraph';
     this.errorMessage = '';
+  }
+
+  private buildLexicalBody(text: string): Object {
+    const textNode = {
+      type: 'text', version: 1, text: text, detail: 0, format: 0, mode: 'normal', style: ''
+    };
+    const paragraph = {
+      type: 'paragraph', version: 1, direction: 'ltr', format: '', indent: 0,
+      children: [textNode]
+    };
+    let content: Object = paragraph;
+    if (this.newPostBlockType === 'heading') {
+      content = {
+        type: 'heading', version: 1, tag: 'h2', direction: 'ltr', format: '', indent: 0,
+        children: [textNode]
+      };
+    } else if (this.newPostBlockType === 'quote') {
+      content = { type: 'quote', version: 1, children: [paragraph] };
+    } else if (this.newPostBlockType === 'list') {
+      content = {
+        type: 'list', version: 1, listType: 'bullet', start: 1,
+        children: [{ type: 'listitem', version: 1, value: 1, children: [paragraph] }]
+      };
+    } else if (this.newPostBlockType === 'code') {
+      content = {
+        type: 'code', version: 1, language: 'text',
+        children: [{ type: 'code-highlight', version: 1, text: text }]
+      };
+    }
+    return {
+      root: {
+        type: 'root', version: 1, direction: 'ltr', format: '', indent: 0,
+        children: [content]
+      }
+    };
   }
 
   private async saveCommunityDraft(): Promise<void> {
@@ -535,20 +572,7 @@ struct Index {
       title: title,
       topic: topic,
       summary: summary,
-      body: {
-        root: {
-          type: 'root',
-          children: [{
-            type: 'paragraph',
-            children: [{
-              type: 'text', text: bodyText, detail: 0, format: 0,
-              mode: 'normal', style: '', version: 1
-            }],
-            direction: 'ltr', format: '', indent: 0, version: 1
-          }],
-          direction: 'ltr', format: '', indent: 0, version: 1
-        }
-      }
+      body: this.buildLexicalBody(bodyText)
     };
     this.loading = true;
     try {
@@ -591,31 +615,7 @@ struct Index {
       return;
     }
 
-    const body = {
-      root: {
-        type: 'root',
-        children: [{
-          type: 'paragraph',
-          children: [{
-            type: 'text',
-            text: bodyText,
-            detail: 0,
-            format: 0,
-            mode: 'normal',
-            style: '',
-            version: 1
-          }],
-          direction: 'ltr',
-          format: '',
-          indent: 0,
-          version: 1
-        }],
-        direction: 'ltr',
-        format: '',
-        indent: 0,
-        version: 1
-      }
-    };
+    const body = this.buildLexicalBody(bodyText);
     this.loading = true;
     try {
       const input: CreateCommunityPostInput = {
@@ -1573,6 +1573,18 @@ struct Index {
             .height(44).backgroundColor(ALT).onChange((value: string) => this.newPostTopic = value);
           TextArea({ placeholder: '摘要（20–500 字）', text: this.newPostSummary })
             .height(76).backgroundColor(ALT).onChange((value: string) => this.newPostSummary = value);
+          Row({ space: 5 }) {
+            ForEach([
+              { value: 'paragraph', label: '段落' }, { value: 'heading', label: '标题' },
+              { value: 'quote', label: '引用' }, { value: 'list', label: '列表' },
+              { value: 'code', label: '代码' }
+            ], (item: { value: string; label: string }) => {
+              Button(item.label).height(32)
+                .backgroundColor(this.newPostBlockType === item.value ? '#3A3020' : ALT)
+                .fontColor(this.newPostBlockType === item.value ? GOLD : MUTED)
+                .onClick(() => this.newPostBlockType = item.value as 'paragraph' | 'heading' | 'quote' | 'list' | 'code');
+            });
+          }.width('100%');
           TextArea({ placeholder: '正文（20–12000 字）', text: this.newPostBody })
             .height(190).backgroundColor(ALT).onChange((value: string) => this.newPostBody = value);
           Text('当前原生投稿支持文字内容；图片/附件上传在后续媒体能力阶段接入。')
