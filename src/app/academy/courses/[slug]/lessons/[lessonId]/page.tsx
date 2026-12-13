@@ -2,6 +2,7 @@ import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { LexicalRenderer } from '@/components/LexicalRenderer'
 import { LessonCompleteButton } from '@/components/LessonCompleteButton'
+import { LessonViewTracker } from '@/components/LessonViewTracker'
 import { SiteShell } from '@/components/SiteShell'
 import { getPayloadClient } from '@/server/get-payload'
 
@@ -46,6 +47,7 @@ export default async function CourseLessonPage({ params }: PageArgs) {
   const externalUrl = safeHttpUrl(lesson.externalUrl)
 
   return <SiteShell>
+    <LessonViewTracker lessonId={lesson.id} />
     <section className="page-hero"><div className="wrap">
       <div className="breadcrumbs"><Link href="/academy">FDE 学院</Link><span>/</span><Link href="/academy/courses">课程目录</Link><span>/</span><Link href={'/academy/courses/' + encodeURIComponent(course.slug)}>{course.title}</Link><span>/</span><span>{lesson.title}</span></div>
       <p className="eyebrow">COURSE LESSON</p><h1>{lesson.title}</h1>
