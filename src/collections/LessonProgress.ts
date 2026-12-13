@@ -7,8 +7,8 @@ export const LessonProgress: CollectionConfig = {
   admin: { useAsTitle: 'id', group: '学习中心', defaultColumns: ['member', 'course', 'lesson', 'progressPercent', 'lastViewedAt'] },
   access: {
     read: ({ req }) => isAdmin(req.user) ? true : isMember(req.user) ? { member: { equals: req.user?.id } } : false,
-    create: ({ req }) => isMember(req.user),
-    update: ({ req }) => isAdmin(req.user) ? true : isMember(req.user) ? { member: { equals: req.user?.id } } : false,
+    create: ({ req }) => isAdmin(req.user),
+    update: ({ req }) => isAdmin(req.user),
     delete: ({ req }) => isAdmin(req.user),
   },
   fields: [
