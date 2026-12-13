@@ -142,3 +142,44 @@ export async function GET(request: NextRequest) {
     return apiFailure(headers, 503, 'COURSE_HISTORY_UNAVAILABLE', '暂时无法读取学习记录，请稍后重试。')
   }
 }
+
+
+export async function POST(request: NextRequest) {
+  const headers = new Headers()
+  try {
+    const session = await getActiveMember(request.headers)
+    if (!session) return apiFailure(headers, 401, 'AUTH_REQUIRED', '请先登录有效的 FDEhub 会员账号。')
+    let body: unknown
+    try { body = await request.json() } catch {
+      return apiFailure(headers, 400, 'INVALID_JSON', '请求内容必须是有效的 JSON。')
+    }
+    const courseID = body && typeof body === 'object' && 'courseId' in body
+      ? (body as { courseId?: unknown }).courseId : null
+    if ((typeof courseID !== 'string' && typeof courseID !== 'number') || String(courseID).length > 80) {
+      return apiFailure(headers, 422, 'INVALID_COURSE_ID', '请提供有效的课程 ID。')
+    }
+    const { payload, user } = session
+    const courseResult = await payload.find({
+      collection: 'courses',
+      where: { and: [{ id: { equals: courseID } }, { status: { equals: 'published' } }, { priceType: { equals: 'free' } }] },
+      limit: 1, depth: 0, overrideAccess: true,
+    })
+    const course = courseResult.docs[0]
+    if (!course) return apiFailure(headers, 404, 'COURSE_NOT_AVAILABLE', '课程不存在、尚未发布或当前不可报名。')
+    const existing = await payload.find({
+      collection: 'course-enrollments',
+      where: { and: [{ member: { equals: user.id } }, { course: { equals: course.id } }] },
+      limit: 1, depth: 0, overrideAccess: true,
+    })
+    if (existing.docs[0]) return apiSuccess(headers, { enrollment: existing.docs[0], alreadyEnrolled: true })
+    const enrollment = await payload.create({
+      collection: 'course-enrollments',
+      data: { member: user.id, course: course.id, status: 'active', enrolledAt: new Date().toISOString() },
+      overrideAccess: true,
+    })
+    return apiSuccess(headers, { enrollment, alreadyEnrolled: false }, 201)
+  } catch (error) {
+    console.error('Course enrollment failed', { name: error instanceof Error ? error.name : 'UnknownError' })
+    return apiFailure(headers, 503, 'COURSE_ENROLLMENT_FAILED', '暂时无法加入课程，请稍后重试。')
+  }
+}
