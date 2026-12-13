@@ -411,9 +411,14 @@ struct CommunityPostSubmissionInput: Encodable {
 }
 
 struct CommunityPostBody: Encodable {
-    let root: CommunityPostRoot
-    init(text: String) {
-        root = CommunityPostRoot(text: text)
+    let root: LexicalJSONValue
+    init(text: String, blockType: String = "paragraph") {
+        let document = LexicalDocumentBuilder.body(text: text, blockType: blockType)
+        if case .object(let fields) = document, case .object(let rootValue)? = fields["root"] {
+            root = .object(rootValue)
+        } else {
+            root = .object([:])
+        }
     }
 }
 struct CommunityPostRoot: Encodable {
