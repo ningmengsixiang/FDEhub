@@ -5,6 +5,54 @@ import { getActiveMember } from '@/server/member-session'
 export const dynamic = 'force-dynamic'
 type RouteArgs = { params: Promise<{ lessonId: string }> }
 
+export async function GET(request: NextRequest, { params }: RouteArgs) {
+  const headers = new Headers()
+  try {
+    const session = await getActiveMember(request.headers)
+    if (!session) return apiFailure(headers, 401, 'AUTH_REQUIRED', '请先登录有效的 FDEhub 会员账号。')
+    const { lessonId } = await params
+    if (!lessonId || lessonId.length > 80) return apiFailure(headers, 400, 'INVALID_LESSON_ID', '课时 ID 无效。')
+    const { payload, user } = session
+    const lessonResult = await payload.find({
+      collection: 'course-lessons',
+      where: { and: [{ id: { equals: lessonId } }, { status: { equals: 'published' } }] },
+      limit: 1, depth: 0, overrideAccess: true,
+    })
+    const lesson = lessonResult.docs[0]
+    if (!lesson) return apiFailure(headers, 404, 'LESSON_NOT_AVAILABLE', '课时不存在或尚未发布。')
+    const courseID = typeof lesson.course === 'object' ? lesson.course.id : lesson.course
+    const courseResult = await payload.find({
+      collection: 'courses',
+      where: { and: [{ id: { equals: courseID } }, { status: { equals: 'published' } }, { priceType: { equals: 'free' } }] },
+      limit: 1, depth: 0, overrideAccess: true,
+    })
+    if (!courseResult.docs[0]) return apiFailure(headers, 404, 'COURSE_NOT_AVAILABLE', '所属课程当前不可学习。')
+    const enrollment = await payload.find({
+      collection: 'course-enrollments',
+      where: { and: [{ member: { equals: user.id } }, { course: { equals: courseID } }] },
+      limit: 1, depth: 0, overrideAccess: true,
+    })
+    if (!enrollment.docs[0]) return apiFailure(headers, 403, 'ENROLLMENT_REQUIRED', '请先加入该课程，再查看学习进度。')
+    const result = await payload.find({
+      collection: 'lesson-progress',
+      where: { and: [{ member: { equals: user.id } }, { lesson: { equals: lesson.id } }] },
+      limit: 1, depth: 0, overrideAccess: true,
+    })
+    const progress = result.docs[0]
+    return apiSuccess(headers, {
+      progress: progress ? {
+        progressPercent: progress.progressPercent || 0,
+        completed: Boolean(progress.completedAt) || Number(progress.progressPercent || 0) >= 90,
+        completedAt: progress.completedAt || null,
+        lastViewedAt: progress.lastViewedAt || null,
+      } : { progressPercent: 0, completed: false, completedAt: null, lastViewedAt: null },
+    })
+  } catch (error) {
+    console.error('Lesson progress read failed', { name: error instanceof Error ? error.name : 'UnknownError' })
+    return apiFailure(headers, 503, 'LESSON_PROGRESS_UNAVAILABLE', '暂时无法读取学习进度，请稍后重试。')
+  }
+}
+
 export async function PATCH(request: NextRequest, { params }: RouteArgs) {
   const headers = new Headers()
   try {
