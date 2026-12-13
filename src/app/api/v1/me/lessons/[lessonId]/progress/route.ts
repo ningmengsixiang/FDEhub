@@ -53,6 +53,60 @@ export async function GET(request: NextRequest, { params }: RouteArgs) {
   }
 }
 
+
+export async function POST(request: NextRequest, { params }: RouteArgs) {
+  const headers = new Headers()
+  try {
+    const session = await getActiveMember(request.headers)
+    if (!session) return apiFailure(headers, 401, 'AUTH_REQUIRED', '请先登录有效的 FDEhub 会员账号。')
+    const { lessonId } = await params
+    if (!lessonId || lessonId.length > 80) return apiFailure(headers, 400, 'INVALID_LESSON_ID', '课时 ID 无效。')
+    const { payload, user } = session
+    const lessonResult = await payload.find({
+      collection: 'course-lessons',
+      where: { and: [{ id: { equals: lessonId } }, { status: { equals: 'published' } }] },
+      limit: 1, depth: 0, overrideAccess: true,
+    })
+    const lesson = lessonResult.docs[0]
+    if (!lesson) return apiFailure(headers, 404, 'LESSON_NOT_AVAILABLE', '课时不存在或尚未发布。')
+    const courseID = typeof lesson.course === 'object' ? lesson.course.id : lesson.course
+    const courseResult = await payload.find({
+      collection: 'courses',
+      where: { and: [{ id: { equals: courseID } }, { status: { equals: 'published' } }, { priceType: { equals: 'free' } }] },
+      limit: 1, depth: 0, overrideAccess: true,
+    })
+    if (!courseResult.docs[0]) return apiFailure(headers, 404, 'COURSE_NOT_AVAILABLE', '所属课程当前不可学习。')
+    const enrollment = await payload.find({
+      collection: 'course-enrollments',
+      where: { and: [{ member: { equals: user.id } }, { course: { equals: courseID } }] },
+      limit: 1, depth: 0, overrideAccess: true,
+    })
+    if (!enrollment.docs[0]) return apiFailure(headers, 403, 'ENROLLMENT_REQUIRED', '请先加入该课程，再记录最近学习时间。')
+    const existing = await payload.find({
+      collection: 'lesson-progress',
+      where: { and: [{ member: { equals: user.id } }, { lesson: { equals: lesson.id } }] },
+      limit: 1, depth: 0, overrideAccess: true,
+    })
+    const now = new Date().toISOString()
+    const current = existing.docs[0]
+    const data = {
+      member: user.id,
+      course: courseID,
+      lesson: lesson.id,
+      progressPercent: current?.progressPercent || 0,
+      completedAt: current?.completedAt || null,
+      lastViewedAt: now,
+    }
+    const progress = current
+      ? await payload.update({ collection: 'lesson-progress', id: current.id, data, overrideAccess: true })
+      : await payload.create({ collection: 'lesson-progress', data, overrideAccess: true })
+    return apiSuccess(headers, { progress })
+  } catch (error) {
+    console.error('Lesson view tracking failed', { name: error instanceof Error ? error.name : 'UnknownError' })
+    return apiFailure(headers, 503, 'LESSON_VIEW_TRACKING_FAILED', '暂时无法记录最近学习时间。')
+  }
+}
+
 export async function PATCH(request: NextRequest, { params }: RouteArgs) {
   const headers = new Headers()
   try {
