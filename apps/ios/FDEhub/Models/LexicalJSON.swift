@@ -1,13 +1,15 @@
 import Foundation
 
 enum LexicalJSONValue: Encodable {
-    case string(String), integer(Int), object([String: LexicalJSONValue]), array([LexicalJSONValue]), null
+    case string(String), integer(Int), decimal(Double), boolean(Bool), object([String: LexicalJSONValue]), array([LexicalJSONValue]), null
 
     func encode(to encoder: Encoder) throws {
         var container = encoder.singleValueContainer()
         switch self {
         case .string(let value): try container.encode(value)
         case .integer(let value): try container.encode(value)
+        case .decimal(let value): try container.encode(value)
+        case .boolean(let value): try container.encode(value)
         case .object(let value): try container.encode(value)
         case .array(let value): try container.encode(value)
         case .null: try container.encodeNil()
@@ -61,5 +63,25 @@ struct LexicalDocumentBuilder {
             "type": .string("root"), "version": .integer(1), "direction": .string("ltr"),
             "format": .string(""), "indent": .integer(0), "children": .array([content])
         ])])
+    }
+}
+
+
+extension LexicalJSONValue {
+    static func preserving(_ value: JSONValue) -> LexicalJSONValue {
+        switch value {
+        case .object(let fields):
+            return .object(fields.mapValues { preserving($0) })
+        case .array(let values):
+            return .array(values.map { preserving($0) })
+        case .string(let value):
+            return .string(value)
+        case .number(let value):
+            return .decimal(value)
+        case .bool(let value):
+            return .boolean(value)
+        case .null:
+            return .null
+        }
     }
 }
