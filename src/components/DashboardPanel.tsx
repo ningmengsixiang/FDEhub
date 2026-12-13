@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { MemberProfileEditor } from './MemberProfileEditor'
+import { MyCoursesPanel } from './MyCoursesPanel'
 import { useEffect, useState } from 'react'
 
 type Profile = {
@@ -78,6 +79,8 @@ export function DashboardPanel() {
         <article className="metric-card"><span className="material-symbols-rounded">event</span><b>{displayDate(profile.createdAt)}</b><small>加入日期</small></article>
         <article className="metric-card"><span className="material-symbols-rounded">account_circle</span><b>{completedProfile ? '完整' : '待完善'}</b><small>个人资料</small></article>
       </div>
+
+      <MyCoursesPanel />
 
       <section className="workspace-section">
         <div className="workspace-section-heading">
