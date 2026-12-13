@@ -1232,7 +1232,7 @@ private struct CommunitySubmissionEditor: View {
         isSaving = true
         defer { isSaving = false }
         do {
-            try await model.saveCommunityDraft(postType: postType, title: title, topic: topic, summary: summary, bodyText: blocks.map { $0.text }.joined(separator: "\\n"), blockType: blockType, blocks: blocks)
+            try await model.saveCommunityDraft(postType: postType, title: title, topic: topic, summary: summary, bodyText: blocks.map { $0.text }.joined(separator: "\n"), blockType: blockType, blocks: blocks)
             dismiss()
         } catch { errorMessage = error.localizedDescription }
     }
@@ -1242,9 +1242,9 @@ private struct CommunitySubmissionEditor: View {
         defer { isSaving = false }
         do {
             if let existing {
-                try await model.resubmitCommunityPost(postID: existing.id, postType: postType, title: title, topic: topic, summary: summary, bodyText: blocks.map { $0.text }.joined(separator: "\\n"), blockType: blockType, preservedBody: blocks.map { $0.text }.joined() == initialBodyText ? existing.body : nil, blocks: blocks)
+                try await model.resubmitCommunityPost(postID: existing.id, postType: postType, title: title, topic: topic, summary: summary, bodyText: blocks.map { $0.text }.joined(separator: "\n"), blockType: blockType, preservedBody: blocks.map { $0.text }.joined() == initialBodyText ? existing.body : nil, blocks: blocks)
             } else {
-                try await model.submitCommunityPost(postType: postType, title: title, topic: topic, summary: summary, bodyText: blocks.map { $0.text }.joined(separator: "\\n"), blocks: blocks)
+                try await model.submitCommunityPost(postType: postType, title: title, topic: topic, summary: summary, bodyText: blocks.map { $0.text }.joined(separator: "\n"), blocks: blocks)
             }
             dismiss()
         } catch { errorMessage = error.localizedDescription }
