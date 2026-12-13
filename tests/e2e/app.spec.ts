@@ -106,3 +106,68 @@ test('health endpoint returns a healthy service response', async ({ request }) =
     service: 'fdehub-web',
   })
 })
+
+
+test('all mapped production pages remain responsive at desktop, tablet, and mobile widths', async ({ page }) => {
+  const routes = [
+    '/',
+    '/about',
+    '/academy',
+    '/engineering',
+    '/engineering/agent-production',
+    '/engineering/rag-evaluation',
+    '/delivery',
+    '/delivery/enterprise-knowledge-agent',
+    '/resources',
+    '/resources/fde-discovery-checklist',
+    '/community',
+    '/community/submit',
+    '/consulting',
+    '/login',
+    '/register',
+    '/dashboard',
+  ]
+  const viewports = [
+    { width: 1440, height: 900 },
+    { width: 1024, height: 768 },
+    { width: 390, height: 844 },
+  ]
+
+  for (const viewport of viewports) {
+    await page.setViewportSize(viewport)
+    for (const route of routes) {
+      await page.goto(route)
+      await expect(page.locator('.cyber-header')).toBeVisible()
+      await expect(page.locator('.cyber-footer')).toBeVisible()
+      const dimensions = await page.evaluate(() => ({
+        client: document.documentElement.clientWidth,
+        scroll: document.documentElement.scrollWidth,
+      }))
+      expect(
+        dimensions.scroll,
+        `horizontal overflow on ${route} at ${viewport.width}px`,
+      ).toBeLessThanOrEqual(dimensions.client + 1)
+    }
+  }
+})
+
+test('header logo follows the selected theme while the dark footer keeps its night logo', async ({ page }) => {
+  await page.goto('/academy')
+  const dayLogo = page.locator('.cyber-header .logo-day')
+  const nightLogo = page.locator('.cyber-header .logo-night')
+  const footerNightLogo = page.locator('.cyber-footer .logo-night')
+
+  const isVisible = (locator: typeof dayLogo) =>
+    locator.evaluate((element) => getComputedStyle(element).display !== 'none')
+
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect.poll(() => isVisible(dayLogo)).toBe(false)
+  await expect.poll(() => isVisible(nightLogo)).toBe(true)
+  await expect.poll(() => isVisible(footerNightLogo)).toBe(true)
+
+  await page.getByRole('button', { name: '切换日间或夜间主题' }).click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await expect.poll(() => isVisible(dayLogo)).toBe(true)
+  await expect.poll(() => isVisible(nightLogo)).toBe(false)
+  await expect.poll(() => isVisible(footerNightLogo)).toBe(true)
+})

@@ -17,7 +17,7 @@ const pages = [
   'case-detail.html',
   'playbook-detail.html',
   'resource-detail.html',
-  'playbook-agent-production.html',
+  'playbook-agent-production.html'
 ]
 
 const readPrototype = (path: string) =>
@@ -44,7 +44,7 @@ describe('FDEhub prototype visual consistency', () => {
     expect(header).toContain('logo-day')
     expect(header).toContain('logo-night')
     expect(footer).toContain('cyber-footer')
-    expect(footer).toContain('logo-day')
+    expect(footer).not.toContain('logo-day')
     expect(footer).toContain('logo-night')
   })
 
