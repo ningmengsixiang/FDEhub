@@ -28,6 +28,12 @@ export default async function AcademyPage({ searchParams }: PageArgs) {
   return (
     <SiteShell>
       <SectionHero eyebrow="FDE KNOWLEDGE" title="知识中心" description="围绕 FDE 的核心能力建立结构化知识体系，让学习路径清晰，让工程问题有据可查。" />
+      <section className="section academy-course-entry">
+        <div className="wrap academy-course-entry-inner">
+          <div><span className="cyber-label">STRUCTURED LEARNING</span><h2>从知识专题，进入系统化课程学习。</h2><p>课程支持视频、图文与外部课程链接，学习进度与会员账号同步。</p></div>
+          <Link className="site-button site-button-primary" href="/academy/courses">浏览免费课程 ↗</Link>
+        </div>
+      </section>
       <section className="section">
         <div className="wrap">
           <form className="search listing-search" action="/academy" method="get">
