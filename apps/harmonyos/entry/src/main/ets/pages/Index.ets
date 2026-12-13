@@ -66,6 +66,8 @@ struct Index {
   @State newPostTopic: string = '';
   @State newPostSummary: string = '';
   @State newPostBody: string = '';
+  @State newPostBlocks: CommunityDraftBlock[] = [{ id: 1, type: 'paragraph', text: '' }];
+  @State nextPostBlockId: number = 2;
   @State originalPostBodyText: string = '';
   @State originalPostBody: Object | null = null;
   @State newPostBlockType: 'paragraph' | 'heading' | 'quote' | 'list' | 'code' = 'paragraph';
@@ -494,6 +496,8 @@ struct Index {
       this.newPostTopic = editable.topic;
       this.newPostSummary = editable.summary;
       this.newPostBody = editable.bodyText;
+      this.newPostBlocks = [{ id: 1, type: 'paragraph', text: editable.bodyText }];
+      this.nextPostBlockId = 2;
       this.originalPostBodyText = editable.bodyText;
       this.originalPostBody = editable.body;
       this.newPostVisible = true;
@@ -517,44 +521,40 @@ struct Index {
     this.newPostTopic = '';
     this.newPostSummary = '';
     this.newPostBody = '';
+    this.newPostBlocks = [{ id: 1, type: 'paragraph', text: '' }];
+    this.nextPostBlockId = 2;
     this.originalPostBodyText = '';
     this.originalPostBody = null;
     this.newPostBlockType = 'paragraph';
     this.errorMessage = '';
   }
 
-  private buildLexicalBody(text: string): Object {
-    const textNode = {
-      type: 'text', version: 1, text: text, detail: 0, format: 0, mode: 'normal', style: ''
-    };
-    const paragraph = {
-      type: 'paragraph', version: 1, direction: 'ltr', format: '', indent: 0,
-      children: [textNode]
-    };
-    let content: Object = paragraph;
-    if (this.newPostBlockType === 'heading') {
-      content = {
-        type: 'heading', version: 1, tag: 'h2', direction: 'ltr', format: '', indent: 0,
+  private buildLexicalBody(blocks: CommunityDraftBlock[]): Object {
+    const children: Object[] = [];
+    blocks.forEach((block: CommunityDraftBlock) => {
+      const textNode = {
+        type: 'text', version: 1, text: block.text, detail: 0, format: 0, mode: 'normal', style: ''
+      };
+      const paragraph = {
+        type: 'paragraph', version: 1, direction: 'ltr', format: '', indent: 0,
         children: [textNode]
       };
-    } else if (this.newPostBlockType === 'quote') {
-      content = { type: 'quote', version: 1, children: [paragraph] };
-    } else if (this.newPostBlockType === 'list') {
-      content = {
-        type: 'list', version: 1, listType: 'bullet', start: 1,
-        children: [{ type: 'listitem', version: 1, value: 1, children: [paragraph] }]
-      };
-    } else if (this.newPostBlockType === 'code') {
-      content = {
-        type: 'code', version: 1, language: 'text',
-        children: [{ type: 'code-highlight', version: 1, text: text }]
-      };
-    }
-    return {
-      root: {
-        type: 'root', version: 1, direction: 'ltr', format: '', indent: 0,
-        children: [content]
+      let content: Object = paragraph;
+      if (block.type === 'heading') {
+        content = { type: 'heading', version: 1, tag: 'h2', direction: 'ltr', format: '', indent: 0, children: [textNode] };
+      } else if (block.type === 'quote') {
+        content = { type: 'quote', version: 1, children: [paragraph] };
+      } else if (block.type === 'list') {
+        content = { type: 'list', version: 1, listType: 'bullet', start: 1,
+          children: [{ type: 'listitem', version: 1, value: 1, children: [paragraph] }] };
+      } else if (block.type === 'code') {
+        content = { type: 'code', version: 1, language: 'text',
+          children: [{ type: 'code-highlight', version: 1, text: block.text }] };
       }
+      children.push(content);
+    });
+    return {
+      root: { type: 'root', version: 1, direction: 'ltr', format: '', indent: 0, children: children }
     };
   }
 
@@ -567,7 +567,7 @@ struct Index {
     const title = this.newPostTitle.trim();
     const topic = this.newPostTopic.trim();
     const summary = this.newPostSummary.trim();
-    const bodyText = this.newPostBody.trim();
+    const bodyText = this.newPostBlocks.map((block: CommunityDraftBlock) => block.text.trim()).join('');
     if (title.length < 8 || title.length > 120 || topic.length < 2 || topic.length > 80 ||
         summary.length < 20 || summary.length > 500 || bodyText.length < 20 || bodyText.length > 12000) {
       this.errorMessage = '请检查标题、话题、摘要和正文长度后再保存草稿。';
@@ -578,7 +578,7 @@ struct Index {
       title: title,
       topic: topic,
       summary: summary,
-      body: this.buildLexicalBody(bodyText)
+      body: this.buildLexicalBody(this.newPostBlocks)
     };
     this.loading = true;
     try {
@@ -603,7 +603,7 @@ struct Index {
     const title = this.newPostTitle.trim();
     const topic = this.newPostTopic.trim();
     const summary = this.newPostSummary.trim();
-    const bodyText = this.newPostBody.trim();
+    const bodyText = this.newPostBlocks.map((block: CommunityDraftBlock) => block.text.trim()).join('');
     if (title.length < 8 || title.length > 120) {
       this.errorMessage = '标题需要 8–120 个字符。';
       return;
@@ -622,8 +622,8 @@ struct Index {
     }
 
     const body: Object = this.editingCommunitySubmissionId > 0 &&
-      this.newPostBody.trim() === this.originalPostBodyText.trim() && this.originalPostBody !== null
-      ? this.originalPostBody : this.buildLexicalBody(bodyText);
+      this.newPostBlocks.map((block: CommunityDraftBlock) => block.text).join('') === this.originalPostBodyText && this.originalPostBody !== null
+      ? this.originalPostBody : this.buildLexicalBody(this.newPostBlocks);
     this.loading = true;
     try {
       const input: CreateCommunityPostInput = {
@@ -1583,21 +1583,42 @@ struct Index {
             .height(44).backgroundColor(ALT).onChange((value: string) => this.newPostTopic = value);
           TextArea({ placeholder: '摘要（20–500 字）', text: this.newPostSummary })
             .height(76).backgroundColor(ALT).onChange((value: string) => this.newPostSummary = value);
-          Row({ space: 5 }) {
-            ForEach([
-              { value: 'paragraph', label: '段落' }, { value: 'heading', label: '标题' },
-              { value: 'quote', label: '引用' }, { value: 'list', label: '列表' },
-              { value: 'code', label: '代码' }
-            ], (item: { value: string; label: string }) => {
-              Button(item.label).height(32)
-                .backgroundColor(this.newPostBlockType === item.value ? '#3A3020' : ALT)
-                .fontColor(this.newPostBlockType === item.value ? GOLD : MUTED)
-                .onClick(() => this.newPostBlockType = item.value as 'paragraph' | 'heading' | 'quote' | 'list' | 'code');
+          ForEach(this.newPostBlocks, (block: CommunityDraftBlock, index: number) => {
+            Column({ space: 6 }) {
+              Row() {
+                Text('内容块 ' + (index + 1).toString()).fontSize(11).fontColor(MUTED);
+                Blank();
+                if (this.newPostBlocks.length > 1) {
+                  Button('删除').height(28).backgroundColor(ALT).fontColor(MUTED)
+                    .onClick(() => this.newPostBlocks = this.newPostBlocks.filter((item: CommunityDraftBlock) => item.id !== block.id));
+                }
+              }.width('100%');
+              Row({ space: 4 }) {
+                ForEach([
+                  { value: 'paragraph', label: '段落' }, { value: 'heading', label: '标题' },
+                  { value: 'quote', label: '引用' }, { value: 'list', label: '列表' },
+                  { value: 'code', label: '代码' }
+                ], (item: { value: string; label: string }) => {
+                  Button(item.label).height(30)
+                    .backgroundColor(block.type === item.value ? '#3A3020' : ALT)
+                    .fontColor(block.type === item.value ? GOLD : MUTED)
+                    .onClick(() => this.newPostBlocks = this.newPostBlocks.map((current: CommunityDraftBlock) =>
+                      current.id === block.id ? { id: current.id, type: item.value as CommunityDraftBlockType, text: current.text } : current));
+                });
+              }.width('100%');
+              TextArea({ placeholder: '输入此内容块', text: block.text })
+                .height(120).backgroundColor(ALT)
+                .onChange((value: string) => this.newPostBlocks = this.newPostBlocks.map((current: CommunityDraftBlock) =>
+                  current.id === block.id ? { id: current.id, type: current.type, text: value } : current));
+            }.width('100%').padding(10).backgroundColor('#1C1D22').borderRadius(12);
+          }, (block: CommunityDraftBlock) => block.id.toString());
+          Button('＋ 添加内容块').width('100%').height(38).backgroundColor(ALT).fontColor(GOLD)
+            .enabled(this.newPostBlocks.length < 30)
+            .onClick(() => {
+              this.newPostBlocks = this.newPostBlocks.concat([{ id: this.nextPostBlockId, type: 'paragraph', text: '' }]);
+              this.nextPostBlockId += 1;
             });
-          }.width('100%');
-          TextArea({ placeholder: '正文（20–12000 字）', text: this.newPostBody })
-            .height(190).backgroundColor(ALT).onChange((value: string) => this.newPostBody = value);
-          Text('当前原生投稿支持文字内容；图片/附件上传在后续媒体能力阶段接入。')
+          Text('支持一篇投稿包含多个段落、标题、引用、列表和代码块；图片/附件上传仍保持关闭。')
             .fontSize(10).lineHeight(16).fontColor(MUTED);
           if (this.editingCommunitySubmissionId === 0) {
             Button(this.loading ? '正在保存…' : '保存为草稿')
