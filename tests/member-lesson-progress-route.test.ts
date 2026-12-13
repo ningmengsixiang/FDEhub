@@ -10,7 +10,7 @@ vi.mock('@/server/api-response', () => ({
     Response.json({ data }, { status }),
 }))
 
-import { PATCH } from '../src/app/api/v1/me/lessons/[lessonId]/progress/route'
+import { GET, PATCH } from '../src/app/api/v1/me/lessons/[lessonId]/progress/route'
 
 const user = { id: 7, collection: 'members', status: 'active' }
 const request = (progressPercent: number) => new NextRequest('http://localhost/api/v1/me/lessons/201/progress', {
@@ -60,5 +60,40 @@ describe('PATCH member lesson progress', () => {
       overrideAccess: true,
     }))
     expect(update).not.toHaveBeenCalled()
+  })
+})
+
+
+describe('GET member lesson progress', () => {
+  beforeEach(() => getActiveMember.mockReset())
+
+  it('requires an active member session', async () => {
+    getActiveMember.mockResolvedValue(null)
+    const response = await GET(new NextRequest('http://localhost/api/v1/me/lessons/201/progress'), { params: Promise.resolve({ lessonId: '201' }) })
+    expect(response.status).toBe(401)
+  })
+
+  it('returns the persisted completion state for an enrolled member', async () => {
+    const find = vi.fn()
+      .mockResolvedValueOnce({ docs: [{ id: 201, course: 12, status: 'published' }] })
+      .mockResolvedValueOnce({ docs: [{ id: 12, status: 'published', priceType: 'free' }] })
+      .mockResolvedValueOnce({ docs: [{ id: 90, status: 'completed' }] })
+      .mockResolvedValueOnce({ docs: [{ progressPercent: 100, completedAt: '2026-12-13T00:00:00.000Z', lastViewedAt: '2026-12-13T01:00:00.000Z' }] })
+    getActiveMember.mockResolvedValue({ payload: { find }, user })
+    const response = await GET(new NextRequest('http://localhost/api/v1/me/lessons/201/progress'), { params: Promise.resolve({ lessonId: '201' }) })
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      data: { progress: { progressPercent: 100, completed: true, completedAt: '2026-12-13T00:00:00.000Z' } },
+    })
+  })
+
+  it('does not expose progress before enrollment', async () => {
+    const find = vi.fn()
+      .mockResolvedValueOnce({ docs: [{ id: 201, course: 12, status: 'published' }] })
+      .mockResolvedValueOnce({ docs: [{ id: 12, status: 'published', priceType: 'free' }] })
+      .mockResolvedValueOnce({ docs: [] })
+    getActiveMember.mockResolvedValue({ payload: { find }, user })
+    const response = await GET(new NextRequest('http://localhost/api/v1/me/lessons/201/progress'), { params: Promise.resolve({ lessonId: '201' }) })
+    expect(response.status).toBe(403)
   })
 })
