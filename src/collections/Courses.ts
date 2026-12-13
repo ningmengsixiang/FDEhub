@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 import { canAuthorContent, canReviewContent } from '../access/rbac'
+import { validateCoursePublishing } from './hooks/coursePublishing'
 
 export const Courses: CollectionConfig = {
   slug: 'courses',
@@ -23,5 +24,6 @@ export const Courses: CollectionConfig = {
     { name: 'status', label: '发布状态', type: 'select', defaultValue: 'draft', options: [{ label: '草稿', value: 'draft' }, { label: '已发布', value: 'published' }] },
     { name: 'publishedAt', label: '发布时间', type: 'date' },
   ],
+  hooks: { beforeChange: [validateCoursePublishing] },
   timestamps: true,
 }
