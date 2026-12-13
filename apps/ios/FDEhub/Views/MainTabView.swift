@@ -1219,7 +1219,7 @@ private struct CommunitySubmissionEditor: View {
         defer { isSaving = false }
         do {
             if let existing {
-                try await model.resubmitCommunityPost(postID: existing.id, postType: postType, title: title, topic: topic, summary: summary, bodyText: bodyText)
+                try await model.resubmitCommunityPost(postID: existing.id, postType: postType, title: title, topic: topic, summary: summary, bodyText: bodyText, blockType: blockType)
             } else {
                 try await model.submitCommunityPost(postType: postType, title: title, topic: topic, summary: summary, bodyText: bodyText)
             }
