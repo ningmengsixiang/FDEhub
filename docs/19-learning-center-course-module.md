@@ -151,6 +151,7 @@
 ### 10.1 课时进度读取
 
 - `GET /api/v1/me/lessons/{lessonId}/progress`
+- `POST /api/v1/me/lessons/{lessonId}/progress`：进入课时后记录最近学习时间，保留已有完成百分比；未登录或未报名时不写入记录。
 - 必须登录有效会员，且会员必须已加入所属免费课程。
 - 返回当前课时的 `progressPercent`、`completed`、`completedAt`、`lastViewedAt`。
 - 尚无进度记录时返回 0% 和 `completed: false`，不创建空记录。
