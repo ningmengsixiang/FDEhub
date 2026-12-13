@@ -91,3 +91,15 @@
 4. 媒体安全读取代理与社区引用校验。
 5. 三端图片选择器与上传状态 UI。
 6. Staging 安全测试与真实设备验收。
+
+## 8. 2026-12-13 仓库实现审计
+
+已核对 `src/collections/Media.ts`、`src/access/media-access.ts`、`payload.config.ts`、`package.json` 与媒体访问测试：
+
+- 当前 `Media.access.create` 使用 `canAuthorContent`，只允许内容工作人员创建媒体记录；`members` 集合的 active/suspended 会员均不具备该权限。新增 `tests/media-member-upload-disabled.test.ts` 固化匿名、active 会员、suspended 会员拒绝创建的回归门禁。
+- 媒体读取权限会按 clean 状态、公开状态、课程发布状态和会员报名关系过滤；数据库/课程访问异常时按公开且 clean 的最小范围 fail closed。
+- S3 插件仅在同时配置 `S3_BUCKET` 与 `S3_ENDPOINT` 时启用，当前配置使用同一 `media` prefix 和 `signedDownloads: true`。仓库没有独立 quarantine bucket/prefix、上传意图表、一次性 nonce、恶意文件扫描适配器或扫描回调 API。
+- 未配置 S3 时，Payload 使用 `MEDIA_DIRECTORY`（默认 `media`）作为本地上传目录。当前仓库没有足够证据证明所有部署环境的本地文件路径、反向代理和 CDN 均无法绕过 Payload read access；上线前必须对真实部署拓扑做直接 URL / origin / CDN 绕过测试。
+- `signedDownloads` 只说明存储插件启用了签名下载能力，不等于对象已进入隔离区，也不代表文件已完成恶意软件扫描、图片重编码或审核发布。
+
+**审计结论：会员上传继续保持关闭。** 下一步先建设独立 quarantine 存储和扫描契约，再实现 upload-intent / complete / status API；不得直接把现有 `Media` collection 的 create 权限放开给会员。
