@@ -112,3 +112,7 @@ python3 -m http.server 4173 --directory prototype
 - [Material Web Components](https://github.com/material-components/material-web)
 - [Material Web Quick Start](https://github.com/material-components/material-web/blob/main/docs/quick-start.md)
 - [Material Web Theming](https://github.com/material-components/material-web/blob/main/docs/theming/README.md)
+
+## 原生 HarmonyOS NEXT 客户端
+
+`apps/harmonyos` 提供基于 ArkTS / ArkUI 的原生 HarmonyOS NEXT 客户端，与 Web、iOS、Android 共用会员身份、课程、社区和学习进度 API。开发环境、API 配置、构建方式与上线前验收要求见 [`apps/harmonyos/README.md`](apps/harmonyos/README.md)。HarmonyOS 静态契约检查由 `.github/workflows/harmonyos-ci.yml` 执行；未配置 DevEco Studio / HarmonyOS SDK 的 GitHub Runner 不代表已完成 HAP 真机编译。
