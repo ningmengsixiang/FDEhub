@@ -1,4 +1,5 @@
 import type { CollectionBeforeChangeHook } from 'payload'
+import { canReviewContent } from '../../access/rbac'
 
 function relationID(value: unknown): string | number | null {
   if (typeof value === 'string' || typeof value === 'number') return value
@@ -11,6 +12,7 @@ function relationID(value: unknown): string | number | null {
 
 export const validateCoursePublishing: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) => {
   if (data.status !== 'published') return data
+  if (!canReviewContent(req.user)) throw new Error('只有编辑、审核或发布人员可以发布课程。')
 
   const courseID = originalDoc?.id
   if (courseID) {
