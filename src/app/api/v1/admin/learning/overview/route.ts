@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { isAdmin } from '@/access/rbac'
+import { isAdmin } from '../../../../../access/rbac'
 import { getPayloadClient } from '@/server/get-payload'
 
 export const dynamic = 'force-dynamic'

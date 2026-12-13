@@ -41,7 +41,7 @@ describe('course publishing quality gates', () => {
     const findByID = vi.fn().mockResolvedValue({ id: 9, course: 12, status: 'published' })
     await expect(validateCourseLesson({
       data: { status: 'published', course: 12, section: 9, lessonType: 'external', externalUrl: 'javascript:alert(1)' },
-      req: { payload: { findByID } },
+      req: { payload: { findByID }, user: publisher },
     } as never)).rejects.toThrow('有效的 HTTP/HTTPS 地址')
   })
 
@@ -54,7 +54,7 @@ describe('course publishing quality gates', () => {
     const findByID = vi.fn().mockResolvedValue({ id: 12, status: 'draft' })
     await expect(validateCourseSection({
       data: { status: 'published', course: 12 },
-      req: { payload: { findByID } },
+      req: { payload: { findByID }, user: publisher },
     } as never)).resolves.toMatchObject({ status: 'published', course: 12 })
   })
 })
