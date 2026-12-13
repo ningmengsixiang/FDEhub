@@ -10,6 +10,7 @@ type CourseItem = {
   completedLessons: number
   totalLessons: number
   lastViewedAt?: string | null
+  lastViewedLessonId?: string | number | null
   course: { id: string | number; title: string; slug: string; summary?: string; level?: string; instructorName?: string; durationMinutes?: number }
 }
 
@@ -32,6 +33,12 @@ export function MyCoursesPanel() {
     return () => { active = false }
   }, [])
 
+  const formatViewedAt = (value?: string | null) => {
+    if (!value) return '尚未开始学习'
+    const date = new Date(value)
+    return Number.isNaN(date.getTime()) ? '最近学习过' : '最近学习：' + new Intl.DateTimeFormat('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }).format(date)
+  }
+
   return <section className="workspace-section my-courses-panel">
     <div className="workspace-section-heading">
       <div><span className="cyber-label">MY LEARNING</span><h2>我的课程</h2><p>查看已加入课程的学习进度，随时继续学习。</p></div>
@@ -44,9 +51,9 @@ export function MyCoursesPanel() {
           <div className="my-course-heading"><h3>{item.course.title}</h3><span className={item.status === 'completed' ? 'pill green' : 'pill orange'}>{item.status === 'completed' ? '已完成' : '学习中'}</span></div>
           <p>{item.course.summary || 'FDEhub 免费学习课程'}</p>
           <div className="course-progress-track" role="progressbar" aria-label={item.course.title + '学习进度'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={item.progressPercent}><span style={{ width: item.progressPercent + '%' }} /></div>
-          <small>{item.completedLessons}/{item.totalLessons} 个课时 · {item.progressPercent}%</small>
+          <small>{item.completedLessons}/{item.totalLessons} 个课时 · {item.progressPercent}% · {formatViewedAt(item.lastViewedAt)}</small>
         </div>
-        <Link className="site-button" href={'/academy/courses/' + encodeURIComponent(item.course.slug)}>{item.status === 'completed' ? '复习课程' : '继续学习'}</Link>
+        <Link className="site-button" href={item.lastViewedLessonId ? '/academy/courses/' + encodeURIComponent(item.course.slug) + '/lessons/' + encodeURIComponent(String(item.lastViewedLessonId)) : '/academy/courses/' + encodeURIComponent(item.course.slug)}>{item.status === 'completed' ? '复习课程' : '继续学习'}</Link>
       </article>)}
     </div> : <div className="empty-state"><h3>还没有加入课程</h3><p>加入免费课程，系统会自动记录你的学习进度。</p><Link className="site-button site-button-primary" href="/academy/courses">浏览免费课程</Link></div>}
   </section>
