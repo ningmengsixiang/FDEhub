@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { canReviewContent } from '@/access/rbac'
+import { isAdmin } from '@/access/rbac'
 import { getPayloadClient } from '@/server/get-payload'
 
 export const dynamic = 'force-dynamic'
@@ -9,8 +9,8 @@ export async function GET(request: NextRequest) {
     const payload = await getPayloadClient()
     const auth = await payload.auth({ headers: request.headers, canSetHeaders: false })
     const user = auth.user
-    if (!canReviewContent(user)) {
-      return NextResponse.json({ error: { code: 'FORBIDDEN', message: '需要课程运营或审核权限。' } }, { status: 403 })
+    if (!isAdmin(user)) {
+      return NextResponse.json({ error: { code: 'FORBIDDEN', message: '需要管理员权限查看会员学习统计。' } }, { status: 403 })
     }
 
     const [courses, enrollments, lessons, progress] = await Promise.all([
