@@ -161,6 +161,7 @@ export interface EditableCommunityPost {
   title: string;
   topic: string;
   summary: string;
+  body: Object;
   bodyText: string;
   status: 'draft' | 'revision_requested';
   moderationNote?: string | null;
