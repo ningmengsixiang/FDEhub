@@ -1,5 +1,5 @@
 import type { CollectionConfig } from 'payload'
-import { isAdmin, isMember } from '../access/rbac'
+import { isAdmin } from '../access/rbac'
 
 export const CourseEnrollments: CollectionConfig = {
   slug: 'course-enrollments',
