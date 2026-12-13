@@ -1162,7 +1162,7 @@ private struct CommunitySubmissionEditor: View {
                                 Text("内容块").font(.caption.bold()).foregroundStyle(FDEhubTheme.muted)
                                 Spacer()
                                 if blocks.count > 1 {
-                                    Button("删除") { blocks.removeAll { $0.id == block.id } }
+                                    Button("删除") { blocks.removeAll { $0.id == block.wrappedValue.id } }
                                         .font(.caption).foregroundStyle(FDEhubTheme.danger)
                                 }
                             }
