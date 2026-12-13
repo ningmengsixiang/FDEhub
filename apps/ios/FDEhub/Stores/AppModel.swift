@@ -310,10 +310,16 @@ final class AppModel: ObservableObject {
         infoMessage = "投稿已提交审核。"
     }
 
-    func resubmitCommunityPost(postID: Int, postType: String, title: String, topic: String, summary: String, bodyText: String, blockType: String = "paragraph") async throws {
+    func resubmitCommunityPost(postID: Int, postType: String, title: String, topic: String, summary: String, bodyText: String, blockType: String = "paragraph", preservedBody: JSONValue? = nil) async throws {
+        let body: CommunityPostBody
+        if let preservedBody {
+            body = CommunityPostBody(document: preservedBody)
+        } else {
+            body = CommunityPostBody(text: bodyText, blockType: blockType)
+        }
         let input = CommunityPostSubmissionInput(
             postType: postType, title: title, topic: topic, summary: summary,
-            body: CommunityPostBody(text: bodyText, blockType: blockType)
+            body: body
         )
         _ = try await withAuthenticatedSession {
             try await api.resubmitCommunityPost(postID: postID, input: input, token: $0)
