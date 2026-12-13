@@ -10,7 +10,7 @@ vi.mock('@/server/api-response', () => ({
     Response.json({ data }, { status }),
 }))
 
-import { GET, PATCH } from '../src/app/api/v1/me/lessons/[lessonId]/progress/route'
+import { GET, PATCH, POST } from '../src/app/api/v1/me/lessons/[lessonId]/progress/route'
 
 const user = { id: 7, collection: 'members', status: 'active' }
 const request = (progressPercent: number) => new NextRequest('http://localhost/api/v1/me/lessons/201/progress', {
@@ -95,5 +95,28 @@ describe('GET member lesson progress', () => {
     getActiveMember.mockResolvedValue({ payload: { find }, user })
     const response = await GET(new NextRequest('http://localhost/api/v1/me/lessons/201/progress'), { params: Promise.resolve({ lessonId: '201' }) })
     expect(response.status).toBe(403)
+  })
+})
+
+
+describe('POST member lesson view tracking', () => {
+  beforeEach(() => getActiveMember.mockReset())
+
+  it('records the last viewed time without resetting existing progress', async () => {
+    const find = vi.fn()
+      .mockResolvedValueOnce({ docs: [{ id: 201, course: 12, status: 'published' }] })
+      .mockResolvedValueOnce({ docs: [{ id: 12, status: 'published', priceType: 'free' }] })
+      .mockResolvedValueOnce({ docs: [{ id: 90, status: 'active' }] })
+      .mockResolvedValueOnce({ docs: [{ id: 301, progressPercent: 65, completedAt: null }] })
+    const update = vi.fn().mockResolvedValue({ id: 301, progressPercent: 65 })
+    getActiveMember.mockResolvedValue({ payload: { find, update }, user })
+    const response = await POST(new NextRequest('http://localhost/api/v1/me/lessons/201/progress', { method: 'POST' }), { params: Promise.resolve({ lessonId: '201' }) })
+    expect(response.status).toBe(200)
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({
+      collection: 'lesson-progress',
+      id: 301,
+      data: expect.objectContaining({ progressPercent: 65, lesson: 201, member: 7, course: 12 }),
+      overrideAccess: true,
+    }))
   })
 })
