@@ -1126,6 +1126,7 @@ private struct CommunitySubmissionEditor: View {
     @State private var topic = ""
     @State private var summary = ""
     @State private var bodyText = ""
+    @State private var initialBodyText = ""
     @State private var blockType = "paragraph"
     @State private var isSaving = false
     @State private var errorMessage: String?
@@ -1200,6 +1201,7 @@ private struct CommunitySubmissionEditor: View {
                 topic = existing.topic
                 summary = existing.summary
                 bodyText = existing.bodyText
+                initialBodyText = existing.bodyText
                 blockType = "paragraph"
             }
         }
@@ -1219,7 +1221,7 @@ private struct CommunitySubmissionEditor: View {
         defer { isSaving = false }
         do {
             if let existing {
-                try await model.resubmitCommunityPost(postID: existing.id, postType: postType, title: title, topic: topic, summary: summary, bodyText: bodyText, blockType: blockType)
+                try await model.resubmitCommunityPost(postID: existing.id, postType: postType, title: title, topic: topic, summary: summary, bodyText: bodyText, blockType: blockType, preservedBody: bodyText == initialBodyText ? existing.body : nil)
             } else {
                 try await model.submitCommunityPost(postType: postType, title: title, topic: topic, summary: summary, bodyText: bodyText)
             }
