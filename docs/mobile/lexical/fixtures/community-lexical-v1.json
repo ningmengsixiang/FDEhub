@@ -1,0 +1,94 @@
+{
+  "schemaVersion": "1.0.0",
+  "description": "Shared serialization fixtures for iOS, Android, HarmonyOS and server validation.",
+  "valid": [
+    {
+      "id": "paragraph-basic",
+      "document": {
+        "root": {
+          "type": "root", "version": 1, "direction": "ltr", "format": "", "indent": 0,
+          "children": [
+            {
+              "type": "paragraph", "version": 1, "direction": "ltr", "format": "", "indent": 0,
+              "children": [
+                { "type": "text", "version": 1, "text": "Hello FDEhub", "detail": 0, "format": 0, "mode": "normal", "style": "" }
+              ]
+            }
+          ]
+        }
+      },
+      "plainText": "Hello FDEhub"
+    },
+    {
+      "id": "heading-list-quote-link-code",
+      "document": {
+        "root": {
+          "type": "root", "version": 1, "direction": "ltr", "format": "", "indent": 0,
+          "children": [
+            {
+              "type": "heading", "version": 1, "tag": "h2", "direction": "ltr", "format": "", "indent": 0,
+              "children": [{ "type": "text", "version": 1, "text": "跨端内容", "detail": 0, "format": 0, "mode": "normal", "style": "" }]
+            },
+            {
+              "type": "list", "version": 1, "listType": "bullet", "start": 1, "children": [
+                { "type": "listitem", "version": 1, "value": 1, "children": [
+                  { "type": "paragraph", "version": 1, "children": [
+                    { "type": "text", "version": 1, "text": "统一数据模型", "detail": 0, "format": 1, "mode": "normal", "style": "" }
+                  ]}
+                ]}
+              ]
+            },
+            {
+              "type": "quote", "version": 1, "children": [
+                { "type": "paragraph", "version": 1, "children": [
+                  { "type": "text", "version": 1, "text": "服务端校验为准", "detail": 0, "format": 0, "mode": "normal", "style": "" }
+                ]}
+              ]
+            },
+            {
+              "type": "link", "version": 1, "url": "https://fdehub.dev/docs", "rel": "noopener noreferrer", "target": "_blank",
+              "children": [
+                { "type": "text", "version": 1, "text": "文档", "detail": 0, "format": 0, "mode": "normal", "style": "" }
+              ]
+            },
+            {
+              "type": "code", "version": 1, "language": "typescript", "children": [
+                { "type": "code-highlight", "version": 1, "text": "const platform = 'FDEhub'" }
+              ]
+            }
+          ]
+        }
+      },
+      "plainText": "跨端内容统一数据模型服务端校验为准文档const platform = 'FDEhub'"
+    },
+    {
+      "id": "empty-document",
+      "document": {
+        "root": { "type": "root", "version": 1, "direction": null, "format": "", "indent": 0, "children": [] }
+      },
+      "plainText": ""
+    }
+  ],
+  "invalid": [
+    {
+      "id": "unknown-node",
+      "document": { "root": { "type": "root", "children": [{ "type": "html", "html": "<script>alert(1)</script>" }] } },
+      "reason": "unsupported-node-type"
+    },
+    {
+      "id": "unsafe-link",
+      "document": { "root": { "type": "root", "children": [{ "type": "link", "url": "javascript:alert(1)", "children": [] }] } },
+      "reason": "unsafe-url-protocol"
+    },
+    {
+      "id": "unknown-property",
+      "document": { "root": { "type": "root", "children": [{ "type": "paragraph", "children": [], "onClick": "alert(1)" }] } },
+      "reason": "unsupported-property"
+    },
+    {
+      "id": "unsupported-heading",
+      "document": { "root": { "type": "root", "children": [{ "type": "heading", "tag": "h1", "children": [] }] } },
+      "reason": "unsupported-heading-level"
+    }
+  ]
+}
