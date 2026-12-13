@@ -1128,6 +1128,7 @@ private struct CommunitySubmissionEditor: View {
     @State private var bodyText = ""
     @State private var initialBodyText = ""
     @State private var blockType = "paragraph"
+    @State private var blocks = [LexicalDraftBlock(type: "paragraph", text: "")]
     @State private var isSaving = false
     @State private var errorMessage: String?
 
@@ -1135,7 +1136,7 @@ private struct CommunitySubmissionEditor: View {
         (8...120).contains(title.trimmingCharacters(in: .whitespacesAndNewlines).count) &&
         (2...80).contains(topic.trimmingCharacters(in: .whitespacesAndNewlines).count) &&
         (20...500).contains(summary.trimmingCharacters(in: .whitespacesAndNewlines).count) &&
-        (20...12000).contains(bodyText.trimmingCharacters(in: .whitespacesAndNewlines).count)
+        (20...12000).contains(blocks.map { $0.text }.joined().trimmingCharacters(in: .whitespacesAndNewlines).count)
     }
 
     var body: some View {
@@ -1155,21 +1156,40 @@ private struct CommunitySubmissionEditor: View {
                     TextField("摘要（20–500字）", text: $summary, axis: .vertical).lineLimit(2...4)
                 }
                 Section("正文编辑器") {
-                    Picker("内容块", selection: $blockType) {
-                        Text("普通段落").tag("paragraph")
-                        Text("二级标题").tag("heading")
-                        Text("引用").tag("quote")
-                        Text("项目列表").tag("list")
-                        Text("代码块").tag("code")
+                    ForEach($blocks) { $block in
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text("内容块").font(.caption.bold()).foregroundStyle(FDEhubTheme.muted)
+                                Spacer()
+                                if blocks.count > 1 {
+                                    Button("删除") { blocks.removeAll { $0.id == block.id } }
+                                        .font(.caption).foregroundStyle(FDEhubTheme.danger)
+                                }
+                            }
+                            Picker("内容块类型", selection: $block.type) {
+                                Text("普通段落").tag("paragraph")
+                                Text("二级标题").tag("heading")
+                                Text("引用").tag("quote")
+                                Text("项目列表").tag("list")
+                                Text("代码块").tag("code")
+                            }.pickerStyle(.menu)
+                            TextEditor(text: $block.text)
+                                .frame(minHeight: 120)
+                                .scrollContentBackground(.hidden)
+                                .padding(8)
+                                .background(FDEhubTheme.surface)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                        }
+                        .padding(.vertical, 6)
                     }
-                    .pickerStyle(.menu)
-                    TextEditor(text: $bodyText)
-                        .frame(minHeight: 220)
-                        .scrollContentBackground(.hidden)
-                        .padding(8)
-                        .background(FDEhubTheme.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
-                    Text("选择内容块类型后编辑正文。V1.0 支持段落、二级标题、引用、项目列表和代码块；暂不支持图片及嵌入内容。")
+                    Button {
+                        guard blocks.count < 30 else { return }
+                        blocks.append(LexicalDraftBlock(type: "paragraph", text: ""))
+                    } label: {
+                        Label("添加内容块", systemImage: "plus.circle")
+                    }
+                    .disabled(blocks.count >= 30)
+                    Text("一篇投稿可混合多个段落、标题、引用、列表和代码块；暂不支持图片及嵌入内容。")
                         .font(.caption).foregroundStyle(FDEhubTheme.muted)
                 }
                 if let errorMessage {
@@ -1203,6 +1223,7 @@ private struct CommunitySubmissionEditor: View {
                 bodyText = existing.bodyText
                 initialBodyText = existing.bodyText
                 blockType = "paragraph"
+                blocks = [LexicalDraftBlock(type: "paragraph", text: existing.bodyText)]
             }
         }
     }
@@ -1211,7 +1232,7 @@ private struct CommunitySubmissionEditor: View {
         isSaving = true
         defer { isSaving = false }
         do {
-            try await model.saveCommunityDraft(postType: postType, title: title, topic: topic, summary: summary, bodyText: bodyText, blockType: blockType)
+            try await model.saveCommunityDraft(postType: postType, title: title, topic: topic, summary: summary, bodyText: blocks.map { $0.text }.joined(separator: "\\n"), blockType: blockType, blocks: blocks)
             dismiss()
         } catch { errorMessage = error.localizedDescription }
     }
@@ -1221,9 +1242,9 @@ private struct CommunitySubmissionEditor: View {
         defer { isSaving = false }
         do {
             if let existing {
-                try await model.resubmitCommunityPost(postID: existing.id, postType: postType, title: title, topic: topic, summary: summary, bodyText: bodyText, blockType: blockType, preservedBody: bodyText == initialBodyText ? existing.body : nil)
+                try await model.resubmitCommunityPost(postID: existing.id, postType: postType, title: title, topic: topic, summary: summary, bodyText: blocks.map { $0.text }.joined(separator: "\\n"), blockType: blockType, preservedBody: blocks.map { $0.text }.joined() == initialBodyText ? existing.body : nil, blocks: blocks)
             } else {
-                try await model.submitCommunityPost(postType: postType, title: title, topic: topic, summary: summary, bodyText: bodyText)
+                try await model.submitCommunityPost(postType: postType, title: title, topic: topic, summary: summary, bodyText: blocks.map { $0.text }.joined(separator: "\\n"), blocks: blocks)
             }
             dismiss()
         } catch { errorMessage = error.localizedDescription }
