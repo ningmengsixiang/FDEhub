@@ -44,6 +44,7 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
     var topic by remember { mutableStateOf("") }
     var summary by remember { mutableStateOf("") }
     var body by remember { mutableStateOf("") }
+    var bodyBlockType by remember { mutableStateOf("paragraph") }
     var mySubmissions by remember { mutableStateOf<List<JSONObject>>(emptyList()) }
     var editingSubmissionId by remember { mutableStateOf<String?>(null) }
 
@@ -124,6 +125,7 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
                 topic = editable.optString("topic")
                 summary = editable.optString("summary")
                 body = editable.optString("bodyText")
+                bodyBlockType = "paragraph"
                 composer = true
                 error = null
             } catch (e: Exception) { error = e.message ?: "无法读取投稿草稿。" }
@@ -136,15 +138,7 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
         if (t.length !in 8..120 || tp.length !in 2..80 || s.length !in 20..500 || b.length !in 20..12000) {
             error = "请检查标题、话题、摘要和正文长度要求。"; return
         }
-        val lexical = JSONObject().put("root", JSONObject()
-            .put("type", "root")
-            .put("children", JSONArray().put(JSONObject()
-                .put("type", "paragraph")
-                .put("children", JSONArray().put(JSONObject()
-                    .put("type", "text").put("text", b).put("detail", 0).put("format", 0)
-                    .put("mode", "normal").put("style", "").put("version", 1)))
-                .put("direction", "ltr").put("format", "").put("indent", 0).put("version", 1)))
-            .put("direction", "ltr").put("format", "").put("indent", 0).put("version", 1))
+        val lexical = buildLexicalDocument(b, bodyBlockType)
         scope.launch {
             busy = true
             try {
@@ -163,29 +157,7 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
         if (t.length !in 8..120 || tp.length !in 2..80 || s.length !in 20..500 || b.length !in 20..12000) {
             error = "请检查标题、话题、摘要和正文长度要求。"; return
         }
-        val textNode = JSONObject()
-            .put("type", "text")
-            .put("text", b)
-            .put("detail", 0)
-            .put("format", 0)
-            .put("mode", "normal")
-            .put("style", "")
-            .put("version", 1)
-        val paragraph = JSONObject()
-            .put("type", "paragraph")
-            .put("children", JSONArray().put(textNode))
-            .put("direction", "ltr")
-            .put("format", "")
-            .put("indent", 0)
-            .put("version", 1)
-        val root = JSONObject()
-            .put("type", "root")
-            .put("children", JSONArray().put(paragraph))
-            .put("direction", "ltr")
-            .put("format", "")
-            .put("indent", 0)
-            .put("version", 1)
-        val lexical = JSONObject().put("root", root)
+        val lexical = buildLexicalDocument(b, bodyBlockType)
         scope.launch {
             busy = true
             try {
@@ -344,7 +316,13 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
                 OutlinedTextField(title, { title = it }, label = { Text("标题（8–120字）") })
                 OutlinedTextField(topic, { topic = it }, label = { Text("话题（2–80字）") })
                 OutlinedTextField(summary, { summary = it }, label = { Text("摘要（20–500字）" )}, minLines = 2)
+                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    listOf("paragraph" to "段落", "heading" to "标题", "quote" to "引用", "list" to "列表", "code" to "代码").forEach { (v, label) ->
+                        FilterChip(bodyBlockType == v, { bodyBlockType = v }, label = { Text(label) })
+                    }
+                }
                 OutlinedTextField(body, { body = it }, label = { Text("正文（20–12000字）") }, minLines = 4)
+                Text("选择内容块类型后输入正文。V1.0 暂不支持图片和嵌入内容。", style = MaterialTheme.typography.bodySmall)
                 Text(if (editingSubmissionId == null) "可以先保存为仅自己可见的草稿，也可以直接提交审核。" else "修改内容提交后将重新进入平台审核。", style = MaterialTheme.typography.bodySmall)
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
             }
@@ -394,4 +372,32 @@ private fun plainText(value: Any?): String = when (value) {
     is JSONArray -> buildString { for (i in 0 until value.length()) append(plainText(value.opt(i))) }
     is String -> value
     else -> ""
+}
+
+private fun buildLexicalDocument(text: String, blockType: String): JSONObject {
+    val textNode = JSONObject().put("type", "text").put("version", 1).put("text", text)
+        .put("detail", 0).put("format", 0).put("mode", "normal").put("style", "")
+    val paragraph = JSONObject().put("type", "paragraph").put("version", 1)
+        .put("direction", "ltr").put("format", "").put("indent", 0)
+        .put("children", JSONArray().put(textNode))
+    val content = when (blockType) {
+        "heading" -> JSONObject().put("type", "heading").put("version", 1).put("tag", "h2")
+            .put("direction", "ltr").put("format", "").put("indent", 0)
+            .put("children", JSONArray().put(textNode))
+        "quote" -> JSONObject().put("type", "quote").put("version", 1)
+            .put("children", JSONArray().put(paragraph))
+        "list" -> {
+            val item = JSONObject().put("type", "listitem").put("version", 1)
+                .put("value", 1).put("children", JSONArray().put(paragraph))
+            JSONObject().put("type", "list").put("version", 1).put("listType", "bullet")
+                .put("start", 1).put("children", JSONArray().put(item))
+        }
+        "code" -> JSONObject().put("type", "code").put("version", 1).put("language", "text")
+            .put("children", JSONArray().put(JSONObject().put("type", "code-highlight")
+                .put("version", 1).put("text", text)))
+        else -> paragraph
+    }
+    val root = JSONObject().put("type", "root").put("version", 1).put("direction", "ltr")
+        .put("format", "").put("indent", 0).put("children", JSONArray().put(content))
+    return JSONObject().put("root", root)
 }
