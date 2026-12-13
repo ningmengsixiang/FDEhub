@@ -3,6 +3,8 @@ import { validateCoursePublishing } from '../src/collections/hooks/coursePublish
 import { validateCourseSection } from '../src/collections/hooks/courseSectionPublishing'
 import { validateCourseLesson } from '../src/collections/hooks/courseLessonPublishing'
 
+const publisher = { id: 1, collection: 'users', role: 'admin' }
+
 describe('course publishing quality gates', () => {
   it('blocks publishing a course without published sections and lessons', async () => {
     const find = vi.fn()
@@ -11,7 +13,7 @@ describe('course publishing quality gates', () => {
     await expect(validateCoursePublishing({
       data: { status: 'published' },
       originalDoc: { id: 12 },
-      req: { payload: { find } },
+      req: { payload: { find }, user: publisher },
     } as never)).rejects.toThrow('至少准备一个已发布章节')
   })
 
@@ -23,7 +25,7 @@ describe('course publishing quality gates', () => {
     await expect(validateCoursePublishing({
       data: { status: 'published', coverImage: 8 },
       originalDoc: { id: 12 },
-      req: { payload: { find, findByID } },
+      req: { payload: { find, findByID }, user: publisher },
     } as never)).rejects.toThrow('封面素材必须通过安全检查')
   })
 
@@ -31,7 +33,7 @@ describe('course publishing quality gates', () => {
     const findByID = vi.fn().mockResolvedValue({ id: 9, course: 99, status: 'published' })
     await expect(validateCourseLesson({
       data: { status: 'published', course: 12, section: 9, lessonType: 'article', content: { root: { children: [] } } },
-      req: { payload: { findByID } },
+      req: { payload: { findByID }, user: publisher },
     } as never)).rejects.toThrow('所选章节不属于当前课程')
   })
 
@@ -41,6 +43,11 @@ describe('course publishing quality gates', () => {
       data: { status: 'published', course: 12, section: 9, lessonType: 'external', externalUrl: 'javascript:alert(1)' },
       req: { payload: { findByID } },
     } as never)).rejects.toThrow('有效的 HTTP/HTTPS 地址')
+  })
+
+  it('allows authors to save drafts but not publish them', async () => {
+    const result = await validateCourseLesson({ data: { status: 'draft' }, req: { payload: {}, user: { id: 2, collection: 'users', role: 'author' } } } as never)
+    expect(result).toMatchObject({ status: 'draft' })
   })
 
   it('requires sections to belong to a real course', async () => {
