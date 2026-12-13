@@ -101,7 +101,7 @@ export async function GET(request: NextRequest) {
       const courseProgress = progressByCourse.get(String(courseID)) || []
       const totalLessons = lessonsByCourse.get(String(courseID)) || 0
       const completedLessons = courseProgress.filter((item) =>
-        Boolean(item.completedAt) || Number(item.progressPercent || 0) >= 100,
+        Boolean(item.completedAt) || Number(item.progressPercent || 0) >= 90,
       ).length
       const lastViewedAt = courseProgress
         .map((item) => item.lastViewedAt)
