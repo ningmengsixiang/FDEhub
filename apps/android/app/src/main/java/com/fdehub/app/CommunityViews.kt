@@ -142,7 +142,7 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
     }
     fun saveDraft() {
         val activeToken = token ?: run { onSignIn(); return }
-        val t = title.trim(); val tp = topic.trim(); val s = summary.trim(); val b = draftBlocks.joinToString("\\n") { it.text.trim() }
+        val t = title.trim(); val tp = topic.trim(); val s = summary.trim(); val b = draftBlocks.joinToString("\n") { it.text.trim() }
         if (t.length !in 8..120 || tp.length !in 2..80 || s.length !in 20..500 || b.length !in 20..12000 || draftBlocks.isEmpty()) {
             error = "请检查标题、话题、摘要和正文长度要求。"; return
         }
@@ -161,7 +161,7 @@ fun CommunityHubContent(posts: List<CommunityPostItem>, api: ApiClient, token: S
     }
     fun sendPost() {
         val activeToken = token ?: run { onSignIn(); return }
-        val t = title.trim(); val tp = topic.trim(); val s = summary.trim(); val b = draftBlocks.joinToString("\\n") { it.text.trim() }
+        val t = title.trim(); val tp = topic.trim(); val s = summary.trim(); val b = draftBlocks.joinToString("\n") { it.text.trim() }
         if (t.length !in 8..120 || tp.length !in 2..80 || s.length !in 20..500 || b.length !in 20..12000 || draftBlocks.isEmpty()) {
             error = "请检查标题、话题、摘要和正文长度要求。"; return
         }
