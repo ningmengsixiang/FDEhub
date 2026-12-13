@@ -103,10 +103,13 @@ export async function GET(request: NextRequest) {
       const completedLessons = courseProgress.filter((item) =>
         Boolean(item.completedAt) || Number(item.progressPercent || 0) >= 90,
       ).length
-      const lastViewedAt = courseProgress
-        .map((item) => item.lastViewedAt)
-        .filter((value): value is string => typeof value === 'string')
-        .sort((a, b) => b.localeCompare(a))[0]
+      const latestProgress = [...courseProgress]
+        .filter((item) => typeof item.lastViewedAt === 'string')
+        .sort((a, b) => String(b.lastViewedAt).localeCompare(String(a.lastViewedAt)))[0]
+      const lastViewedAt = latestProgress?.lastViewedAt || null
+      const lastViewedLessonId = latestProgress
+        ? relationID(latestProgress.lesson as Relation)
+        : null
       const cover = relationRecord(course.coverImage as Relation)
       const coverImageUrl = cover?.isPublic === true && cover.scanStatus === 'clean' && typeof cover.url === 'string'
         ? cover.url
@@ -130,7 +133,8 @@ export async function GET(request: NextRequest) {
         totalLessons,
         completedLessons,
         progressPercent: totalLessons ? Math.round((completedLessons / totalLessons) * 100) : 0,
-        lastViewedAt: lastViewedAt || null,
+        lastViewedAt,
+        lastViewedLessonId,
       }]
     })
 
