@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://fdehub.dev/schemas/community-lexical-v1.schema.json",
+  "title": "FDEhub Community Lexical Document V1",
+  "description": "Cross-platform interchange contract. Server validation remains authoritative.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "root"
+  ],
+  "properties": {
+    "root": {
+      "$ref": "#/$defs/root"
+    }
+  },
+  "$defs": {
+    "root": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/container"
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "root"
+            }
+          }
+        }
+      ]
+    },
+    "container": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "children"
+      ],
+      "properties": {
+        "type": {
+          "enum": [
+            "root",
+            "paragraph",
+            "heading",
+            "list",
+            "listitem",
+            "quote",
+            "link",
+            "code"
+          ]
+        },
+        "version": {
+          "const": 1
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/node"
+          }
+        },
+        "direction": {
+          "type": [
+            "string",
+            "null"
+          ],
+          "enum": [
+            "ltr",
+            "rtl",
+            null
+          ]
+        },
+        "format": {
+          "type": [
+            "string",
+            "number"
+          ]
+        },
+        "indent": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 8
+        },
+        "tag": {
+          "enum": [
+            "h2",
+            "h3"
+          ]
+        },
+        "listType": {
+          "enum": [
+            "bullet",
+            "number"
+          ]
+        },
+        "start": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "url": {
+          "type": "string",
+          "maxLength": 2048,
+          "pattern": "^https?://"
+        },
+        "rel": {
+          "type": "string"
+        },
+        "target": {
+          "enum": [
+            "_blank",
+            "_self"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "language": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "value": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    },
+    "node": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/container"
+        },
+        {
+          "$ref": "#/$defs/text"
+        },
+        {
+          "$ref": "#/$defs/linebreak"
+        },
+        {
+          "$ref": "#/$defs/codeHighlight"
+        }
+      ]
+    },
+    "text": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "text"
+      ],
+      "properties": {
+        "type": {
+          "const": "text"
+        },
+        "version": {
+          "const": 1
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "detail": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "format": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "mode": {
+          "enum": [
+            "normal",
+            "token"
+          ]
+        },
+        "style": {
+          "type": "string",
+          "maxLength": 512
+        }
+      }
+    },
+    "linebreak": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type"
+      ],
+      "properties": {
+        "type": {
+          "const": "linebreak"
+        },
+        "version": {
+          "const": 1
+        }
+      }
+    },
+    "codeHighlight": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "text"
+      ],
+      "properties": {
+        "type": {
+          "const": "code-highlight"
+        },
+        "version": {
+          "const": 1
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 12000
+        }
+      }
+    }
+  }
+}
