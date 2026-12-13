@@ -390,6 +390,7 @@ struct EditableCommunityPost: Decodable {
     let title: String
     let topic: String
     let summary: String
+    let body: JSONValue?
     let bodyText: String
     let status: String
     let moderationNote: String?
@@ -412,6 +413,15 @@ struct CommunityPostSubmissionInput: Encodable {
 
 struct CommunityPostBody: Encodable {
     let root: LexicalJSONValue
+    init(document: JSONValue) {
+        if case .object(let fields) = document, let originalRoot = fields["root"] {
+            root = LexicalJSONValue.preserving(originalRoot)
+        } else {
+            let fallback = LexicalDocumentBuilder.body(text: document.plainText, blockType: "paragraph")
+            if case .object(let fields) = fallback { root = fields["root"] ?? .object([:]) }
+            else { root = .object([:]) }
+        }
+    }
     init(text: String, blockType: String = "paragraph") {
         let document = LexicalDocumentBuilder.body(text: text, blockType: blockType)
         if case .object(let fields) = document {
