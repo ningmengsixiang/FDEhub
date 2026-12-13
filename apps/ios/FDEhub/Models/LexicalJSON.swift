@@ -85,3 +85,53 @@ extension LexicalJSONValue {
         }
     }
 }
+
+
+struct LexicalDraftBlock: Identifiable {
+    let id: UUID
+    var type: String
+    var text: String
+
+    init(id: UUID = UUID(), type: String = "paragraph", text: String = "") {
+        self.id = id
+        self.type = type
+        self.text = text
+    }
+}
+
+extension LexicalDocumentBuilder {
+    static func body(blocks: [LexicalDraftBlock]) -> LexicalJSONValue {
+        let nodes = blocks.map { block -> LexicalJSONValue in
+            let textNode: LexicalJSONValue = .object([
+                "type": .string("text"), "version": .integer(1), "text": .string(block.text),
+                "detail": .integer(0), "format": .integer(0), "mode": .string("normal"), "style": .string("")
+            ])
+            let paragraph: LexicalJSONValue = .object([
+                "type": .string("paragraph"), "version": .integer(1), "direction": .string("ltr"),
+                "format": .string(""), "indent": .integer(0), "children": .array([textNode])
+            ])
+            switch block.type {
+            case "heading":
+                return .object(["type": .string("heading"), "version": .integer(1), "tag": .string("h2"),
+                    "direction": .string("ltr"), "format": .string(""), "indent": .integer(0), "children": .array([textNode])])
+            case "quote":
+                return .object(["type": .string("quote"), "version": .integer(1), "children": .array([paragraph])])
+            case "list":
+                let item: LexicalJSONValue = .object(["type": .string("listitem"), "version": .integer(1),
+                    "value": .integer(1), "children": .array([paragraph])])
+                return .object(["type": .string("list"), "version": .integer(1), "listType": .string("bullet"),
+                    "start": .integer(1), "children": .array([item])])
+            case "code":
+                let code: LexicalJSONValue = .object(["type": .string("code"), "version": .integer(1),
+                    "language": .string("text"), "children": .array([.object([
+                        "type": .string("code-highlight"), "version": .integer(1), "text": .string(block.text)
+                    ])])])
+                return code
+            default:
+                return paragraph
+            }
+        }
+        return .object(["root": .object(["type": .string("root"), "version": .integer(1),
+            "direction": .string("ltr"), "format": .string(""), "indent": .integer(0), "children": .array(nodes)])])
+    }
+}
