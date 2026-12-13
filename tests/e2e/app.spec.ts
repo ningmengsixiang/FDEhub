@@ -161,11 +161,15 @@ test('header logo follows the selected theme while the dark footer keeps its nig
 
   const isVisible = (locator: typeof dayLogo) =>
     locator.evaluate((element) => getComputedStyle(element).display !== 'none')
+  const hasLoadedNightBrand = () => footerNightLogo.evaluate((element) => {
+    const image = element as HTMLImageElement
+    return image.getAttribute('src')?.includes('fdehub-logo-night.svg') === true && image.complete && image.naturalWidth > 0
+  })
 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect.poll(() => isVisible(dayLogo)).toBe(false)
   await expect.poll(() => isVisible(nightLogo)).toBe(true)
-  await expect.poll(() => isVisible(footerNightLogo)).toBe(true)
+  await expect.poll(() => hasLoadedNightBrand()).toBe(true)
 
   await page.getByRole('button', { name: '切换日间或夜间主题' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
