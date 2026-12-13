@@ -10,7 +10,7 @@ vi.mock('@/server/api-response', () => ({
     Response.json({ data }, { status }),
 }))
 
-import { GET } from '../src/app/api/v1/me/courses/route'
+import { GET, POST } from '../src/app/api/v1/me/courses/route'
 
 const user = { id: 7, collection: 'members', status: 'active' }
 const request = () => new NextRequest('http://localhost/api/v1/me/courses')
@@ -114,5 +114,51 @@ describe('GET member course history', () => {
 
     expect(response.status).toBe(200)
     expect(body.data.items[0].course).not.toHaveProperty('coverImageUrl')
+  })
+})
+
+
+describe('POST member course enrollment', () => {
+  beforeEach(() => getActiveMember.mockReset())
+
+  it('requires an active member session', async () => {
+    getActiveMember.mockResolvedValue(null)
+    const response = await POST(new NextRequest('http://localhost/api/v1/me/courses', {
+      method: 'POST', body: JSON.stringify({ courseId: 12 }),
+    }))
+    expect(response.status).toBe(401)
+  })
+
+  it('creates a free published course enrollment for the authenticated member', async () => {
+    const find = vi.fn()
+      .mockResolvedValueOnce({ docs: [{ id: 12, status: 'published', priceType: 'free' }] })
+      .mockResolvedValueOnce({ docs: [] })
+    const create = vi.fn().mockResolvedValue({ id: 90, member: 7, course: 12, status: 'active' })
+    getActiveMember.mockResolvedValue({ payload: { find, create }, user })
+    const response = await POST(new NextRequest('http://localhost/api/v1/me/courses', {
+      method: 'POST', body: JSON.stringify({ courseId: 12 }),
+    }))
+    expect(response.status).toBe(201)
+    expect(await response.json()).toMatchObject({ data: { enrollment: { id: 90 }, alreadyEnrolled: false } })
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({
+      collection: 'course-enrollments',
+      data: expect.objectContaining({ member: 7, course: 12, status: 'active' }),
+      overrideAccess: true,
+    }))
+  })
+
+  it('returns the existing enrollment without creating a duplicate', async () => {
+    const existing = { id: 90, member: 7, course: 12, status: 'active' }
+    const find = vi.fn()
+      .mockResolvedValueOnce({ docs: [{ id: 12, status: 'published', priceType: 'free' }] })
+      .mockResolvedValueOnce({ docs: [existing] })
+    const create = vi.fn()
+    getActiveMember.mockResolvedValue({ payload: { find, create }, user })
+    const response = await POST(new NextRequest('http://localhost/api/v1/me/courses', {
+      method: 'POST', body: JSON.stringify({ courseId: 12 }),
+    }))
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ data: { enrollment: existing, alreadyEnrolled: true } })
+    expect(create).not.toHaveBeenCalled()
   })
 })
