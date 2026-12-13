@@ -66,6 +66,8 @@ struct Index {
   @State newPostTopic: string = '';
   @State newPostSummary: string = '';
   @State newPostBody: string = '';
+  @State originalPostBodyText: string = '';
+  @State originalPostBody: Object | null = null;
   @State newPostBlockType: 'paragraph' | 'heading' | 'quote' | 'list' | 'code' = 'paragraph';
   @State selectedPost: CommunityPost | null = null;
   @State selectedPostDetail: CommunityPostDetail | null = null;
@@ -492,6 +494,8 @@ struct Index {
       this.newPostTopic = editable.topic;
       this.newPostSummary = editable.summary;
       this.newPostBody = editable.bodyText;
+      this.originalPostBodyText = editable.bodyText;
+      this.originalPostBody = editable.body;
       this.newPostVisible = true;
     } catch (error) {
       this.errorMessage = this.messageOf(error, '无法读取这篇投稿的可编辑内容。');
@@ -513,6 +517,8 @@ struct Index {
     this.newPostTopic = '';
     this.newPostSummary = '';
     this.newPostBody = '';
+    this.originalPostBodyText = '';
+    this.originalPostBody = null;
     this.newPostBlockType = 'paragraph';
     this.errorMessage = '';
   }
@@ -615,7 +621,9 @@ struct Index {
       return;
     }
 
-    const body = this.buildLexicalBody(bodyText);
+    const body: Object = this.editingCommunitySubmissionId > 0 &&
+      this.newPostBody.trim() === this.originalPostBodyText.trim() && this.originalPostBody !== null
+      ? this.originalPostBody : this.buildLexicalBody(bodyText);
     this.loading = true;
     try {
       const input: CreateCommunityPostInput = {
@@ -629,6 +637,8 @@ struct Index {
         ? await this.withSession((token: string) => this.api.resubmitCommunityPost(this.editingCommunitySubmissionId, input, token))
         : await this.withSession((token: string) => this.api.createCommunityPost(input, token));
       this.editingCommunitySubmissionId = 0;
+      this.originalPostBody = null;
+      this.originalPostBodyText = '';
       this.newPostVisible = false;
       this.infoMessage = '投稿已提交，当前状态：' + this.submissionStatusLabel(result.status) + '。平台审核后将公开显示。';
       await this.loadContent();
