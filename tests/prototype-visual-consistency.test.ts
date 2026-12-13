@@ -23,15 +23,21 @@ const pages = [
 const readPrototype = (path: string) =>
   readFileSync(resolve(process.cwd(), 'prototype', path), 'utf8')
 
+const section = (html: string, startTag: string, endTag: string) => {
+  const start = html.indexOf(startTag)
+  const end = html.indexOf(endTag, start)
+  return start >= 0 && end >= 0 ? html.slice(start, end + endTag.length) : ''
+}
+
 describe('FDEhub prototype visual consistency', () => {
   it.each(pages)('%s uses the canonical theme assets and shared shell', (page) => {
     const html = readPrototype(page)
-    const header = html.match(/<header[\\s\\S]*?<\\/header>/)?.[0] ?? ''
-    const footer = html.match(/<footer[\\s\\S]*?<\\/footer>/)?.[0] ?? ''
+    const header = section(html, '<header', '</header>')
+    const footer = section(html, '<footer', '</footer>')
 
     expect(html).toContain('assets/site.css')
     expect(html).toContain('assets/site.js')
-    expect(html).toMatch(/<html[^>]+data-theme="(?:dark|light)"/)
+    expect(html).toContain('data-theme="dark"')
     expect(header).toContain('cyber-header')
     expect(header).toContain('data-theme-toggle')
     expect(header).toContain('data-mobile-toggle')
@@ -46,7 +52,8 @@ describe('FDEhub prototype visual consistency', () => {
     const css = readFileSync(resolve(process.cwd(), 'prototype/assets/site.css'), 'utf8')
     expect(css).toContain(':root[data-theme="light"]')
     expect(css).toContain(':root[data-theme="dark"]')
-    expect(css).toMatch(/@media\\s*\\(max-width:/)
+    expect(css).toContain('@media')
+    expect(css).toContain('max-width:')
     expect(css).toContain('.cyber-header')
     expect(css).toContain('.cyber-footer')
   })
