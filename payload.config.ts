@@ -20,6 +20,11 @@ import { Inquiries } from './src/collections/Inquiries'
 import { InquiryNotes } from './src/collections/InquiryNotes'
 import { CommunityPosts } from './src/collections/CommunityPosts'
 import { Subscribers } from './src/collections/Subscribers'
+import { Courses } from './src/collections/Courses'
+import { CourseSections } from './src/collections/CourseSections'
+import { CourseLessons } from './src/collections/CourseLessons'
+import { CourseEnrollments } from './src/collections/CourseEnrollments'
+import { LessonProgress } from './src/collections/LessonProgress'
 import { AuditLogs } from './src/collections/AuditLogs'
 
 const filename = fileURLToPath(import.meta.url)
@@ -91,6 +96,11 @@ export default buildConfig({
     InquiryNotes,
     CommunityPosts,
     Subscribers,
+    Courses,
+    CourseSections,
+    CourseLessons,
+    CourseEnrollments,
+    LessonProgress,
     AuditLogs,
   ],
   typescript: {
