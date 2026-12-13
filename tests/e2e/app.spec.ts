@@ -18,6 +18,7 @@ test('mapped production pages keep their page hero and shared shell', async ({ p
   const routes = [
     ['/about', '连接技术与业务'],
     ['/academy', '知识中心'],
+    ['/academy/courses', '系统学习'],
     ['/engineering', '工程实践'],
     ['/delivery', '实战案例'],
     ['/resources', '工具资料'],
@@ -57,7 +58,7 @@ test('mobile navigation opens and mapped pages do not overflow horizontally', as
   await expect(page.locator('.mobile-nav')).toHaveClass(/open/)
   await page.getByRole('link', { name: '工程实践' }).last().click()
   await expect(page).toHaveURL(/\/engineering$/)
-  for (const route of ['/', '/academy', '/community', '/dashboard']) {
+  for (const route of ['/', '/academy', '/academy/courses', '/community', '/dashboard']) {
     await page.goto(route)
     const widths = await page.evaluate(() => ({
       client: document.documentElement.clientWidth,
@@ -113,6 +114,7 @@ test('all mapped production pages remain responsive at desktop, tablet, and mobi
     '/',
     '/about',
     '/academy',
+    '/academy/courses',
     '/engineering',
     '/engineering/agent-production',
     '/engineering/rag-evaluation',
