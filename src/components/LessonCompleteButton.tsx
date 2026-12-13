@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
 
 export function LessonCompleteButton({ lessonId, completed = false }: { lessonId: string | number; completed?: boolean }) {
@@ -8,6 +8,23 @@ export function LessonCompleteButton({ lessonId, completed = false }: { lessonId
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const router = useRouter()
+
+  useEffect(() => {
+    let active = true
+    fetch('/api/v1/me/lessons/' + encodeURIComponent(String(lessonId)) + '/progress', {
+      credentials: 'same-origin',
+    }).then(async (response) => {
+      if (response.status === 401 || response.status === 403 || response.status === 404) return null
+      const result = await response.json()
+      if (!response.ok) throw new Error(result?.error?.message || '无法读取学习进度。')
+      return result?.data?.progress as { completed?: boolean } | undefined
+    }).then((progress) => {
+      if (active && progress?.completed) setDone(true)
+    }).catch(() => {
+      // Progress reading is non-blocking; the member can still mark the lesson complete.
+    })
+    return () => { active = false }
+  }, [lessonId])
 
   async function completeLesson() {
     setBusy(true)
