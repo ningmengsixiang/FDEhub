@@ -26,7 +26,7 @@ export default async function CourseEditorPage({ params }: Props) {
   const lessons = lessonResult.docs.map((lesson) => ({
     ...lesson,
     sectionIndex: sections.findIndex((section) => String(section.id) === String(typeof lesson.section === 'object' ? lesson.section.id : lesson.section)),
-    articleText: Array.isArray(lesson.content?.root?.children) ? lesson.content.root.children.map((node) => Array.isArray(node.children) ? node.children.map((child) => child.text || '').join('\n\n') : '').join('\\n\\n') : '',
+    articleText: Array.isArray(lesson.content?.root?.children) ? lesson.content.root.children.map((node) => Array.isArray(node.children) ? node.children.map((child) => child.text || '').join('') : '').join('\n\n') : '',
   }))
   return <CourseEditor initialCourse={course} initialSections={sections} initialLessons={lessons} />
 }
