@@ -8,7 +8,7 @@ type SectionInput = { id?: number | string; title: string; description?: string;
 type LessonInput = { id?: number | string; sectionIndex: number; title: string; lessonType: 'video' | 'article' | 'external'; videoUrl?: string; externalUrl?: string; articleText?: string; durationMinutes?: number; sortOrder: number; status: 'draft' | 'published' }
 
 function lexicalFromText(value: string) {
-  const children = value.split(/\\n{2,}/).map((text) => text.trim()).filter(Boolean).map((text) => ({
+  const children = value.split(/\n{2,}/).map((text) => text.trim()).filter(Boolean).map((text) => ({
     type: 'paragraph', version: 1, direction: null, format: '', indent: 0,
     children: [{ type: 'text', version: 1, text, detail: 0, format: 0, mode: 'normal', style: '' }],
   }))
