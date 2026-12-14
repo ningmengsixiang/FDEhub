@@ -42,6 +42,8 @@ export async function GET(request: NextRequest, { params }: RouteArgs) {
     return apiSuccess(headers, {
       progress: progress ? {
         progressPercent: progress.progressPercent || 0,
+        lastPositionSeconds: progress.lastPositionSeconds || 0,
+        durationSeconds: progress.durationSeconds || null,
         completed: Boolean(progress.completedAt) || Number(progress.progressPercent || 0) >= 90,
         completedAt: progress.completedAt || null,
         lastViewedAt: progress.lastViewedAt || null,
@@ -82,6 +84,21 @@ export async function POST(request: NextRequest, { params }: RouteArgs) {
       limit: 1, depth: 0, overrideAccess: true,
     })
     if (!enrollment.docs[0]) return apiFailure(headers, 403, 'ENROLLMENT_REQUIRED', '请先加入该课程，再记录最近学习时间。')
+    let playback: { lastPositionSeconds?: unknown; durationSeconds?: unknown } = {}
+    try {
+      const body: unknown = await request.json()
+      if (body && typeof body === 'object') playback = body as typeof playback
+    } catch {
+      // A view-only POST without a body remains supported.
+    }
+    const lastPositionSeconds = playback.lastPositionSeconds
+    const durationSeconds = playback.durationSeconds
+    if (lastPositionSeconds !== undefined && (typeof lastPositionSeconds !== 'number' || !Number.isFinite(lastPositionSeconds) || lastPositionSeconds < 0 || lastPositionSeconds > 7 * 24 * 60 * 60)) {
+      return apiFailure(headers, 422, 'INVALID_PLAYBACK_POSITION', '视频播放位置无效。')
+    }
+    if (durationSeconds !== undefined && (typeof durationSeconds !== 'number' || !Number.isFinite(durationSeconds) || durationSeconds <= 0 || durationSeconds > 7 * 24 * 60 * 60)) {
+      return apiFailure(headers, 422, 'INVALID_VIDEO_DURATION', '视频时长无效。')
+    }
     const existing = await payload.find({
       collection: 'lesson-progress',
       where: { and: [{ member: { equals: user.id } }, { lesson: { equals: lesson.id } }] },
@@ -94,6 +111,8 @@ export async function POST(request: NextRequest, { params }: RouteArgs) {
       course: courseID,
       lesson: lesson.id,
       progressPercent: current?.progressPercent || 0,
+      lastPositionSeconds: lastPositionSeconds === undefined ? (current?.lastPositionSeconds || 0) : Math.floor(lastPositionSeconds),
+      durationSeconds: durationSeconds === undefined ? (current?.durationSeconds || null) : Math.floor(durationSeconds),
       completedAt: current?.completedAt || null,
       lastViewedAt: now,
     }

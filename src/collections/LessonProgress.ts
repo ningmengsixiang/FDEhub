@@ -16,6 +16,8 @@ export const LessonProgress: CollectionConfig = {
     { name: 'course', label: '课程', type: 'relationship', relationTo: 'courses', required: true, index: true, access: { update: ({ req }) => isAdmin(req.user) } },
     { name: 'lesson', label: '课时', type: 'relationship', relationTo: 'course-lessons', required: true, index: true, access: { update: ({ req }) => isAdmin(req.user) } },
     { name: 'progressPercent', label: '完成百分比', type: 'number', min: 0, max: 100, defaultValue: 0 },
+    { name: 'lastPositionSeconds', label: '视频续播位置（秒）', type: 'number', min: 0, defaultValue: 0 },
+    { name: 'durationSeconds', label: '视频总时长（秒）', type: 'number', min: 0 },
     { name: 'completedAt', label: '完成时间', type: 'date' },
     { name: 'lastViewedAt', label: '最近学习时间', type: 'date' },
   ],

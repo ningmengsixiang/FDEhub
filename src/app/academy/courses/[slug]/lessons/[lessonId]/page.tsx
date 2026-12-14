@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation'
 import { LexicalRenderer } from '@/components/LexicalRenderer'
 import { LessonCompleteButton } from '@/components/LessonCompleteButton'
 import { LessonViewTracker } from '@/components/LessonViewTracker'
+import { VideoLessonPlayer } from '@/components/VideoLessonPlayer'
 import { SiteShell } from '@/components/SiteShell'
 import { getPayloadClient } from '@/server/get-payload'
 
@@ -56,7 +57,7 @@ export default async function CourseLessonPage({ params }: PageArgs) {
     </div></section>
     <section className="section"><div className="wrap lesson-layout">
       <article className="lesson-content">
-        {lesson.lessonType === 'video' ? videoUrl && /\.(mp4|webm|ogg)(\?|#|$)/i.test(videoUrl) ? <video className="lesson-video" controls preload="metadata" src={videoUrl}>当前浏览器不支持视频播放。</video> : <div className="lesson-media-placeholder"><span className="material-symbols-rounded">play_circle</span><p>视频课程</p>{videoUrl ? <a className="site-button site-button-primary" href={videoUrl} target="_blank" rel="noopener noreferrer">在新窗口打开视频 ↗</a> : <p>视频地址尚未配置。</p>}</div> : null}
+        {lesson.lessonType === 'video' ? videoUrl && /\.(mp4|webm|ogg)(\?|#|$)/i.test(videoUrl) ? <VideoLessonPlayer lessonId={lesson.id} src={videoUrl} /> : <div className="lesson-media-placeholder"><span className="material-symbols-rounded">play_circle</span><p>视频课程</p>{videoUrl ? <a className="site-button site-button-primary" href={videoUrl} target="_blank" rel="noopener noreferrer">在新窗口打开视频 ↗</a> : <p>视频地址尚未配置。</p>}</div> : null}
         {lesson.lessonType === 'article' ? <div className="article-body"><LexicalRenderer data={lesson.content} /></div> : null}
         {lesson.lessonType === 'external' ? <div className="lesson-media-placeholder"><span className="material-symbols-rounded">open_in_new</span><p>本课时通过外部课程平台学习。</p>{externalUrl ? <a className="site-button site-button-primary" href={externalUrl} target="_blank" rel="noopener noreferrer nofollow">打开外部课程 ↗</a> : <p>外部课程地址尚未配置。</p>}</div> : null}
         <nav className="lesson-sequence-nav" aria-label="课时导航">
