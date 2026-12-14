@@ -7,6 +7,16 @@ type Context = { params: Promise<{ courseId: string }> }
 type SectionInput = { id?: number | string; title: string; description?: string; sortOrder: number; status: 'draft' | 'published' }
 type LessonInput = { id?: number | string; sectionIndex: number; title: string; lessonType: 'video' | 'article' | 'external'; videoUrl?: string; externalUrl?: string; articleText?: string; durationMinutes?: number; sortOrder: number; status: 'draft' | 'published' }
 
+function validHttpURL(value: unknown): boolean {
+  if (typeof value !== 'string' || !value.trim()) return false
+  try {
+    const url = new URL(value)
+    return url.protocol === 'https:' || url.protocol === 'http:'
+  } catch {
+    return false
+  }
+}
+
 function lexicalFromText(value: string) {
   const children = value.split(/\n{2,}/).map((text) => text.trim()).filter(Boolean).map((text) => ({
     type: 'paragraph', version: 1, direction: null, format: '', indent: 0,
@@ -33,8 +43,28 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     const status = course.status === 'published' ? 'published' : 'draft'
     if (!title || !slug || !summary) return NextResponse.json({ error: { message: '课程名称、课程标识和课程简介为必填项。' } }, { status: 422 })
     if (status === 'published' && !canReviewContent(auth.user)) return NextResponse.json({ error: { message: '当前角色只能保存草稿，不能发布课程。' } }, { status: 403 })
-    if (sections.some((item) => !item.title?.trim())) return NextResponse.json({ error: { message: '每个章节都必须填写名称。' } }, { status: 422 })
-    if (lessons.some((item) => !item.title?.trim() || !sections[item.sectionIndex])) return NextResponse.json({ error: { message: '每个课时都必须填写名称并关联有效章节。' } }, { status: 422 })
+    if (sections.some((item) => !item.title?.trim() || !Number.isFinite(item.sortOrder) || item.sortOrder < 0)) return NextResponse.json({ error: { message: '每个章节都必须填写名称和有效排序值。' } }, { status: 422 })
+    if (lessons.some((item) => !item.title?.trim() || !Number.isInteger(item.sectionIndex) || !sections[item.sectionIndex] || !Number.isFinite(item.sortOrder) || item.sortOrder < 0 || !['video', 'article', 'external'].includes(item.lessonType))) return NextResponse.json({ error: { message: '课时名称、所属章节、内容形式或排序值无效。' } }, { status: 422 })
+    for (const section of sections) {
+      if (!section.id) continue
+      const sectionID = Number(section.id)
+      if (!Number.isInteger(sectionID) || sectionID <= 0) return NextResponse.json({ error: { message: '章节编号无效。' } }, { status: 422 })
+      const existing = await payload.findByID({ collection: 'course-sections', id: sectionID, user: auth.user, overrideAccess: false, depth: 0 })
+      const ownerID = typeof existing.course === 'object' && existing.course ? existing.course.id : existing.course
+      if (String(ownerID) !== String(id)) return NextResponse.json({ error: { message: '章节不属于当前课程，已拒绝修改。' } }, { status: 403 })
+    }
+    for (const lesson of lessons) {
+      if (lesson.id) {
+        const lessonID = Number(lesson.id)
+        if (!Number.isInteger(lessonID) || lessonID <= 0) return NextResponse.json({ error: { message: '课时编号无效。' } }, { status: 422 })
+        const existing = await payload.findByID({ collection: 'course-lessons', id: lessonID, user: auth.user, overrideAccess: false, depth: 0 })
+        const ownerID = typeof existing.course === 'object' && existing.course ? existing.course.id : existing.course
+        if (String(ownerID) !== String(id)) return NextResponse.json({ error: { message: '课时不属于当前课程，已拒绝修改。' } }, { status: 403 })
+      }
+      if (lesson.lessonType === 'video' && !validHttpURL(lesson.videoUrl)) return NextResponse.json({ error: { message: '视频课时必须填写有效的 HTTP/HTTPS 地址。' } }, { status: 422 })
+      if (lesson.lessonType === 'external' && !validHttpURL(lesson.externalUrl)) return NextResponse.json({ error: { message: '外部课程必须填写有效的 HTTP/HTTPS 地址。' } }, { status: 422 })
+      if (lesson.lessonType === 'article' && !lesson.articleText?.trim()) return NextResponse.json({ error: { message: '图文课时必须填写正文。' } }, { status: 422 })
+    }
 
     const savedSections: Array<{ id: number | string }> = []
     for (const section of sections) {
