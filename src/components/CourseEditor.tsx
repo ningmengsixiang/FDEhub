@@ -1,0 +1,52 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+
+type Section = { id?: number | string; title: string; description?: string; sortOrder: number; status: 'draft' | 'published' }
+type Lesson = { id?: number | string; sectionIndex: number; title: string; lessonType: 'video' | 'article' | 'external'; videoUrl?: string; externalUrl?: string; articleText?: string; durationMinutes?: number; sortOrder: number; status: 'draft' | 'published' }
+type Course = { id: number | string; title: string; slug: string; summary: string; level?: string; instructorName?: string; durationMinutes?: number | null; status?: string }
+
+export function CourseEditor({ initialCourse, initialSections, initialLessons }: { initialCourse: Course; initialSections: Section[]; initialLessons: Lesson[] }) {
+  const router = useRouter()
+  const [course, setCourse] = useState({ title: initialCourse.title, slug: initialCourse.slug, summary: initialCourse.summary, level: initialCourse.level || 'beginner', instructorName: initialCourse.instructorName || '', durationMinutes: Number(initialCourse.durationMinutes || 0), status: 'draft' as 'draft' | 'published' })
+  const [sections, setSections] = useState<Section[]>(initialSections.map((item) => ({ ...item, status: 'draft' })))
+  const [lessons, setLessons] = useState<Lesson[]>(initialLessons.map((item) => ({ ...item, sectionIndex: Math.max(0, item.sectionIndex), lessonType: item.lessonType || 'article', articleText: item.articleText || '', status: 'draft' })))
+  const [busy, setBusy] = useState(false)
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  function updateSection(index: number, patch: Partial<Section>) { setSections((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item)) }
+  function updateLesson(index: number, patch: Partial<Lesson>) { setLessons((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item)) }
+  async function save(status: 'draft' | 'published') {
+    setBusy(true); setError(''); setMessage('')
+    try {
+      const response = await fetch('/api/v1/admin/courses/' + initialCourse.id, { method: 'PATCH', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ course: { ...course, status }, sections, lessons }) })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result?.error?.message || '保存课程失败。')
+      setCourse((value) => ({ ...value, status }))
+      setSections((items) => items.map((item) => ({ ...item, status })))
+      setLessons((items) => items.map((item) => ({ ...item, status })))
+      setMessage(status === 'published' ? '课程已发布，公开课程目录将展示该课程。' : '课程草稿已保存。')
+      router.refresh()
+    } catch (reason) { setError(reason instanceof Error ? reason.message : '保存失败，请稍后重试。') }
+    finally { setBusy(false) }
+  }
+  return <main className="course-editor">
+    <header className="course-editor-header"><div><p className="eyebrow">FDEHUB · ACADEMY CONTENT STUDIO</p><h1>课程内容编辑器</h1><p>管理课程信息、章节目录与课时内容。课程状态：{initialCourse.status === 'published' ? '已发布' : '草稿'}</p></div><a href="/learning-ops">返回运营中心 ↗</a></header>
+    <section className="course-editor-panel"><div className="course-editor-section-title"><div><span>01 / COURSE</span><h2>课程基本信息</h2></div><span className="course-editor-free">免费课程</span></div>
+      <div className="course-editor-grid"><label>课程名称<input value={course.title} onChange={(e) => setCourse({ ...course, title: e.target.value })} /></label><label>课程标识<input value={course.slug} onChange={(e) => setCourse({ ...course, slug: e.target.value })} /></label><label>课程难度<select value={course.level} onChange={(e) => setCourse({ ...course, level: e.target.value })}><option value="beginner">入门</option><option value="intermediate">进阶</option><option value="advanced">高级</option></select></label><label>讲师<input value={course.instructorName} onChange={(e) => setCourse({ ...course, instructorName: e.target.value })} /></label><label>预计学习时长（分钟）<input type="number" min="0" value={course.durationMinutes} onChange={(e) => setCourse({ ...course, durationMinutes: Number(e.target.value) })} /></label><label className="course-editor-full">课程简介<textarea rows={3} value={course.summary} onChange={(e) => setCourse({ ...course, summary: e.target.value })} /></label></div>
+    </section>
+    <section className="course-editor-panel"><div className="course-editor-section-title"><div><span>02 / CURRICULUM</span><h2>章节目录</h2></div><button type="button" onClick={() => setSections((items) => [...items, { title: '', description: '', sortOrder: items.length + 1, status: 'draft' }])}>＋ 添加章节</button></div>
+      {sections.map((section, index) => <div className="course-editor-item" key={section.id || 'section-' + index}><div className="course-editor-item-head"><strong>章节 {index + 1}</strong><div><button type="button" disabled={index === 0} onClick={() => setSections((items) => { const next = [...items]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next.map((item, i) => ({ ...item, sortOrder: i + 1 })) })}>上移</button><button type="button" disabled={index === sections.length - 1} onClick={() => setSections((items) => { const next = [...items]; [next[index + 1], next[index]] = [next[index], next[index + 1]]; return next.map((item, i) => ({ ...item, sortOrder: i + 1 })) })}>下移</button></div></div><label>章节名称<input value={section.title} onChange={(e) => updateSection(index, { title: e.target.value })} placeholder="输入章节名称" /></label><label>章节说明<textarea rows={2} value={section.description || ''} onChange={(e) => updateSection(index, { description: e.target.value })} /></label></div>)}
+      {!sections.length ? <p className="course-editor-empty">尚未添加章节，请先建立课程目录。</p> : null}
+    </section>
+    <section className="course-editor-panel"><div className="course-editor-section-title"><div><span>03 / LESSONS</span><h2>课时内容</h2></div><button type="button" disabled={!sections.length} onClick={() => setLessons((items) => [...items, { sectionIndex: 0, title: '', lessonType: 'video', sortOrder: items.length + 1, status: 'draft' }])}>＋ 添加课时</button></div>
+      {lessons.map((lesson, index) => <div className="course-editor-item" key={lesson.id || 'lesson-' + index}><div className="course-editor-item-head"><strong>课时 {index + 1}</strong><span>{lesson.id ? '已保存课时' : '新课时'}</span></div><div className="course-editor-grid"><label>课时名称<input value={lesson.title} onChange={(e) => updateLesson(index, { title: e.target.value })} /></label><label>所属章节<select value={lesson.sectionIndex} onChange={(e) => updateLesson(index, { sectionIndex: Number(e.target.value) })}>{sections.map((section, i) => <option key={section.id || i} value={i}>{section.title || '未命名章节 ' + (i + 1)}</option>)}</select></label><label>内容形式<select value={lesson.lessonType} onChange={(e) => updateLesson(index, { lessonType: e.target.value as Lesson['lessonType'] })}><option value="video">视频</option><option value="article">图文</option><option value="external">外部课程链接</option></select></label><label>时长（分钟）<input type="number" min="0" value={lesson.durationMinutes || 0} onChange={(e) => updateLesson(index, { durationMinutes: Number(e.target.value) })} /></label>
+      {lesson.lessonType === 'video' ? <label className="course-editor-full">视频地址<input type="url" value={lesson.videoUrl || ''} onChange={(e) => updateLesson(index, { videoUrl: e.target.value })} placeholder="https://.../lesson.mp4" /></label> : null}
+      {lesson.lessonType === 'external' ? <label className="course-editor-full">外部课程地址<input type="url" value={lesson.externalUrl || ''} onChange={(e) => updateLesson(index, { externalUrl: e.target.value })} placeholder="https://..." /></label> : null}
+      {lesson.lessonType === 'article' ? <label className="course-editor-full">图文正文（支持纯文本分段）<textarea rows={7} value={lesson.articleText || ''} onChange={(e) => updateLesson(index, { articleText: e.target.value })} placeholder="输入图文课程正文，段落之间空一行。" /></label> : null}</div></div>)}
+      {!lessons.length ? <p className="course-editor-empty">尚未添加课时。课程发布至少需要一个已发布课时。</p> : null}
+    </section>
+    <section className="course-editor-actions"><div><strong>发布前检查</strong><p>发布时系统会校验章节、课时、内容格式与角色权限。所有课程均为免费。</p></div><div>{error ? <p className="course-editor-error" role="alert">{error}</p> : null}{message ? <p className="course-editor-success" role="status">{message}</p> : null}<button type="button" disabled={busy} onClick={() => void save('draft')}>{busy ? '正在保存…' : '保存草稿'}</button><button type="button" className="learning-ops-primary" disabled={busy} onClick={() => void save('published')}>{busy ? '正在处理…' : '保存并发布'}</button></div></section>
+  </main>
+}

@@ -130,7 +130,7 @@ export function LearningOpsDashboard({ staffEmail }: { staffEmail: string }) {
     <section className="learning-ops-section">
       <div className="learning-ops-section-heading">
         <div><span className="learning-ops-kicker">COURSE PERFORMANCE</span><h2>课程表现</h2><p>按课程查看报名规模、学习状态与完成率。</p></div>
-        <Link className="learning-ops-primary" href="/admin/collections/courses"><span className="material-symbols-rounded">add</span>新建课程</Link>
+        <Link className="learning-ops-primary" href="/learning-ops/courses/new"><span className="material-symbols-rounded">add</span>新建课程</Link>
       </div>
       <div className="learning-ops-table-wrap">
         <table className="learning-ops-table">
@@ -144,7 +144,7 @@ export function LearningOpsDashboard({ staffEmail }: { staffEmail: string }) {
                 <td>{course.enrollmentCount}</td>
                 <td>{course.activeEnrollmentCount}</td>
                 <td><div className="learning-ops-rate"><span><i style={{ width: `${course.completionRate}%` }} /></span><b>{course.completionRate}%</b></div></td>
-                <td><Link href={`/admin/collections/courses/${course.id}`}>编辑 ↗</Link></td>
+                <td><Link href={`/learning-ops/courses/${course.id}`}>编辑 ↗</Link></td>
               </tr>) : <tr><td colSpan={7} className="learning-ops-empty">暂无课程数据。先创建课程草稿，再依次维护章节和课时。</td></tr>}
           </tbody>
         </table>

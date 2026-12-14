@@ -1,0 +1,85 @@
+import { NextRequest, NextResponse } from 'next/server'
+import { canAuthorContent, canReviewContent } from '@/access/rbac'
+import { getPayloadClient } from '@/server/get-payload'
+
+export const dynamic = 'force-dynamic'
+type Context = { params: Promise<{ courseId: string }> }
+type SectionInput = { id?: number | string; title: string; description?: string; sortOrder: number; status: 'draft' | 'published' }
+type LessonInput = { id?: number | string; sectionIndex: number; title: string; lessonType: 'video' | 'article' | 'external'; videoUrl?: string; externalUrl?: string; articleText?: string; durationMinutes?: number; sortOrder: number; status: 'draft' | 'published' }
+
+function lexicalFromText(value: string) {
+  const children = value.split(/\\n{2,}/).map((text) => text.trim()).filter(Boolean).map((text) => ({
+    type: 'paragraph', version: 1, direction: null, format: '', indent: 0,
+    children: [{ type: 'text', version: 1, text, detail: 0, format: 0, mode: 'normal', style: '' }],
+  }))
+  return { root: { type: 'root', version: 1, direction: null, format: '', indent: 0, children } }
+}
+
+export async function PATCH(request: NextRequest, { params }: Context) {
+  try {
+    const { courseId } = await params
+    const payload = await getPayloadClient()
+    const auth = await payload.auth({ headers: request.headers, canSetHeaders: false })
+    if (!canAuthorContent(auth.user)) return NextResponse.json({ error: { message: '没有课程编辑权限。' } }, { status: 403 })
+    const id = Number(courseId)
+    if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: { message: '课程编号无效。' } }, { status: 422 })
+    const current = await payload.findByID({ collection: 'courses', id, user: auth.user, overrideAccess: false })
+    const body = await request.json() as { course?: Record<string, unknown>; sections?: SectionInput[]; lessons?: LessonInput[] }
+    const course = body.course || {}
+    const sections = Array.isArray(body.sections) ? body.sections : []
+    const lessons = Array.isArray(body.lessons) ? body.lessons : []
+    const title = typeof course.title === 'string' ? course.title.trim() : ''
+    const slug = typeof course.slug === 'string' ? course.slug.trim() : ''
+    const summary = typeof course.summary === 'string' ? course.summary.trim() : ''
+    const status = course.status === 'published' ? 'published' : 'draft'
+    if (!title || !slug || !summary) return NextResponse.json({ error: { message: '课程名称、课程标识和课程简介为必填项。' } }, { status: 422 })
+    if (status === 'published' && !canReviewContent(auth.user)) return NextResponse.json({ error: { message: '当前角色只能保存草稿，不能发布课程。' } }, { status: 403 })
+    if (sections.some((item) => !item.title?.trim())) return NextResponse.json({ error: { message: '每个章节都必须填写名称。' } }, { status: 422 })
+    if (lessons.some((item) => !item.title?.trim() || !sections[item.sectionIndex])) return NextResponse.json({ error: { message: '每个课时都必须填写名称并关联有效章节。' } }, { status: 422 })
+
+    const savedSections: Array<{ id: number | string }> = []
+    for (const section of sections) {
+      const data = { course: id, title: section.title.trim(), description: section.description || '', sortOrder: section.sortOrder, status: status === 'published' ? 'published' : 'draft' }
+      const sectionId = section.id ? Number(section.id) : null
+      const saved = sectionId
+        ? await payload.update({ collection: 'course-sections', id: sectionId, user: auth.user, overrideAccess: false, data })
+        : await payload.create({ collection: 'course-sections', user: auth.user, overrideAccess: false, data })
+      savedSections.push({ id: saved.id })
+    }
+
+    for (const lesson of lessons) {
+      const section = savedSections[lesson.sectionIndex]
+      const data = {
+        course: id,
+        section: section.id,
+        title: lesson.title.trim(),
+        lessonType: lesson.lessonType,
+        videoUrl: lesson.lessonType === 'video' ? lesson.videoUrl || '' : '',
+        externalUrl: lesson.lessonType === 'external' ? lesson.externalUrl || '' : '',
+        content: lesson.lessonType === 'article' ? lexicalFromText(lesson.articleText || '') : null,
+        durationMinutes: lesson.durationMinutes || 0,
+        sortOrder: lesson.sortOrder,
+        status: status === 'published' ? 'published' : 'draft',
+      }
+      const lessonId = lesson.id ? Number(lesson.id) : null
+      if (lessonId) await payload.update({ collection: 'course-lessons', id: lessonId, user: auth.user, overrideAccess: false, data })
+      else await payload.create({ collection: 'course-lessons', user: auth.user, overrideAccess: false, data })
+    }
+
+    const updated = await payload.update({
+      collection: 'courses', id, user: auth.user, overrideAccess: false,
+      data: {
+        title, slug, summary,
+        level: ['beginner', 'intermediate', 'advanced'].includes(String(course.level)) ? course.level as 'beginner' | 'intermediate' | 'advanced' : 'beginner',
+        instructorName: typeof course.instructorName === 'string' ? course.instructorName : '',
+        durationMinutes: Number(course.durationMinutes) || 0,
+        priceType: 'free',
+        status,
+      },
+    })
+    return NextResponse.json({ data: { id: updated.id, status: updated.status } })
+  } catch (error) {
+    const message = error instanceof Error ? error.message : '保存课程失败，请检查内容后重试。'
+    return NextResponse.json({ error: { message } }, { status: 400 })
+  }
+}
