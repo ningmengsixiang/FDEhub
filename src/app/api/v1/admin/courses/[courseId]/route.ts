@@ -33,6 +33,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     if (!canAuthorContent(auth.user)) return NextResponse.json({ error: { message: '没有课程编辑权限。' } }, { status: 403 })
     const id = Number(courseId)
     if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: { message: '课程编号无效。' } }, { status: 422 })
+    await payload.findByID({ collection: 'courses', id, user: auth.user, overrideAccess: false, depth: 0 })
     const body = await request.json() as { course?: Record<string, unknown>; sections?: SectionInput[]; lessons?: LessonInput[] }
     const course = body.course || {}
     const sections = Array.isArray(body.sections) ? body.sections : []
