@@ -1,0 +1,93 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { NextRequest } from 'next/server'
+
+const { getPayloadClient } = vi.hoisted(() => ({ getPayloadClient: vi.fn() }))
+vi.mock('@/server/get-payload', () => ({ getPayloadClient }))
+
+import { PATCH } from '../src/app/api/v1/admin/courses/[courseId]/route'
+
+const author = { id: 3, collection: 'users', role: 'author' }
+const context = { params: Promise.resolve({ courseId: '12' }) }
+const makeRequest = (body: unknown) => new NextRequest('http://localhost/api/v1/admin/courses/12', {
+  method: 'PATCH',
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
+describe('admin course editor API', () => {
+  beforeEach(() => getPayloadClient.mockReset())
+
+  it('rejects editing a section that belongs to another course', async () => {
+    const findByID = vi.fn()
+      .mockResolvedValueOnce({ id: 12, title: 'Course A' })
+      .mockResolvedValueOnce({ id: 88, course: 99, title: 'Foreign section' })
+    const update = vi.fn()
+    const create = vi.fn()
+    getPayloadClient.mockResolvedValue({
+      auth: vi.fn().mockResolvedValue({ user: author }),
+      findByID,
+      update,
+      create,
+    })
+
+    const response = await PATCH(makeRequest({
+      course: { title: 'Course A', slug: 'course-a', summary: 'A course', status: 'draft' },
+      sections: [{ id: 88, title: 'Hijack', sortOrder: 1 }],
+      lessons: [],
+    }), context)
+
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({ error: { message: '章节不属于当前课程，已拒绝修改。' } })
+    expect(update).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('rejects editing a lesson that belongs to another course', async () => {
+    const findByID = vi.fn()
+      .mockResolvedValueOnce({ id: 12, title: 'Course A' })
+      .mockResolvedValueOnce({ id: 88, course: 12, title: 'Owned section' })
+      .mockResolvedValueOnce({ id: 501, course: 99, title: 'Foreign lesson' })
+    const update = vi.fn()
+    const create = vi.fn()
+    getPayloadClient.mockResolvedValue({
+      auth: vi.fn().mockResolvedValue({ user: author }),
+      findByID,
+      update,
+      create,
+    })
+
+    const response = await PATCH(makeRequest({
+      course: { title: 'Course A', slug: 'course-a', summary: 'A course', status: 'draft' },
+      sections: [{ id: 88, title: 'Owned section', sortOrder: 1 }],
+      lessons: [{ id: 501, sectionIndex: 0, title: 'Hijack', lessonType: 'article', articleText: 'text', sortOrder: 1 }],
+    }), context)
+
+    expect(response.status).toBe(403)
+    expect(await response.json()).toMatchObject({ error: { message: '课时不属于当前课程，已拒绝修改。' } })
+    expect(update).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalled()
+  })
+
+  it('rejects unsafe video URLs before writing any course content', async () => {
+    const findByID = vi.fn().mockResolvedValueOnce({ id: 12, title: 'Course A' })
+    const update = vi.fn()
+    const create = vi.fn()
+    getPayloadClient.mockResolvedValue({
+      auth: vi.fn().mockResolvedValue({ user: author }),
+      findByID,
+      update,
+      create,
+    })
+
+    const response = await PATCH(makeRequest({
+      course: { title: 'Course A', slug: 'course-a', summary: 'A course', status: 'draft' },
+      sections: [{ title: 'Chapter 1', sortOrder: 1 }],
+      lessons: [{ sectionIndex: 0, title: 'Unsafe', lessonType: 'video', videoUrl: 'javascript:alert(1)', sortOrder: 1 }],
+    }), context)
+
+    expect(response.status).toBe(422)
+    expect(await response.json()).toMatchObject({ error: { message: '视频课时必须填写有效的 HTTP/HTTPS 地址。' } })
+    expect(update).not.toHaveBeenCalled()
+    expect(create).not.toHaveBeenCalled()
+  })
+})
