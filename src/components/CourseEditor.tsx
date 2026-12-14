@@ -10,7 +10,7 @@ type Course = { id: number | string; title: string; slug: string; summary: strin
 
 export function CourseEditor({ initialCourse, initialSections, initialLessons }: { initialCourse: Course; initialSections: Section[]; initialLessons: Lesson[] }) {
   const router = useRouter()
-  const [course, setCourse] = useState({ title: initialCourse.title, slug: initialCourse.slug, summary: initialCourse.summary, level: initialCourse.level || 'beginner', instructorName: initialCourse.instructorName || '', durationMinutes: Number(initialCourse.durationMinutes || 0), status: initialCourse.status === 'published' ? 'published' as 'published' : 'draft' as 'draft' })
+  const [course, setCourse] = useState({ title: initialCourse.title, slug: initialCourse.slug, summary: initialCourse.summary, level: initialCourse.level || 'beginner', instructorName: initialCourse.instructorName || '', durationMinutes: Number(initialCourse.durationMinutes || 0), status: initialCourse.status === 'published' ? 'published' as const : 'draft' as const })
   const [sections, setSections] = useState<Section[]>(initialSections.map((item) => ({ ...item, status: item.status === 'published' ? 'published' as const : 'draft' as const })))
   const [lessons, setLessons] = useState<Lesson[]>(initialLessons.map((item) => ({ ...item, sectionIndex: Math.max(0, item.sectionIndex), lessonType: item.lessonType || 'article', articleText: item.articleText || '', status: item.status === 'published' ? 'published' as const : 'draft' as const })))
   const [busy, setBusy] = useState(false)
