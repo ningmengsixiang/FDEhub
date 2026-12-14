@@ -12,6 +12,53 @@ const makeRequest = (body: unknown) => new NextRequest('http://localhost/api/v1/
   method: 'PATCH',
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify(body),
+  it('allows an author to attach their own private cover while keeping it unapproved', async () => {
+    const findByID = vi.fn()
+      .mockResolvedValueOnce({ id: 12, title: 'Course A' })
+      .mockResolvedValueOnce({ id: 700, uploadedBy: 3, isPublic: false, scanStatus: 'pending' })
+    const update = vi.fn().mockResolvedValue({ id: 12, status: 'draft' })
+    getPayloadClient.mockResolvedValue({
+      auth: vi.fn().mockResolvedValue({ user: author }),
+      findByID,
+      update,
+      create: vi.fn(),
+    })
+
+    const response = await PATCH(makeRequest({
+      course: { title: 'Course A', slug: 'course-a', summary: 'A course', status: 'draft', coverImageId: '700' },
+      sections: [],
+      lessons: [],
+    }), context)
+
+    expect(response.status).toBe(200)
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({
+      collection: 'courses',
+      data: expect.objectContaining({ coverImage: 700, priceType: 'free' }),
+    }))
+  })
+
+  it('rejects attaching another users private cover', async () => {
+    const findByID = vi.fn()
+      .mockResolvedValueOnce({ id: 12, title: 'Course A' })
+      .mockResolvedValueOnce({ id: 700, uploadedBy: 99, isPublic: false, scanStatus: 'pending' })
+    const update = vi.fn()
+    getPayloadClient.mockResolvedValue({
+      auth: vi.fn().mockResolvedValue({ user: author }),
+      findByID,
+      update,
+      create: vi.fn(),
+    })
+
+    const response = await PATCH(makeRequest({
+      course: { title: 'Course A', slug: 'course-a', summary: 'A course', status: 'draft', coverImageId: '700' },
+      sections: [],
+      lessons: [],
+    }), context)
+
+    expect(response.status).toBe(403)
+    expect(update).not.toHaveBeenCalled()
+  })
+
 })
 
 describe('admin course editor API', () => {

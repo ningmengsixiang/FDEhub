@@ -43,6 +43,13 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     const summary = typeof course.summary === 'string' ? course.summary.trim() : ''
     const status = course.status === 'published' ? 'published' : 'draft'
     if (!title || !slug || !summary) return NextResponse.json({ error: { message: '课程名称、课程标识和课程简介为必填项。' } }, { status: 422 })
+    const coverImageID = course.coverImageId ? Number(course.coverImageId) : null
+    if (course.coverImageId && (!Number.isInteger(coverImageID) || Number(coverImageID) <= 0)) return NextResponse.json({ error: { message: '课程封面编号无效。' } }, { status: 422 })
+    if (coverImageID) {
+      const media = await payload.findByID({ collection: 'media', id: coverImageID, user: auth.user, overrideAccess: false, depth: 0 })
+      const uploaderID = typeof media.uploadedBy === 'object' && media.uploadedBy ? media.uploadedBy.id : media.uploadedBy
+      if (!media.isPublic && String(uploaderID) !== String(auth.user?.id)) return NextResponse.json({ error: { message: '不能关联其他用户的私有封面素材。' } }, { status: 403 })
+    }
     if (status === 'published' && !canReviewContent(auth.user)) return NextResponse.json({ error: { message: '当前角色只能保存草稿，不能发布课程。' } }, { status: 403 })
     if (sections.some((item) => !item.title?.trim() || !Number.isFinite(item.sortOrder) || item.sortOrder < 0)) return NextResponse.json({ error: { message: '每个章节都必须填写名称和有效排序值。' } }, { status: 422 })
     if (lessons.some((item) => !item.title?.trim() || !Number.isInteger(item.sectionIndex) || !sections[item.sectionIndex] || !Number.isFinite(item.sortOrder) || item.sortOrder < 0 || !['video', 'article', 'external'].includes(item.lessonType))) return NextResponse.json({ error: { message: '课时名称、所属章节、内容形式或排序值无效。' } }, { status: 422 })
@@ -104,6 +111,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
         instructorName: typeof course.instructorName === 'string' ? course.instructorName : '',
         durationMinutes: Number(course.durationMinutes) || 0,
         priceType: 'free',
+        coverImage: coverImageID,
         status,
       },
     })

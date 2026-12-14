@@ -17,18 +17,20 @@ export default async function CourseEditorPage({ params }: Props) {
   if (!canAuthorContent(auth.user)) redirect('/admin/login')
   const id = Number(courseId)
   if (!Number.isInteger(id) || id <= 0) notFound()
-  const course = await payload.findByID({ collection: 'courses', id, user: auth.user, overrideAccess: false, depth: 0 }).catch(() => null)
+  const course = await payload.findByID({ collection: 'courses', id, user: auth.user, overrideAccess: false, depth: 1 }).catch(() => null)
   if (!course) notFound()
   const [sectionResult, lessonResult] = await Promise.all([
     payload.find({ collection: 'course-sections', where: { course: { equals: id } }, sort: 'sortOrder', limit: 500, user: auth.user, overrideAccess: false, depth: 0 }),
     payload.find({ collection: 'course-lessons', where: { course: { equals: id } }, sort: 'sortOrder', limit: 1000, user: auth.user, overrideAccess: false, depth: 0 }),
   ])
   const sections = sectionResult.docs
+  const coverMedia = typeof course.coverImage === 'object' && course.coverImage ? course.coverImage : null
+  const editorCourse = { ...course, coverImageId: coverMedia?.id || (typeof course.coverImage === 'number' ? course.coverImage : null), coverImageUrl: coverMedia?.url || '', coverImageScanStatus: coverMedia?.scanStatus || '', coverImageIsPublic: Boolean(coverMedia?.isPublic) }
   const lessons = lessonResult.docs.map((lesson) => ({
     ...lesson,
     sectionIndex: sections.findIndex((section) => String(section.id) === String(typeof lesson.section === 'object' ? lesson.section.id : lesson.section)),
     articleText: Array.isArray(lesson.content?.root?.children) ? lesson.content.root.children.map((node) => Array.isArray(node.children) ? node.children.map((child) => child.text || '').join('') : '').join('\n\n') : '',
   }))
-  const editorProps = { initialCourse: course, initialSections: sections, initialLessons: lessons } as unknown as ComponentProps<typeof CourseEditor>
+  const editorProps = { initialCourse: editorCourse, initialSections: sections, initialLessons: lessons } as unknown as ComponentProps<typeof CourseEditor>
   return <CourseEditor {...editorProps} />
 }

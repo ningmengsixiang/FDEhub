@@ -6,15 +6,16 @@ import { useRouter } from 'next/navigation'
 
 type Section = { id?: number | string; title: string; description?: string; sortOrder: number; status: 'draft' | 'published' }
 type Lesson = { id?: number | string; sectionIndex: number; title: string; lessonType: 'video' | 'article' | 'external'; videoUrl?: string; externalUrl?: string; articleText?: string; durationMinutes?: number; sortOrder: number; status: 'draft' | 'published' }
-type Course = { id: number | string; title: string; slug: string; summary: string; level?: string; instructorName?: string; durationMinutes?: number | null; status?: string }
+type Course = { id: number | string; title: string; slug: string; summary: string; level?: string; instructorName?: string; durationMinutes?: number | null; status?: string; coverImageId?: number | string | null; coverImageUrl?: string; coverImageScanStatus?: string; coverImageIsPublic?: boolean }
 
 export function CourseEditor({ initialCourse, initialSections, initialLessons }: { initialCourse: Course; initialSections: Section[]; initialLessons: Lesson[] }) {
   const router = useRouter()
-  const [course, setCourse] = useState({ title: initialCourse.title, slug: initialCourse.slug, summary: initialCourse.summary, level: initialCourse.level || 'beginner', instructorName: initialCourse.instructorName || '', durationMinutes: Number(initialCourse.durationMinutes || 0), status: initialCourse.status === 'published' ? 'published' as const : 'draft' as const })
+  const [course, setCourse] = useState({ title: initialCourse.title, slug: initialCourse.slug, summary: initialCourse.summary, level: initialCourse.level || 'beginner', instructorName: initialCourse.instructorName || '', durationMinutes: Number(initialCourse.durationMinutes || 0), coverImageId: initialCourse.coverImageId ? String(initialCourse.coverImageId) : '', coverImageUrl: initialCourse.coverImageUrl || '', coverImageScanStatus: initialCourse.coverImageScanStatus || '', coverImageIsPublic: Boolean(initialCourse.coverImageIsPublic), status: initialCourse.status === 'published' ? 'published' as const : 'draft' as const })
   const [sections, setSections] = useState<Section[]>(initialSections.map((item) => ({ ...item, status: item.status === 'published' ? 'published' as const : 'draft' as const })))
   const [lessons, setLessons] = useState<Lesson[]>(initialLessons.map((item) => ({ ...item, sectionIndex: Math.max(0, item.sectionIndex), lessonType: item.lessonType || 'article', articleText: item.articleText || '', status: item.status === 'published' ? 'published' as const : 'draft' as const })))
   const [busy, setBusy] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
+  const [coverBusy, setCoverBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   function moveSection(index: number, direction: -1 | 1) {
@@ -25,6 +26,28 @@ export function CourseEditor({ initialCourse, initialSections, initialLessons }:
   }
   function updateSection(index: number, patch: Partial<Section>) { setSections((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item)) }
   function updateLesson(index: number, patch: Partial<Lesson>) { setLessons((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item)) }
+  async function uploadCover(file: File | null) {
+    if (!file) return
+    if (!['image/jpeg', 'image/png', 'image/webp', 'image/avif'].includes(file.type)) {
+      setError('封面仅支持 JPG、PNG、WebP 或 AVIF 图片。')
+      return
+    }
+    setCoverBusy(true); setError(''); setMessage('')
+    try {
+      const form = new FormData()
+      form.append('file', file)
+      form.append('_payload', JSON.stringify({ altText: course.title + '课程封面' }))
+      const response = await fetch('/api/media', { method: 'POST', credentials: 'same-origin', body: form })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result?.errors?.[0]?.message || result?.message || '封面上传失败。')
+      const media = result.doc || result.data?.doc || result.data || result
+      if (!media.id) throw new Error('上传成功，但服务器未返回媒体编号。')
+      setCourse((value) => ({ ...value, coverImageId: String(media.id), coverImageUrl: media.url || '', coverImageScanStatus: media.scanStatus || 'pending', coverImageIsPublic: Boolean(media.isPublic) }))
+      setMessage('封面已上传。安全扫描和公开权限通过后，才能随课程公开发布。')
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : '封面上传失败，请稍后重试。')
+    } finally { setCoverBusy(false) }
+  }
   async function save(status: 'draft' | 'published') {
     setBusy(true); setError(''); setMessage('')
     try {
@@ -42,6 +65,13 @@ export function CourseEditor({ initialCourse, initialSections, initialLessons }:
   return <main className="course-editor">
     <header className="course-editor-header"><div><p className="eyebrow">FDEHUB · ACADEMY CONTENT STUDIO</p><h1>课程内容编辑器</h1><p>管理课程信息、章节目录与课时内容。课程状态：{initialCourse.status === 'published' ? '已发布' : '草稿'}</p></div><div className="course-editor-header-actions"><button type="button" onClick={() => setShowPreview((value) => !value)}>{showPreview ? '关闭学员预览' : '学员视角预览'}</button><Link href="/learning-ops">返回运营中心 ↗</Link></div></header>
     <section className="course-editor-panel"><div className="course-editor-section-title"><div><span>01 / COURSE</span><h2>课程基本信息</h2></div><span className="course-editor-free">免费课程</span></div>
+            <div className="course-editor-cover">
+        <div className="course-editor-cover-preview">{course.coverImageUrl ? <img src={course.coverImageUrl} alt="课程封面预览" /> : <span className="material-symbols-rounded">image</span>}</div>
+        <div className="course-editor-cover-fields"><label>课程封面上传<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={coverBusy} onChange={(event) => void uploadCover(event.target.files?.[0] || null)} /></label>
+          <p>{coverBusy ? '正在上传封面…' : course.coverImageId ? '已关联封面 · ' + (course.coverImageScanStatus === 'clean' && course.coverImageIsPublic ? '已通过安全检查并公开' : '等待管理员完成安全审核与公开设置') : '建议使用 16:9 图片，支持 JPG、PNG、WebP、AVIF。'}</p>
+          {course.coverImageId ? <button type="button" disabled={busy || coverBusy} onClick={() => setCourse((value) => ({ ...value, coverImageId: '', coverImageUrl: '', coverImageScanStatus: '', coverImageIsPublic: false }))}>移除封面关联</button> : null}
+        </div>
+      </div>
       <div className="course-editor-grid"><label>课程名称<input value={course.title} onChange={(e) => setCourse({ ...course, title: e.target.value })} /></label><label>课程标识<input value={course.slug} onChange={(e) => setCourse({ ...course, slug: e.target.value })} /></label><label>课程难度<select value={course.level} onChange={(e) => setCourse({ ...course, level: e.target.value })}><option value="beginner">入门</option><option value="intermediate">进阶</option><option value="advanced">高级</option></select></label><label>讲师<input value={course.instructorName} onChange={(e) => setCourse({ ...course, instructorName: e.target.value })} /></label><label>预计学习时长（分钟）<input type="number" min="0" value={course.durationMinutes} onChange={(e) => setCourse({ ...course, durationMinutes: Number(e.target.value) })} /></label><label className="course-editor-full">课程简介<textarea rows={3} value={course.summary} onChange={(e) => setCourse({ ...course, summary: e.target.value })} /></label></div>
     </section>
     {showPreview ? <section className="course-editor-preview" aria-label="学员视角课程预览">
