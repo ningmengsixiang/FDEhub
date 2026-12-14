@@ -58,7 +58,24 @@ export function LearningOpsDashboard({ staffEmail }: { staffEmail: string }) {
     }
   }, [])
 
-  useEffect(() => { void load() }, [load])
+  useEffect(() => {
+    let active = true
+    fetch('/api/v1/admin/learning/overview', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+    }).then(async (response) => {
+      const result = await response.json()
+      if (!response.ok) throw new Error(result?.error?.message || '读取课程运营数据失败。')
+      return result.data as Overview
+    }).then((data) => {
+      if (active) setOverview(data)
+    }).catch((reason: unknown) => {
+      if (active) setError(reason instanceof Error ? reason.message : '读取课程运营数据失败。')
+    }).finally(() => {
+      if (active) setLoading(false)
+    })
+    return () => { active = false }
+  }, [])
 
   const totals = overview?.totals
   const metrics = [
