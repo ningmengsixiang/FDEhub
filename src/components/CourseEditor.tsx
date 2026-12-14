@@ -14,6 +14,7 @@ export function CourseEditor({ initialCourse, initialSections, initialLessons }:
   const [sections, setSections] = useState<Section[]>(initialSections.map((item) => ({ ...item, status: item.status === 'published' ? 'published' as const : 'draft' as const })))
   const [lessons, setLessons] = useState<Lesson[]>(initialLessons.map((item) => ({ ...item, sectionIndex: Math.max(0, item.sectionIndex), lessonType: item.lessonType || 'article', articleText: item.articleText || '', status: item.status === 'published' ? 'published' as const : 'draft' as const })))
   const [busy, setBusy] = useState(false)
+  const [showPreview, setShowPreview] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   function moveSection(index: number, direction: -1 | 1) {
@@ -39,10 +40,27 @@ export function CourseEditor({ initialCourse, initialSections, initialLessons }:
     finally { setBusy(false) }
   }
   return <main className="course-editor">
-    <header className="course-editor-header"><div><p className="eyebrow">FDEHUB · ACADEMY CONTENT STUDIO</p><h1>课程内容编辑器</h1><p>管理课程信息、章节目录与课时内容。课程状态：{initialCourse.status === 'published' ? '已发布' : '草稿'}</p></div><Link href="/learning-ops">返回运营中心 ↗</Link></header>
+    <header className="course-editor-header"><div><p className="eyebrow">FDEHUB · ACADEMY CONTENT STUDIO</p><h1>课程内容编辑器</h1><p>管理课程信息、章节目录与课时内容。课程状态：{initialCourse.status === 'published' ? '已发布' : '草稿'}</p></div><div className="course-editor-header-actions"><button type="button" onClick={() => setShowPreview((value) => !value)}>{showPreview ? '关闭学员预览' : '学员视角预览'}</button><Link href="/learning-ops">返回运营中心 ↗</Link></div></header>
     <section className="course-editor-panel"><div className="course-editor-section-title"><div><span>01 / COURSE</span><h2>课程基本信息</h2></div><span className="course-editor-free">免费课程</span></div>
       <div className="course-editor-grid"><label>课程名称<input value={course.title} onChange={(e) => setCourse({ ...course, title: e.target.value })} /></label><label>课程标识<input value={course.slug} onChange={(e) => setCourse({ ...course, slug: e.target.value })} /></label><label>课程难度<select value={course.level} onChange={(e) => setCourse({ ...course, level: e.target.value })}><option value="beginner">入门</option><option value="intermediate">进阶</option><option value="advanced">高级</option></select></label><label>讲师<input value={course.instructorName} onChange={(e) => setCourse({ ...course, instructorName: e.target.value })} /></label><label>预计学习时长（分钟）<input type="number" min="0" value={course.durationMinutes} onChange={(e) => setCourse({ ...course, durationMinutes: Number(e.target.value) })} /></label><label className="course-editor-full">课程简介<textarea rows={3} value={course.summary} onChange={(e) => setCourse({ ...course, summary: e.target.value })} /></label></div>
     </section>
+    {showPreview ? <section className="course-editor-preview" aria-label="学员视角课程预览">
+      <div className="course-editor-preview-top"><span className="cyber-label">STUDENT PREVIEW · LIVE DRAFT</span><span>预览包含尚未保存的修改</span></div>
+      <p className="eyebrow">FDE ACADEMY · COURSE</p><h2>{course.title || '未命名课程'}</h2><p className="course-editor-preview-summary">{course.summary || '尚未填写课程简介。'}</p>
+      <div className="course-editor-preview-meta"><span>{course.level === 'beginner' ? '入门' : course.level === 'intermediate' ? '进阶' : '高级'}</span><span>{course.instructorName || 'FDEhub 学院'}</span><span>{course.durationMinutes || '—'} 分钟</span><span>免费</span></div>
+      <div className="course-editor-preview-syllabus"><h3>课程大纲</h3>
+        {sections.length ? sections.map((section, sectionIndex) => <article key={section.id || 'preview-section-' + sectionIndex}>
+          <h4><span>{String(sectionIndex + 1).padStart(2, '0')}</span>{section.title || '未命名章节'}</h4>
+          {section.description ? <p>{section.description}</p> : null}
+          <ol>{lessons.filter((lesson) => lesson.sectionIndex === sectionIndex).map((lesson, lessonIndex) => <li key={lesson.id || 'preview-lesson-' + lessonIndex}>
+            <strong>{lesson.title || '未命名课时'}</strong><span>{lesson.lessonType === 'video' ? '视频课时' : lesson.lessonType === 'external' ? '外部课程' : '图文课时'}{lesson.durationMinutes ? ' · ' + lesson.durationMinutes + ' 分钟' : ''}</span>
+            {lesson.lessonType === 'article' && lesson.articleText ? <p>{lesson.articleText.slice(0, 320)}{lesson.articleText.length > 320 ? '…' : ''}</p> : null}
+            {lesson.lessonType === 'video' ? <small>{lesson.videoUrl ? '已配置视频地址' : '尚未配置视频地址'}</small> : null}
+            {lesson.lessonType === 'external' ? <small>{lesson.externalUrl ? '已配置外部课程地址' : '尚未配置外部课程地址'}</small> : null}
+          </li>)}</ol>
+        </article>) : <p>尚未添加课程章节。</p>}
+      </div>
+    </section> : null}
     <section className="course-editor-panel"><div className="course-editor-section-title"><div><span>02 / CURRICULUM</span><h2>章节目录</h2></div><button type="button" onClick={() => setSections((items) => [...items, { title: '', description: '', sortOrder: items.length + 1, status: 'draft' }])}>＋ 添加章节</button></div>
       {sections.map((section, index) => <div className="course-editor-item" key={section.id || 'section-' + index}><div className="course-editor-item-head"><strong>章节 {index + 1}</strong><div><button type="button" disabled={index === 0} onClick={() => moveSection(index, -1)}>上移</button><button type="button" disabled={index === sections.length - 1} onClick={() => moveSection(index, 1)}>下移</button></div></div><label>章节名称<input value={section.title} onChange={(e) => updateSection(index, { title: e.target.value })} placeholder="输入章节名称" /></label><label>章节说明<textarea rows={2} value={section.description || ''} onChange={(e) => updateSection(index, { description: e.target.value })} /></label></div>)}
       {!sections.length ? <p className="course-editor-empty">尚未添加章节，请先建立课程目录。</p> : null}
