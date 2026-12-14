@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 
@@ -9,12 +10,18 @@ type Course = { id: number | string; title: string; slug: string; summary: strin
 
 export function CourseEditor({ initialCourse, initialSections, initialLessons }: { initialCourse: Course; initialSections: Section[]; initialLessons: Lesson[] }) {
   const router = useRouter()
-  const [course, setCourse] = useState({ title: initialCourse.title, slug: initialCourse.slug, summary: initialCourse.summary, level: initialCourse.level || 'beginner', instructorName: initialCourse.instructorName || '', durationMinutes: Number(initialCourse.durationMinutes || 0), status: 'draft' as 'draft' | 'published' })
-  const [sections, setSections] = useState<Section[]>(initialSections.map((item) => ({ ...item, status: 'draft' })))
-  const [lessons, setLessons] = useState<Lesson[]>(initialLessons.map((item) => ({ ...item, sectionIndex: Math.max(0, item.sectionIndex), lessonType: item.lessonType || 'article', articleText: item.articleText || '', status: 'draft' })))
+  const [course, setCourse] = useState({ title: initialCourse.title, slug: initialCourse.slug, summary: initialCourse.summary, level: initialCourse.level || 'beginner', instructorName: initialCourse.instructorName || '', durationMinutes: Number(initialCourse.durationMinutes || 0), status: initialCourse.status === 'published' ? 'published' as 'published' : 'draft' as 'draft' })
+  const [sections, setSections] = useState<Section[]>(initialSections.map((item) => ({ ...item, status: item.status === 'published' ? 'published' as const : 'draft' as const })))
+  const [lessons, setLessons] = useState<Lesson[]>(initialLessons.map((item) => ({ ...item, sectionIndex: Math.max(0, item.sectionIndex), lessonType: item.lessonType || 'article', articleText: item.articleText || '', status: item.status === 'published' ? 'published' as const : 'draft' as const })))
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
+  function moveSection(index: number, direction: -1 | 1) {
+    const target = index + direction
+    if (target < 0 || target >= sections.length) return
+    setSections((items) => { const next = [...items]; [next[index], next[target]] = [next[target], next[index]]; return next.map((item, i) => ({ ...item, sortOrder: i + 1 })) })
+    setLessons((items) => items.map((item) => ({ ...item, sectionIndex: item.sectionIndex === index ? target : item.sectionIndex === target ? index : item.sectionIndex })))
+  }
   function updateSection(index: number, patch: Partial<Section>) { setSections((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item)) }
   function updateLesson(index: number, patch: Partial<Lesson>) { setLessons((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item)) }
   async function save(status: 'draft' | 'published') {
@@ -32,12 +39,12 @@ export function CourseEditor({ initialCourse, initialSections, initialLessons }:
     finally { setBusy(false) }
   }
   return <main className="course-editor">
-    <header className="course-editor-header"><div><p className="eyebrow">FDEHUB · ACADEMY CONTENT STUDIO</p><h1>课程内容编辑器</h1><p>管理课程信息、章节目录与课时内容。课程状态：{initialCourse.status === 'published' ? '已发布' : '草稿'}</p></div><a href="/learning-ops">返回运营中心 ↗</a></header>
+    <header className="course-editor-header"><div><p className="eyebrow">FDEHUB · ACADEMY CONTENT STUDIO</p><h1>课程内容编辑器</h1><p>管理课程信息、章节目录与课时内容。课程状态：{initialCourse.status === 'published' ? '已发布' : '草稿'}</p></div><Link href="/learning-ops">返回运营中心 ↗</Link></header>
     <section className="course-editor-panel"><div className="course-editor-section-title"><div><span>01 / COURSE</span><h2>课程基本信息</h2></div><span className="course-editor-free">免费课程</span></div>
       <div className="course-editor-grid"><label>课程名称<input value={course.title} onChange={(e) => setCourse({ ...course, title: e.target.value })} /></label><label>课程标识<input value={course.slug} onChange={(e) => setCourse({ ...course, slug: e.target.value })} /></label><label>课程难度<select value={course.level} onChange={(e) => setCourse({ ...course, level: e.target.value })}><option value="beginner">入门</option><option value="intermediate">进阶</option><option value="advanced">高级</option></select></label><label>讲师<input value={course.instructorName} onChange={(e) => setCourse({ ...course, instructorName: e.target.value })} /></label><label>预计学习时长（分钟）<input type="number" min="0" value={course.durationMinutes} onChange={(e) => setCourse({ ...course, durationMinutes: Number(e.target.value) })} /></label><label className="course-editor-full">课程简介<textarea rows={3} value={course.summary} onChange={(e) => setCourse({ ...course, summary: e.target.value })} /></label></div>
     </section>
     <section className="course-editor-panel"><div className="course-editor-section-title"><div><span>02 / CURRICULUM</span><h2>章节目录</h2></div><button type="button" onClick={() => setSections((items) => [...items, { title: '', description: '', sortOrder: items.length + 1, status: 'draft' }])}>＋ 添加章节</button></div>
-      {sections.map((section, index) => <div className="course-editor-item" key={section.id || 'section-' + index}><div className="course-editor-item-head"><strong>章节 {index + 1}</strong><div><button type="button" disabled={index === 0} onClick={() => setSections((items) => { const next = [...items]; [next[index - 1], next[index]] = [next[index], next[index - 1]]; return next.map((item, i) => ({ ...item, sortOrder: i + 1 })) })}>上移</button><button type="button" disabled={index === sections.length - 1} onClick={() => setSections((items) => { const next = [...items]; [next[index + 1], next[index]] = [next[index], next[index + 1]]; return next.map((item, i) => ({ ...item, sortOrder: i + 1 })) })}>下移</button></div></div><label>章节名称<input value={section.title} onChange={(e) => updateSection(index, { title: e.target.value })} placeholder="输入章节名称" /></label><label>章节说明<textarea rows={2} value={section.description || ''} onChange={(e) => updateSection(index, { description: e.target.value })} /></label></div>)}
+      {sections.map((section, index) => <div className="course-editor-item" key={section.id || 'section-' + index}><div className="course-editor-item-head"><strong>章节 {index + 1}</strong><div><button type="button" disabled={index === 0} onClick={() => moveSection(index, -1)}>上移</button><button type="button" disabled={index === sections.length - 1} onClick={() => moveSection(index, 1)}>下移</button></div></div><label>章节名称<input value={section.title} onChange={(e) => updateSection(index, { title: e.target.value })} placeholder="输入章节名称" /></label><label>章节说明<textarea rows={2} value={section.description || ''} onChange={(e) => updateSection(index, { description: e.target.value })} /></label></div>)}
       {!sections.length ? <p className="course-editor-empty">尚未添加章节，请先建立课程目录。</p> : null}
     </section>
     <section className="course-editor-panel"><div className="course-editor-section-title"><div><span>03 / LESSONS</span><h2>课时内容</h2></div><button type="button" disabled={!sections.length} onClick={() => setLessons((items) => [...items, { sectionIndex: 0, title: '', lessonType: 'video', sortOrder: items.length + 1, status: 'draft' }])}>＋ 添加课时</button></div>
