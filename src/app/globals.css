@@ -307,3 +307,45 @@
   .lesson-sequence-nav > span { display: none; }
   .lesson-sequence-nav a { width: 100%; max-width: none; }
 }
+
+
+/* Chinese learning operations console — uses the shared FDEhub/Material 3 token system. */
+.learning-ops{min-height:100vh;padding:42px max(28px,calc((100vw - 1320px)/2)) 30px;background:radial-gradient(ellipse at 88% 0,rgba(184,105,28,.12),transparent 34%),#0b0c0f;color:#f2eee8}
+.learning-ops-header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding-bottom:30px;border-bottom:1px solid #302b25}
+.learning-ops-header .eyebrow,.learning-ops-kicker{color:#d6a04d;font-size:10px;font-weight:800;letter-spacing:.18em}
+.learning-ops-header h1{margin:10px 0 8px;font-size:clamp(30px,4vw,42px);letter-spacing:-.04em}
+.learning-ops-lead,.learning-ops-section-heading p{margin:0;color:#9c9aa0;font-size:13px;line-height:1.7}
+.learning-ops-account{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid #39332b;border-radius:14px;background:#141518}
+.learning-ops-account>.material-symbols-rounded{color:#e3a64c;font-size:25px}
+.learning-ops-account strong,.learning-ops-account small{display:block}.learning-ops-account strong{font-size:12px}.learning-ops-account small{margin-top:4px;color:#939098;font-size:10px}.learning-ops-account>a{margin-left:10px;color:#eab15e;font-size:11px;white-space:nowrap}
+.learning-ops-nav{display:flex;gap:8px;flex-wrap:wrap;padding:18px 0 28px;border-bottom:1px solid #302b25}
+.learning-ops-nav a{display:inline-flex;align-items:center;gap:7px;padding:10px 13px;border:1px solid transparent;border-radius:10px;color:#aaa6a0;font-size:12px;text-decoration:none}
+.learning-ops-nav a .material-symbols-rounded{font-size:17px}.learning-ops-nav a:hover,.learning-ops-nav a.active{border-color:#60451f;background:#251b11;color:#f2b45c}
+.learning-ops-section{padding:30px 0;border-bottom:1px solid #302b25}
+.learning-ops-section-heading{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:20px}
+.learning-ops-section-heading h2,.learning-ops-workflow h2{margin:7px 0 5px;font-size:21px}.learning-ops-section-heading p{font-size:11px}
+.learning-ops-refresh,.learning-ops-primary{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:0 15px;border:1px solid #66502f;border-radius:999px;background:#17181b;color:#f2c17a;font-size:12px;cursor:pointer;text-decoration:none}
+.learning-ops-primary{border-color:#e39a32;background:#e99b34;color:#21170c;font-weight:800}.learning-ops-refresh .material-symbols-rounded,.learning-ops-primary .material-symbols-rounded{font-size:17px}.learning-ops-refresh:disabled{opacity:.55;cursor:wait}
+.learning-ops-metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.learning-ops-metric{padding:20px;border:1px solid #343238;border-radius:15px;background:linear-gradient(145deg,#191a1e,#111216)}
+.learning-ops-metric-top{display:flex;align-items:center;justify-content:space-between;color:#aaa6a0;font-size:11px}.learning-ops-metric-top .material-symbols-rounded{color:#dca04b;font-size:21px}
+.learning-ops-metric>strong{display:block;margin:17px 0 8px;color:#f1b65e;font-size:32px;font-weight:750;letter-spacing:-.04em;font-variant-numeric:tabular-nums}.learning-ops-metric>small{color:#89868e;font-size:10px}
+.learning-ops-error{display:flex;align-items:center;gap:10px;margin-bottom:16px;padding:12px 14px;border:1px solid #754239;border-radius:10px;background:#271714;color:#ffb5a8;font-size:12px}.learning-ops-error button{margin-left:auto;border:0;background:transparent;color:#ffd0c8;text-decoration:underline;cursor:pointer}
+.learning-ops-table-wrap{overflow:auto;border:1px solid #343238;border-radius:14px;background:#131418}
+.learning-ops-table{width:100%;border-collapse:collapse;text-align:left;white-space:nowrap}.learning-ops-table th{padding:14px 16px;background:#1a1b20;color:#aaa6a0;font-size:10px;font-weight:650}.learning-ops-table td{padding:15px 16px;border-top:1px solid #2d2d32;color:#d8d3cc;font-size:12px}.learning-ops-table td:first-child strong,.learning-ops-table td:first-child small{display:block}.learning-ops-table td:first-child small{margin-top:5px;color:#827f87;font-size:10px}.learning-ops-table td>a{color:#eab15e;text-decoration:none}.learning-ops-empty{text-align:center!important;color:#9a9690!important;padding:32px!important}
+.learning-ops-status{display:inline-flex;padding:5px 9px;border:1px solid #5a5147;border-radius:999px;color:#c8b9a7;font-size:10px}.learning-ops-status.published{border-color:#356747;background:#14251b;color:#9ad7a2}
+.learning-ops-rate{display:flex;align-items:center;gap:8px}.learning-ops-rate>span{width:76px;height:5px;overflow:hidden;border-radius:99px;background:#37353a}.learning-ops-rate i{display:block;height:100%;border-radius:inherit;background:#d99b42}.learning-ops-rate b{color:#d7b16f;font-size:10px}.learning-ops-updated{margin:10px 0 0;color:#817d85;font-size:10px;text-align:right}
+.learning-ops-workflow>div:first-child{margin-bottom:18px}.learning-ops-workflow>div:first-child>p{color:#9c9aa0;font-size:11px}.learning-ops-workflow ol{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0;padding:0;list-style:none}.learning-ops-workflow li{display:flex;align-items:center;gap:12px;padding:16px;border:1px solid #343238;border-radius:12px;background:#141519}.learning-ops-workflow li>span{color:#d8a14c;font-size:13px;font-weight:800}.learning-ops-workflow li strong,.learning-ops-workflow li small{display:block}.learning-ops-workflow li strong{font-size:12px}.learning-ops-workflow li small{margin-top:5px;color:#8e8a91;font-size:10px}.learning-ops-workflow li a{margin-left:auto;color:#eab15e;font-size:10px;white-space:nowrap;text-decoration:none}.learning-ops-footer{display:flex;justify-content:space-between;gap:16px;padding-top:22px;color:#77747b;font-size:10px}
+:root[data-theme="light"] .learning-ops{background:radial-gradient(ellipse at 88% 0,rgba(184,105,28,.09),transparent 34%),#f4f0e9;color:#29251f}
+:root[data-theme="light"] .learning-ops-header,:root[data-theme="light"] .learning-ops-nav,:root[data-theme="light"] .learning-ops-section{border-color:#ded4c7}
+:root[data-theme="light"] .learning-ops-lead,:root[data-theme="light"] .learning-ops-section-heading p,:root[data-theme="light"] .learning-ops-workflow>div:first-child>p{color:#70675d}
+:root[data-theme="light"] .learning-ops-account,:root[data-theme="light"] .learning-ops-metric,:root[data-theme="light"] .learning-ops-table-wrap,:root[data-theme="light"] .learning-ops-workflow li{border-color:#ddd2c4;background:#fffdf8}
+:root[data-theme="light"] .learning-ops-account strong,:root[data-theme="light"] .learning-ops-metric>strong,:root[data-theme="light"] .learning-ops-workflow li strong{color:#33281d}
+:root[data-theme="light"] .learning-ops-account small,:root[data-theme="light"] .learning-ops-metric-top,:root[data-theme="light"] .learning-ops-metric>small,:root[data-theme="light"] .learning-ops-workflow li small{color:#71695f}
+:root[data-theme="light"] .learning-ops-nav a{color:#5f574e}:root[data-theme="light"] .learning-ops-nav a.active{background:#f5e8d5;color:#834600;border-color:#d9b98f}
+:root[data-theme="light"] .learning-ops-table th{background:#f0e9df;color:#5c5349}:root[data-theme="light"] .learning-ops-table td{border-color:#e8dfd4;color:#423b34}
+:root[data-theme="light"] .learning-ops-table td:first-child small,:root[data-theme="light"] .learning-ops-updated,:root[data-theme="light"] .learning-ops-footer{color:#766e65}
+:root[data-theme="light"] .learning-ops-refresh{background:#fffdf8;color:#81501b;border-color:#d6c3a9}
+:root[data-theme="light"] .learning-ops-status.published{background:#e6f2e8;color:#28633a}
+@media(max-width:900px){.learning-ops-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.learning-ops-header{align-items:flex-start;flex-direction:column}}
+@media(max-width:620px){.learning-ops{padding:26px 16px}.learning-ops-account{width:100%;flex-wrap:wrap}.learning-ops-nav{gap:5px}.learning-ops-nav a{padding:9px}.learning-ops-section-heading{align-items:flex-start;flex-direction:column}.learning-ops-metrics,.learning-ops-workflow ol{grid-template-columns:1fr}.learning-ops-footer{flex-direction:column}}

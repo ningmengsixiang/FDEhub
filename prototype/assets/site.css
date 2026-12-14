@@ -779,3 +779,9 @@ button:focus-visible,a:focus-visible,md-filled-button:focus-visible,md-outlined-
 @media(max-width:760px) {
   .section-actions { align-items:flex-start; flex-direction:column; }
 }
+
+/* The footer remains dark in both themes, so its night wordmark must never switch to the daylight asset. */
+:root[data-theme="light"] body:not(.cyber-home) .cyber-footer .footer-brand .logo-night,
+:root[data-theme="light"] body.cyber-home .cyber-footer .logo-night { display: block !important; }
+:root[data-theme="light"] body:not(.cyber-home) .cyber-footer .footer-brand .logo-day,
+:root[data-theme="light"] body.cyber-home .cyber-footer .logo-day { display: none !important; }
