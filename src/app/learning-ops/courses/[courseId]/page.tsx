@@ -1,4 +1,5 @@
 import { headers } from 'next/headers'
+import type { ComponentProps } from 'react'
 import { notFound, redirect } from 'next/navigation'
 import { canAuthorContent } from '@/access/rbac'
 import { CourseEditor } from '@/components/CourseEditor'
@@ -28,5 +29,6 @@ export default async function CourseEditorPage({ params }: Props) {
     sectionIndex: sections.findIndex((section) => String(section.id) === String(typeof lesson.section === 'object' ? lesson.section.id : lesson.section)),
     articleText: Array.isArray(lesson.content?.root?.children) ? lesson.content.root.children.map((node) => Array.isArray(node.children) ? node.children.map((child) => child.text || '').join('') : '').join('\n\n') : '',
   }))
-  return <CourseEditor initialCourse={course} initialSections={sections} initialLessons={lessons} />
+  const editorProps = { initialCourse: course, initialSections: sections, initialLessons: lessons } as unknown as ComponentProps<typeof CourseEditor>
+  return <CourseEditor {...editorProps} />
 }

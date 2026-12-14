@@ -72,9 +72,9 @@ export async function PATCH(request: NextRequest, { params }: Context) {
       const data = { course: id, title: section.title.trim(), description: section.description || '', sortOrder: section.sortOrder, status: status === 'published' ? 'published' : 'draft' }
       const sectionId = section.id ? Number(section.id) : null
       const saved = sectionId
-        ? await payload.update({ collection: 'course-sections', id: sectionId, user: auth.user, overrideAccess: false, data })
-        : await payload.create({ collection: 'course-sections', user: auth.user, overrideAccess: false, data })
-      savedSections.push({ id: saved.id })
+        ? await payload.update({ collection: 'course-sections', id: sectionId, user: auth.user, overrideAccess: false, data: data as never })
+        : await payload.create({ collection: 'course-sections', user: auth.user, overrideAccess: false, data: data as never })
+      savedSections.push({ id: (saved as { id: number | string }).id })
     }
 
     for (const lesson of lessons) {
@@ -92,8 +92,8 @@ export async function PATCH(request: NextRequest, { params }: Context) {
         status: status === 'published' ? 'published' : 'draft',
       }
       const lessonId = lesson.id ? Number(lesson.id) : null
-      if (lessonId) await payload.update({ collection: 'course-lessons', id: lessonId, user: auth.user, overrideAccess: false, data })
-      else await payload.create({ collection: 'course-lessons', user: auth.user, overrideAccess: false, data })
+      if (lessonId) await payload.update({ collection: 'course-lessons', id: lessonId, user: auth.user, overrideAccess: false, data: data as never })
+      else await payload.create({ collection: 'course-lessons', user: auth.user, overrideAccess: false, data: data as never })
     }
 
     const updated = await payload.update({
