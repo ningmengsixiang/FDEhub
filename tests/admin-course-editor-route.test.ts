@@ -12,6 +12,44 @@ const makeRequest = (body: unknown) => new NextRequest('http://localhost/api/v1/
   method: 'PATCH',
   headers: { 'content-type': 'application/json' },
   body: JSON.stringify(body),
+  it('blocks deleting a lesson when learner progress exists', async () => {
+    const findByID = vi.fn()
+      .mockResolvedValueOnce({ id: 12, title: 'Course A' })
+      .mockResolvedValueOnce({ id: 501, course: 12, title: 'Started lesson' })
+    const find = vi.fn().mockResolvedValue({ docs: [{ id: 9001, lesson: 501 }] })
+    const update = vi.fn()
+    const del = vi.fn()
+    getPayloadClient.mockResolvedValue({
+      auth: vi.fn().mockResolvedValue({ user: { id: 8, collection: 'users', role: 'editor' } }),
+      findByID, find, update, delete: del, create: vi.fn(),
+    })
+    const response = await PATCH(makeRequest({
+      course: { title: 'Course A', slug: 'course-a', summary: 'A course', status: 'draft' },
+      sections: [], lessons: [], deletedLessonIds: [501],
+    }), context)
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ error: { message: '该课时已有学员学习记录，不能直接删除。请先将课时下架并保留学习档案。' } })
+    expect(update).not.toHaveBeenCalled()
+    expect(del).not.toHaveBeenCalled()
+  })
+
+  it('does not clear an existing cover when coverImageId is omitted', async () => {
+    const findByID = vi.fn().mockResolvedValueOnce({ id: 12, title: 'Course A' })
+    const update = vi.fn().mockResolvedValue({ id: 12, status: 'draft' })
+    getPayloadClient.mockResolvedValue({
+      auth: vi.fn().mockResolvedValue({ user: author }),
+      findByID, update, create: vi.fn(),
+    })
+    const response = await PATCH(makeRequest({
+      course: { title: 'Course A', slug: 'course-a', summary: 'A course', status: 'draft' },
+      sections: [], lessons: [],
+    }), context)
+    expect(response.status).toBe(200)
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.not.objectContaining({ coverImage: null }),
+    }))
+  })
+
 })
 
 describe('admin course editor API', () => {

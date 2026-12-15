@@ -16,6 +16,8 @@ export function CourseEditor({ initialCourse, initialSections, initialLessons }:
   const [busy, setBusy] = useState(false)
   const [showPreview, setShowPreview] = useState(false)
   const [coverBusy, setCoverBusy] = useState(false)
+  const [deletedSectionIds, setDeletedSectionIds] = useState<number[]>([])
+  const [deletedLessonIds, setDeletedLessonIds] = useState<number[]>([])
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   function moveSection(index: number, direction: -1 | 1) {
@@ -23,6 +25,19 @@ export function CourseEditor({ initialCourse, initialSections, initialLessons }:
     if (target < 0 || target >= sections.length) return
     setSections((items) => { const next = [...items]; [next[index], next[target]] = [next[target], next[index]]; return next.map((item, i) => ({ ...item, sortOrder: i + 1 })) })
     setLessons((items) => items.map((item) => ({ ...item, sectionIndex: item.sectionIndex === index ? target : item.sectionIndex === target ? index : item.sectionIndex })))
+  }
+  function removeSection(index: number) {
+    const removed = sections[index]
+    const removedLessons = lessons.filter((lesson) => lesson.sectionIndex === index)
+    setDeletedSectionIds((ids) => removed?.id ? [...new Set([...ids, Number(removed.id)])] : ids)
+    setDeletedLessonIds((ids) => [...new Set([...ids, ...removedLessons.flatMap((lesson) => lesson.id ? [Number(lesson.id)] : [])])])
+    setSections((items) => items.filter((_, i) => i !== index).map((item, i) => ({ ...item, sortOrder: i + 1 })))
+    setLessons((items) => items.filter((lesson) => lesson.sectionIndex !== index).map((lesson) => ({ ...lesson, sectionIndex: lesson.sectionIndex > index ? lesson.sectionIndex - 1 : lesson.sectionIndex })))
+  }
+  function removeLesson(index: number) {
+    const removed = lessons[index]
+    setDeletedLessonIds((ids) => removed?.id ? [...new Set([...ids, Number(removed.id)])] : ids)
+    setLessons((items) => items.filter((_, i) => i !== index).map((item, i) => ({ ...item, sortOrder: i + 1 })))
   }
   function updateSection(index: number, patch: Partial<Section>) { setSections((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item)) }
   function updateLesson(index: number, patch: Partial<Lesson>) { setLessons((items) => items.map((item, i) => i === index ? { ...item, ...patch } : item)) }
@@ -51,7 +66,7 @@ export function CourseEditor({ initialCourse, initialSections, initialLessons }:
   async function save(status: 'draft' | 'published') {
     setBusy(true); setError(''); setMessage('')
     try {
-      const response = await fetch('/api/v1/admin/courses/' + initialCourse.id, { method: 'PATCH', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ course: { ...course, status }, sections, lessons }) })
+      const response = await fetch('/api/v1/admin/courses/' + initialCourse.id, { method: 'PATCH', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ course: { ...course, status }, sections, lessons, deletedSectionIds, deletedLessonIds }) })
       const result = await response.json()
       if (!response.ok) throw new Error(result?.error?.message || '保存课程失败。')
       setCourse((value) => ({ ...value, status }))
@@ -92,16 +107,16 @@ export function CourseEditor({ initialCourse, initialSections, initialLessons }:
       </div>
     </section> : null}
     <section className="course-editor-panel"><div className="course-editor-section-title"><div><span>02 / CURRICULUM</span><h2>章节目录</h2></div><button type="button" onClick={() => setSections((items) => [...items, { title: '', description: '', sortOrder: items.length + 1, status: 'draft' }])}>＋ 添加章节</button></div>
-      {sections.map((section, index) => <div className="course-editor-item" key={section.id || 'section-' + index}><div className="course-editor-item-head"><strong>章节 {index + 1}</strong><div><button type="button" disabled={index === 0} onClick={() => moveSection(index, -1)}>上移</button><button type="button" disabled={index === sections.length - 1} onClick={() => moveSection(index, 1)}>下移</button></div></div><label>章节名称<input value={section.title} onChange={(e) => updateSection(index, { title: e.target.value })} placeholder="输入章节名称" /></label><label>章节说明<textarea rows={2} value={section.description || ''} onChange={(e) => updateSection(index, { description: e.target.value })} /></label></div>)}
+      {sections.map((section, index) => <div className="course-editor-item" key={section.id || 'section-' + index}><div className="course-editor-item-head"><strong>章节 {index + 1}</strong><div><button type="button" disabled={index === 0} onClick={() => moveSection(index, -1)}>上移</button><button type="button" disabled={index === sections.length - 1} onClick={() => moveSection(index, 1)}>下移</button><button type="button" onClick={() => removeSection(index)}>移除章节</button></div></div><label>章节名称<input value={section.title} onChange={(e) => updateSection(index, { title: e.target.value })} placeholder="输入章节名称" /></label><label>章节说明<textarea rows={2} value={section.description || ''} onChange={(e) => updateSection(index, { description: e.target.value })} /></label></div>)}
       {!sections.length ? <p className="course-editor-empty">尚未添加章节，请先建立课程目录。</p> : null}
     </section>
     <section className="course-editor-panel"><div className="course-editor-section-title"><div><span>03 / LESSONS</span><h2>课时内容</h2></div><button type="button" disabled={!sections.length} onClick={() => setLessons((items) => [...items, { sectionIndex: 0, title: '', lessonType: 'video', sortOrder: items.length + 1, status: 'draft' }])}>＋ 添加课时</button></div>
-      {lessons.map((lesson, index) => <div className="course-editor-item" key={lesson.id || 'lesson-' + index}><div className="course-editor-item-head"><strong>课时 {index + 1}</strong><span>{lesson.id ? '已保存课时' : '新课时'}</span></div><div className="course-editor-grid"><label>课时名称<input value={lesson.title} onChange={(e) => updateLesson(index, { title: e.target.value })} /></label><label>所属章节<select value={lesson.sectionIndex} onChange={(e) => updateLesson(index, { sectionIndex: Number(e.target.value) })}>{sections.map((section, i) => <option key={section.id || i} value={i}>{section.title || '未命名章节 ' + (i + 1)}</option>)}</select></label><label>内容形式<select value={lesson.lessonType} onChange={(e) => updateLesson(index, { lessonType: e.target.value as Lesson['lessonType'] })}><option value="video">视频</option><option value="article">图文</option><option value="external">外部课程链接</option></select></label><label>时长（分钟）<input type="number" min="0" value={lesson.durationMinutes || 0} onChange={(e) => updateLesson(index, { durationMinutes: Number(e.target.value) })} /></label>
+      {lessons.map((lesson, index) => <div className="course-editor-item" key={lesson.id || 'lesson-' + index}><div className="course-editor-item-head"><strong>课时 {index + 1}</strong><div><span>{lesson.id ? '已保存课时' : '新课时'}</span><button type="button" onClick={() => removeLesson(index)}>移除课时</button></div></div><div className="course-editor-grid"><label>课时名称<input value={lesson.title} onChange={(e) => updateLesson(index, { title: e.target.value })} /></label><label>所属章节<select value={lesson.sectionIndex} onChange={(e) => updateLesson(index, { sectionIndex: Number(e.target.value) })}>{sections.map((section, i) => <option key={section.id || i} value={i}>{section.title || '未命名章节 ' + (i + 1)}</option>)}</select></label><label>内容形式<select value={lesson.lessonType} onChange={(e) => updateLesson(index, { lessonType: e.target.value as Lesson['lessonType'] })}><option value="video">视频</option><option value="article">图文</option><option value="external">外部课程链接</option></select></label><label>时长（分钟）<input type="number" min="0" value={lesson.durationMinutes || 0} onChange={(e) => updateLesson(index, { durationMinutes: Number(e.target.value) })} /></label>
       {lesson.lessonType === 'video' ? <label className="course-editor-full">视频地址<input type="url" value={lesson.videoUrl || ''} onChange={(e) => updateLesson(index, { videoUrl: e.target.value })} placeholder="https://.../lesson.mp4" /></label> : null}
       {lesson.lessonType === 'external' ? <label className="course-editor-full">外部课程地址<input type="url" value={lesson.externalUrl || ''} onChange={(e) => updateLesson(index, { externalUrl: e.target.value })} placeholder="https://..." /></label> : null}
       {lesson.lessonType === 'article' ? <label className="course-editor-full">图文正文（支持纯文本分段）<textarea rows={7} value={lesson.articleText || ''} onChange={(e) => updateLesson(index, { articleText: e.target.value })} placeholder="输入图文课程正文，段落之间空一行。" /></label> : null}</div></div>)}
       {!lessons.length ? <p className="course-editor-empty">尚未添加课时。课程发布至少需要一个已发布课时。</p> : null}
     </section>
-    <section className="course-editor-actions"><div><strong>发布前检查</strong><p>发布时系统会校验章节、课时、内容格式与角色权限。所有课程均为免费。</p></div><div>{error ? <p className="course-editor-error" role="alert">{error}</p> : null}{message ? <p className="course-editor-success" role="status">{message}</p> : null}<button type="button" disabled={busy} onClick={() => void save('draft')}>{busy ? '正在保存…' : '保存草稿'}</button><button type="button" className="learning-ops-primary" disabled={busy} onClick={() => void save('published')}>{busy ? '正在处理…' : '保存并发布'}</button></div></section>
+    <section className="course-editor-actions"><div><strong>发布前检查</strong><p>发布时系统会校验章节、课时、内容格式与角色权限。删除操作仅审核角色可执行；已有学习记录的课时不可直接删除。所有课程均为免费。</p></div><div>{error ? <p className="course-editor-error" role="alert">{error}</p> : null}{message ? <p className="course-editor-success" role="status">{message}</p> : null}<button type="button" disabled={busy} onClick={() => void save('draft')}>{busy ? '正在保存…' : '保存草稿'}</button><button type="button" className="learning-ops-primary" disabled={busy} onClick={() => void save('published')}>{busy ? '正在处理…' : '保存并发布'}</button></div></section>
   </main>
 }
