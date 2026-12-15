@@ -23,6 +23,9 @@ export const auditAfterChange: CollectionAfterChangeHook = async ({
   try {
     await req.payload.create({
       collection: 'audit-logs',
+      // 加入当前请求事务：审计行通过外键引用操作者（如后台用户）自身时，
+      // 若改用独立事务会等待外层事务的行锁，导致该表被永久锁死。
+      req,
       overrideAccess: true,
       data: {
         actor: req.user?.collection === 'users' ? req.user.id : undefined,
