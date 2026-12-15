@@ -11,6 +11,8 @@ type CourseItem = {
   totalLessons: number
   lastViewedAt?: string | null
   lastViewedLessonId?: string | number | null
+  lastViewedLessonTitle?: string | null
+  lastPositionSeconds?: number
   course: { id: string | number; title: string; slug: string; summary?: string; level?: string; instructorName?: string; durationMinutes?: number }
 }
 
@@ -33,6 +35,11 @@ export function MyCoursesPanel() {
     return () => { active = false }
   }, [])
 
+  const formatPosition = (value?: number) => {
+    const seconds = Math.max(0, Math.floor(Number(value) || 0))
+    return String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0')
+  }
+
   const formatViewedAt = (value?: string | null) => {
     if (!value) return '尚未开始学习'
     const date = new Date(value)
@@ -52,6 +59,7 @@ export function MyCoursesPanel() {
           <p>{item.course.summary || 'FDEhub 免费学习课程'}</p>
           <div className="course-progress-track" role="progressbar" aria-label={item.course.title + '学习进度'} aria-valuemin={0} aria-valuemax={100} aria-valuenow={item.progressPercent}><span style={{ width: item.progressPercent + '%' }} /></div>
           <small>{item.completedLessons}/{item.totalLessons} 个课时 · {item.progressPercent}% · {formatViewedAt(item.lastViewedAt)}</small>
+          {item.lastViewedLessonTitle ? <small>上次学习到：{item.lastViewedLessonTitle}{(item.lastPositionSeconds || 0) > 0 ? ' · 视频进度 ' + formatPosition(item.lastPositionSeconds) : ''}</small> : null}
         </div>
         <Link className="site-button" href={item.lastViewedLessonId ? '/academy/courses/' + encodeURIComponent(item.course.slug) + '/lessons/' + encodeURIComponent(String(item.lastViewedLessonId)) : '/academy/courses/' + encodeURIComponent(item.course.slug)}>{item.status === 'completed' ? '复习课程' : '继续学习'}</Link>
       </article>)}

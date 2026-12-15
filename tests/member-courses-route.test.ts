@@ -57,16 +57,16 @@ describe('GET member course history', () => {
       })
       .mockResolvedValueOnce({
         docs: [
-          { id: 201, course: 12, status: 'published' },
-          { id: 202, course: 12, status: 'published' },
-          { id: 203, course: 12, status: 'published' },
+          { id: 201, course: 12, title: '课程导览', status: 'published' },
+          { id: 202, course: 12, title: '需求分析', status: 'published' },
+          { id: 203, course: 12, title: '交付实践', status: 'published' },
         ],
       })
       .mockResolvedValueOnce({
         docs: [
           { course: 12, lesson: 201, progressPercent: 100, completedAt: '2026-12-03T00:00:00.000Z', lastViewedAt: '2026-12-03T00:00:00.000Z' },
           { course: 12, lesson: 202, progressPercent: 90, completedAt: null, lastViewedAt: '2026-12-04T00:00:00.000Z' },
-          { course: 12, lesson: 203, progressPercent: 30, completedAt: null, lastViewedAt: '2026-12-05T00:00:00.000Z' },
+          { course: 12, lesson: 203, progressPercent: 30, completedAt: null, lastViewedAt: '2026-12-05T00:00:00.000Z', lastPositionSeconds: 185 },
           { course: 99, lesson: 999, progressPercent: 100, completedAt: '2026-12-03T00:00:00.000Z' },
         ],
       })
@@ -89,6 +89,9 @@ describe('GET member course history', () => {
       completedLessons: 2,
       progressPercent: 67,
       lastViewedAt: '2026-12-05T00:00:00.000Z',
+      lastViewedLessonId: 203,
+      lastViewedLessonTitle: '交付实践',
+      lastPositionSeconds: 185,
     })
     expect(find).toHaveBeenNthCalledWith(4, expect.objectContaining({
       collection: 'lesson-progress',

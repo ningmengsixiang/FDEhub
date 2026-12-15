@@ -78,7 +78,9 @@ export async function GET(request: NextRequest) {
     ])
 
     const lessonsByCourse = new Map<string, number>()
+    const publishedLessonByID = new Map<string, { title: string }>()
     for (const lesson of lessonsResult.docs) {
+      publishedLessonByID.set(String(lesson.id), { title: String(lesson.title || '课程课时') })
       const courseID = relationID(lesson.course as Relation)
       if (courseID !== null) lessonsByCourse.set(String(courseID), (lessonsByCourse.get(String(courseID)) || 0) + 1)
     }
@@ -104,12 +106,19 @@ export async function GET(request: NextRequest) {
         Boolean(item.completedAt) || Number(item.progressPercent || 0) >= 90,
       ).length
       const latestProgress = [...courseProgress]
-        .filter((item) => typeof item.lastViewedAt === 'string')
+        .filter((item) => {
+          const lessonID = relationID(item.lesson as Relation)
+          return lessonID !== null && publishedLessonByID.has(String(lessonID)) && typeof item.lastViewedAt === 'string'
+        })
         .sort((a, b) => String(b.lastViewedAt).localeCompare(String(a.lastViewedAt)))[0]
       const lastViewedAt = latestProgress?.lastViewedAt || null
-      const lastViewedLessonId = latestProgress
-        ? relationID(latestProgress.lesson as Relation)
+      const lastViewedLessonId = latestProgress ? relationID(latestProgress.lesson as Relation) : null
+      const lastViewedLessonTitle = lastViewedLessonId !== null
+        ? publishedLessonByID.get(String(lastViewedLessonId))?.title || null
         : null
+      const lastPositionSeconds = latestProgress && Number.isFinite(Number(latestProgress.lastPositionSeconds))
+        ? Math.max(0, Number(latestProgress.lastPositionSeconds))
+        : 0
       const cover = relationRecord(course.coverImage as Relation)
       const coverImageUrl = cover?.isPublic === true && cover.scanStatus === 'clean' && typeof cover.url === 'string'
         ? cover.url
@@ -135,6 +144,8 @@ export async function GET(request: NextRequest) {
         progressPercent: totalLessons ? Math.round((completedLessons / totalLessons) * 100) : 0,
         lastViewedAt,
         lastViewedLessonId,
+        lastViewedLessonTitle,
+        lastPositionSeconds,
       }]
     })
 
