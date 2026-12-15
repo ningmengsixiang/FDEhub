@@ -45,6 +45,23 @@ describe('course publishing quality gates', () => {
     } as never)).rejects.toThrow('有效的 HTTP/HTTPS 地址')
   })
 
+  it('rejects an empty Lexical article document', async () => {
+    const findByID = vi.fn().mockResolvedValue({ id: 9, course: 12, status: 'published' })
+    await expect(validateCourseLesson({
+      data: { status: 'published', course: 12, section: 9, lessonType: 'article', content: { root: { children: [{ type: 'paragraph', children: [] }] } } },
+      req: { payload: { findByID }, user: publisher },
+    } as never)).rejects.toThrow('图文课时发布失败：请先填写图文正文。')
+  })
+
+  it('accepts article documents containing non-empty text', async () => {
+    const findByID = vi.fn().mockResolvedValue({ id: 9, course: 12, status: 'published' })
+    const result = await validateCourseLesson({
+      data: { status: 'published', course: 12, section: 9, lessonType: 'article', content: { root: { children: [{ type: 'paragraph', children: [{ type: 'text', text: 'Lesson content' }] }] } } },
+      req: { payload: { findByID }, user: publisher },
+    } as never)
+    expect(result).toMatchObject({ status: 'published' })
+  })
+
   it('allows authors to save drafts but not publish them', async () => {
     const result = await validateCourseLesson({ data: { status: 'draft' }, req: { payload: {}, user: { id: 2, collection: 'users', role: 'author' } } } as never)
     expect(result).toMatchObject({ status: 'draft' })

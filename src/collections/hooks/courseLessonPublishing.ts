@@ -20,6 +20,14 @@ function validHttpURL(value: unknown): boolean {
   }
 }
 
+function hasRichTextContent(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false
+  if ('text' in value && typeof (value as { text?: unknown }).text === 'string' && (value as { text: string }).text.trim()) return true
+  return Object.values(value).some((child) => Array.isArray(child)
+    ? child.some(hasRichTextContent)
+    : child && typeof child === 'object' ? hasRichTextContent(child) : false)
+}
+
 export const validateCourseLesson: CollectionBeforeChangeHook = async ({ data, originalDoc, req }) => {
   if (data.status !== 'published') return data
   if (!canReviewContent(req.user)) throw new Error('只有编辑、审核或发布人员可以发布课时。')
@@ -43,7 +51,7 @@ export const validateCourseLesson: CollectionBeforeChangeHook = async ({ data, o
   if (lessonType === 'external' && !validHttpURL(externalUrl)) {
     throw new Error('外部课程发布失败：请填写有效的 HTTP/HTTPS 地址。')
   }
-  if (lessonType === 'article' && !content) {
+  if (lessonType === 'article' && !hasRichTextContent(content)) {
     throw new Error('图文课时发布失败：请先填写图文正文。')
   }
   return data

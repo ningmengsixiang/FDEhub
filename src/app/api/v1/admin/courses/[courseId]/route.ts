@@ -34,10 +34,29 @@ export async function PATCH(request: NextRequest, { params }: Context) {
     const id = Number(courseId)
     if (!Number.isInteger(id) || id <= 0) return NextResponse.json({ error: { message: '课程编号无效。' } }, { status: 422 })
     await payload.findByID({ collection: 'courses', id, user: auth.user, overrideAccess: false, depth: 0 })
-    const body = await request.json() as { course?: Record<string, unknown>; sections?: SectionInput[]; lessons?: LessonInput[] }
+    const body = await request.json() as { course?: Record<string, unknown>; sections?: SectionInput[]; lessons?: LessonInput[]; deletedSectionIds?: Array<number | string>; deletedLessonIds?: Array<number | string> }
     const course = body.course || {}
     const sections = Array.isArray(body.sections) ? body.sections : []
     const lessons = Array.isArray(body.lessons) ? body.lessons : []
+    const deletedSectionIds = Array.isArray(body.deletedSectionIds) ? body.deletedSectionIds.map(Number) : []
+    const deletedLessonIds = Array.isArray(body.deletedLessonIds) ? body.deletedLessonIds.map(Number) : []
+    if ([...deletedSectionIds, ...deletedLessonIds].some((value) => !Number.isInteger(value) || value <= 0) || new Set(deletedSectionIds).size !== deletedSectionIds.length || new Set(deletedLessonIds).size !== deletedLessonIds.length) return NextResponse.json({ error: { message: '待删除的章节或课时编号无效。' } }, { status: 422 })
+    if ((deletedSectionIds.length || deletedLessonIds.length) && !canReviewContent(auth.user)) return NextResponse.json({ error: { message: '删除章节或课时需要内容审核权限。' } }, { status: 403 })
+    if (sections.some((item) => item.id && deletedSectionIds.includes(Number(item.id))) || lessons.some((item) => item.id && deletedLessonIds.includes(Number(item.id)))) return NextResponse.json({ error: { message: '同一章节或课时不能同时保留和删除。' } }, { status: 422 })
+    for (const lessonID of deletedLessonIds) {
+      const existing = await payload.findByID({ collection: 'course-lessons', id: lessonID, user: auth.user, overrideAccess: false, depth: 0 })
+      const ownerID = typeof existing.course === 'object' && existing.course ? existing.course.id : existing.course
+      if (String(ownerID) !== String(id)) return NextResponse.json({ error: { message: '待删除课时不属于当前课程。' } }, { status: 403 })
+      const progress = await payload.find({ collection: 'lesson-progress', where: { lesson: { equals: lessonID } }, limit: 1, depth: 0, overrideAccess: true })
+      if (progress.docs.length) return NextResponse.json({ error: { message: '该课时已有学员学习记录，不能直接删除。请先将课时下架并保留学习档案。' } }, { status: 409 })
+    }
+    for (const sectionID of deletedSectionIds) {
+      const existing = await payload.findByID({ collection: 'course-sections', id: sectionID, user: auth.user, overrideAccess: false, depth: 0 })
+      const ownerID = typeof existing.course === 'object' && existing.course ? existing.course.id : existing.course
+      if (String(ownerID) !== String(id)) return NextResponse.json({ error: { message: '待删除章节不属于当前课程。' } }, { status: 403 })
+      const remaining = await payload.find({ collection: 'course-lessons', where: { and: [{ course: { equals: id } }, { section: { equals: sectionID } }] }, limit: 1000, depth: 0, overrideAccess: true })
+      if (remaining.totalDocs > remaining.docs.length || remaining.docs.some((lesson) => !deletedLessonIds.includes(Number(lesson.id)))) return NextResponse.json({ error: { message: '章节仍包含未删除课时，不能删除。请先移走或一并删除课时。' } }, { status: 409 })
+    }
     const title = typeof course.title === 'string' ? course.title.trim() : ''
     const slug = typeof course.slug === 'string' ? course.slug.trim() : ''
     const summary = typeof course.summary === 'string' ? course.summary.trim() : ''
@@ -103,6 +122,9 @@ export async function PATCH(request: NextRequest, { params }: Context) {
       else await payload.create({ collection: 'course-lessons', user: auth.user, overrideAccess: false, data: data as never })
     }
 
+    for (const lessonID of deletedLessonIds) await payload.delete({ collection: 'course-lessons', id: lessonID, user: auth.user, overrideAccess: false })
+    for (const sectionID of deletedSectionIds) await payload.delete({ collection: 'course-sections', id: sectionID, user: auth.user, overrideAccess: false })
+
     const updated = await payload.update({
       collection: 'courses', id, user: auth.user, overrideAccess: false,
       data: {
@@ -111,7 +133,7 @@ export async function PATCH(request: NextRequest, { params }: Context) {
         instructorName: typeof course.instructorName === 'string' ? course.instructorName : '',
         durationMinutes: Number(course.durationMinutes) || 0,
         priceType: 'free',
-        coverImage: coverImageID,
+        ...(Object.prototype.hasOwnProperty.call(course, 'coverImageId') ? { coverImage: coverImageID } : {}),
         status,
       },
     })
